@@ -527,6 +527,12 @@ function openPlayer(id) {
   el.querySelector("iframe").srcdoc = html;
   document.body.appendChild(el);
   document.documentElement.classList.add("player-open");
+  // Tastatur: der Fokus soll im Spiel liegen (auch im verschachtelten Launcher-Frame), sonst kommen Tasten dort nie an
+  (function () {
+    let n = 0; const focusDeep = () => { try { let w = el.querySelector("iframe").contentWindow; w.focus(); for (let d = 0; d < 3; d++) { const f = w.document.querySelector("iframe#game, iframe"); if (!f || !f.contentWindow) break; f.contentWindow.focus(); w = f.contentWindow; } } catch (e) {} };
+    const t = setInterval(() => { if (!el.isConnected || ++n > 40) return clearInterval(t); const a = document.activeElement; if (!a || a === document.body || a === el.querySelector("iframe")) focusDeep(); }, 500);
+    el.addEventListener("pointerdown", () => { clearInterval(t); setTimeout(focusDeep, 0); }, true);
+  })();
   if (gm && gm.splash) {   // beim direkten Aufruf per Link sind die Skripte evtl. noch nicht ganz geladen: kurz warten
     let tries = 0; const t = setInterval(() => { if (!el.isConnected || ++tries > 60) return clearInterval(t); if (window.MOKI_SPLASH) { clearInterval(t); moniSplash(el, gm.splash); } }, 50);
   }
