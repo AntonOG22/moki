@@ -1377,6 +1377,123 @@ window.MOKI_PRIVATE_GAMES = [
     added: "2026-12-04",
     access: "premium",
     featured: false
+  },
+  {
+    id: "supercar-legends",
+    title: "Supercar Legends",
+    url: "#/play/supercar-legends",
+    category: "Fahren",
+    image: "supercar-legends.jpg",
+    colors: ["#ff4d4d", "#1a2a6c"],
+    description: "Rase mit Supercars durch die Stadt, drifte um die Kurven und schalte neue Traumwagen frei.",
+    added: "2026-12-17",
+    early: true,
+    release: "2026-12-18",   // einen Tag Frühzugriff für Premium, ab diesem Tag für alle
+    featured: false
+  },
+  {
+    id: "happy-glass",
+    title: "Happy Glass",
+    url: "#/play/happy-glass",
+    category: "Denken",
+    image: "happy-glass.jpg",
+    colors: ["#2fa8e8", "#1d5f8a"],
+    description: "Zeichne Linien, damit das Wasser ins Glas läuft, und bringe es zum Lächeln.",
+    added: "2026-12-17",
+    early: true,
+    release: "2026-12-18",   // einen Tag Frühzugriff für Premium, ab diesem Tag für alle
+    featured: false
+  },
+  {
+    id: "kart-bros",
+    title: "Kart Bros",
+    url: "#/play/kart-bros",
+    category: "Fahren",
+    image: "kart-bros.jpg",
+    colors: ["#ff9f1c", "#2a9d8f"],
+    description: "Rase mit deinem Kart gegen die Bros, sammle Boni und gewinne jedes Rennen.",
+    added: "2026-12-17",
+    early: true,
+    release: "2026-12-18",   // einen Tag Frühzugriff für Premium, ab diesem Tag für alle
+    featured: false
+  },
+  {
+    id: "reel-tycoon",
+    title: "Reel Tycoon",
+    url: "#/play/reel-tycoon",
+    category: "Simulation",
+    image: "reel-tycoon.jpg",
+    colors: ["#27c3d9", "#0b4f8a"],
+    description: "Fange Fische, verbessere dein Boot und baue deinen Angel-Betrieb aus.",
+    added: "2026-12-17",
+    early: true,
+    release: "2026-12-18",   // einen Tag Frühzugriff für Premium, ab diesem Tag für alle
+    featured: false
+  },
+  {
+    id: "grandprixhero",
+    title: "Grand Prix Hero",
+    url: "#/play/grandprixhero",
+    category: "Fahren",
+    image: "grandprixhero.jpg",
+    colors: ["#c0392b", "#1b1b2f"],
+    description: "Steuere deinen Formel-Wagen durch den Verkehr, nutze den Boost und werde zum Grand-Prix-Helden.",
+    added: "2026-12-17",
+    early: true,
+    release: "2026-12-18",   // einen Tag Frühzugriff für Premium, ab diesem Tag für alle
+    featured: false
+  },
+  {
+    id: "soccer-random",
+    title: "Soccer Random",
+    url: "#/play/soccer-random",
+    category: "Sport",
+    image: "soccer-random.jpg",
+    colors: ["#1fa64a", "#0b3d1f"],
+    description: "Wackelige Fußball-Duelle mit Physik-Chaos: Schieß mehr Tore als dein Gegner.",
+    added: "2026-12-17",
+    early: true,
+    release: "2026-12-18",   // einen Tag Frühzugriff für Premium, ab diesem Tag für alle
+    featured: false
+  },
+  {
+    id: "basket-random",
+    title: "Basket Random",
+    url: "#/play/basket-random",
+    category: "Sport",
+    image: "basket-random.jpg",
+    colors: ["#f5a623", "#7a3b0c"],
+    description: "Wackelige Basketball-Duelle: Wirf den Ball in den Korb und schlage deinen Gegner.",
+    added: "2026-12-17",
+    early: true,
+    release: "2026-12-18",   // einen Tag Frühzugriff für Premium, ab diesem Tag für alle
+    featured: false
+  },
+  {
+    id: "motox3m2",
+    title: "Moto X3M 2",
+    url: "#/play/motox3m2",
+    category: "Fahren",
+    image: "motox3m2.jpg",
+    colors: ["#ff7a00", "#1d6fa5"],
+    description: "Meistere Stunt-Strecken mit dem Motorrad, schlage Saltos und sei schneller als die Zeit.",
+    added: "2026-12-17",
+    early: true,
+    release: "2026-12-18",   // einen Tag Frühzugriff für Premium, ab diesem Tag für alle
+    featured: false
+  },
+  {
+    id: "idle-lumber-inc",
+    title: "Idle Lumber Inc",
+    url: "#/play/idle-lumber-inc",
+    category: "Simulation",
+    image: "idle-lumber-inc.jpg",
+    colors: ["#f2a33a", "#1e88c7"],
+    description: "Baue dein Holz-Imperium auf: Fälle Bäume, transportiere Stämme und erweitere die Fabrik.",
+    added: "2026-12-17",
+    early: true,
+    release: "2026-12-18",   // einen Tag Frühzugriff für Premium, ab diesem Tag für alle
+    featured: false
   }
 ];
 
