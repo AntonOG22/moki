@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Idle Lumber Inc</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+  canvas { width: 100%; height: 100%; display: block; }
+  #loading { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; font: bold 20px sans-serif; }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="loading">Idle Lumber Inc lädt …</div>
+<script src="poki-sdk.js"></script>
+<script src="Build/Webgl_lumber_poki_release_19082025.loader.js"></script>
+<script>
+  createUnityInstance(document.querySelector("#unity-canvas"), {
+    dataUrl: "Build/data.unityweb",
+    frameworkUrl: "Build/Webgl_lumber_poki_release_19082025.framework.js.unityweb",
+    codeUrl: "Build/wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "DefaultCompany",
+    productName: "Idle Lumber Inc",
+    productVersion: "1.0",
+  }).then(function () {
+    document.querySelector("#loading").remove();
+  }).catch(function (message) { alert(message); });
+</script>
+</body>
+</html>
