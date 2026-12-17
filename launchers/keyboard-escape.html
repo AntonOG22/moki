@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Keyboard Escape</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #fff; font-family: sans-serif; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  body { display: flex; flex-direction: column; }
+  #bar { flex: 0 0 auto; display: flex; justify-content: flex-end; padding: 6px 12px; background: #111; }
+  #game { flex: 1 1 auto; width: 100%; border: 0; display: block; min-height: 0; }
+  #moki-back { padding: 9px 16px; border-radius: 999px; background: linear-gradient(90deg, #00e5a8, #ffd23f); color: #04201a; font: 800 14px "Segoe UI", system-ui, sans-serif; text-decoration: none; box-shadow: 0 3px 12px rgba(0,0,0,.4); }
+  #ld { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); color: #fff; font: 700 16px system-ui,sans-serif; }
+</style>
+<style id="mc-style">
+#mc { position: fixed; left: 0; right: 0; top: 46px; bottom: 0; display: flex; z-index: 5; touch-action: none; }
+#mc[hidden], #mc-base[hidden] { display: none !important; }
+#mc-l, #mc-r { flex: 1 1 50%; position: relative; touch-action: none; }
+#mc-l::before, #mc-r::before { position: absolute; left: 16px; bottom: 14px; font: 700 13px system-ui, sans-serif; color: rgba(255,255,255,.55); pointer-events: none; }
+#mc-l::before { content: "Stick"; }
+#mc-r::before { content: "Drehen"; left: auto; right: 16px; }
+#mc-base { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(255,255,255,.10); border: 2px solid rgba(255,255,255,.3); pointer-events: none; }
+#mc-knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.35); }
+</style>
+</head>
+<body>
+<div id="bar"><a id="moki-back" href="https://mokiorg.netlify.app" onclick="if(parent!==window){parent.postMessage('moki-close','*');return false;}">&larr; Back to Moki</a></div>
+<iframe id="game" allow="autoplay *; fullscreen *; gamepad *; clipboard-write *" allowfullscreen></iframe>
+<div id="ld">Lade Spiel …</div>
+<script>
+// Startet das eigene Spiel aus dem GitHub-Repo (fester Commit). Keine Werbung, keine Tracker.
+// Die grossen Build-Dateien kommen von raw.githubusercontent.com, weil jsDelivr Dateien ueber 20 MB nicht ausliefert.
+const COMMIT = "da225e1b6fd6fce5c5d1383ff0a9d47d1b6bfdab";
+const BASEDIR = "https://raw.githubusercontent.com/antoniscrazy/Claude/" + COMMIT + "/keyboard-escape/";
+const GXBASE = "https://cdn.jsdelivr.net/gh/antoniscrazy/Claude@" + COMMIT + "/superblackhole/gx/";
+const ENTRY = BASEDIR + "index.html";
+const INJECT = [GXBASE + "gx-runtime.js", GXBASE + "mock-sdk/yandex.js"];
+
+// Netz-Sperre: nur Repo-Adressen und Mock-Antworten. Alles andere bekommt sofort eine leere, gueltige Antwort.
+const ALLOW = [BASEDIR, "https://cdn.jsdelivr.net/gh/antoniscrazy/Claude@" + COMMIT + "/"];
+const BLOCK = '<script>(' + (function (ALLOW) {
+  var ok = function (u) { u = String(u || ""); return /^(blob:|data:|about:)/.test(u) || ALLOW.some(function (a) { return u.indexOf(a) === 0; }) || !/^(https?:)?[/][/]/.test(u); };
+  var nativeOpen = XMLHttpRequest.prototype.open, nativeSend = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open = function (m, u) { this.__bl = !ok(u); return nativeOpen.apply(this, arguments); };
+  XMLHttpRequest.prototype.send = function () {
+    var x = this;
+    if (!this.__bl) return nativeSend.apply(this, arguments);
+    setTimeout(function () {
+      Object.defineProperty(x, "readyState", { value: 4, configurable: true });
+      Object.defineProperty(x, "status", { value: 200, configurable: true });
+      Object.defineProperty(x, "responseText", { value: "{}", configurable: true });
+      Object.defineProperty(x, "response", { value: "{}", configurable: true });
+      if (x.onreadystatechange) x.onreadystatechange();
+      x.dispatchEvent(new ProgressEvent("load")); x.dispatchEvent(new ProgressEvent("loadend"));
+    }, 0);
+  };
+  var srcDesc = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, "src");
+  Object.defineProperty(HTMLScriptElement.prototype, "src", {
+    configurable: true, get: srcDesc.get,
+    set: function (v) { var t = String(v); if (!ok(t) && !/^data:/.test(t)) v = "data:text/javascript,"; srcDesc.set.call(this, v); }
+  });
+  var f = window.fetch;
+  window.fetch = function (u) { var s2 = String(u && u.url || u); if (!ok(s2)) return Promise.resolve(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } })); return f.apply(this, arguments); };
+  navigator.sendBeacon = function () { return false; };
+  window.open = function () { return null; };
+}).toString() + ')(' + JSON.stringify(ALLOW) + ')<\/script>';
+
+// raw.githubusercontent.com liefert .js/.css als text/plain (der Browser blockiert sie als Skript/Stylesheet).
+// Darum holt der Launcher alles per fetch und gibt es dem Spiel als blob:-Adressen bzw. inline. Die "*.br"-Dateien im Repo sind in Wahrheit unkomprimiert.
+const LOADER = BASEDIR + "Build/216b33d740757b84cc974d3af6d36007.loader.js", CSS = BASEDIR + "style.css";
+const BUILD = { data: "11ad0298567dafbbcda15e50b53784d1.data.br", fw: "8fa15f404faac852c51b5afd32fc4429.framework.js.br", wasm: "6276e9ff81a93ab586f3d2fd409ea7f7.wasm.br" };
+const ldEl = document.getElementById("ld");
+const get = (u, kind) => fetch(u).then(r => { if (!r.ok) throw new Error(u.split("/").pop() + ": HTTP " + r.status); return r[kind](); });
+const say = t => { ldEl.textContent = t; };
+let got = 0; say("Lade Spiel …");
+const bump = () => say("Lade Spiel … " + (++got) + "/4");
+(async () => {
+  const [html, loaderTxt, cssTxt, dataBuf, fwBuf, wasmBuf] = await Promise.all([
+    get(ENTRY, "text").then(x => { bump(); return x; }), get(LOADER, "text"), get(CSS, "text"),
+    get(BASEDIR + "Build/" + BUILD.data, "blob").then(x => { bump(); return x; }),
+    get(BASEDIR + "Build/" + BUILD.fw, "blob").then(x => { bump(); return x; }),
+    get(BASEDIR + "Build/" + BUILD.wasm, "blob").then(x => { bump(); return x; })
+  ]);
+  const unpack = (blob, type) => URL.createObjectURL(blob.slice(0, blob.size, type));   // Blob statt ArrayBuffer: spart auf dem iPad Arbeitsspeicher
+  const dataUrl = unpack(dataBuf, "application/octet-stream"), fwUrl = unpack(fwBuf, "text/javascript"), wasmUrl = unpack(wasmBuf, "application/wasm");
+  return { html, loaderTxt, cssTxt, dataUrl, fwUrl, wasmUrl };
+})()
+  .then(({ html, loaderTxt, cssTxt, dataUrl, fwUrl, wasmUrl }) => {
+    html = html.replace(/<link rel="stylesheet" href="\.\/style\.css"\s*\/?>/i, () => "<style>" + cssTxt + "</style>");
+    html = html.replace('const loaderUrl = buildUrl + "/216b33d740757b84cc974d3af6d36007.loader.js";', "const loaderUrl = 'data:text/javascript,';");
+    html = html.replace('dataUrl: buildUrl + "/' + BUILD.data + '"', 'dataUrl: "' + dataUrl + '"')
+      .replace('frameworkUrl: buildUrl + "/' + BUILD.fw + '"', 'frameworkUrl: "' + fwUrl + '"')
+      .replace('codeUrl: buildUrl + "/' + BUILD.wasm + '"', 'codeUrl: "' + wasmUrl + '"');
+    // Die eingebaute Content-Security-Policy erlaubt nur Yandex-Hosts; sie wird ersetzt (die Netz-Sperre oben schuetzt).
+    html = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/i, "");
+    // Der Build-Pfad wird absolut gemacht, sonst rechnet das Spiel im srcdoc-Frame gegen about: und scheitert (Invalid URL).
+    html = html.replace('buildUrl = "Build"', 'buildUrl = "' + BASEDIR + 'Build"');
+    html = html.replace('streamingAssetsUrl: "StreamingAssets"', 'streamingAssetsUrl: "' + BASEDIR + 'StreamingAssets"');
+    // Das Yandex-SDK wird durch das lokale Mock-SDK ersetzt.
+    html = html.replace(/<script src="\/sdk\.js"><\/script>/, "");
+    // Fehlende Plattform-APIs des Mock-SDKs: Spielliste und Flags liefern leere Antworten, damit das Spiel weiterlaeuft.
+    const PATCH = '<script>(function(){var i=window.YaGames&&window.YaGames.init;if(!i)return;window.YaGames.init=function(){return i.apply(this,arguments).then(function(y){'
+      + 'function def(o,k,v){try{Object.defineProperty(o,k,{value:v,configurable:true,writable:true});}catch(e){try{o[k]=v;}catch(e2){}}}'
+      + 'var feat=y.features||{};def(y,"features",feat);'
+      + 'def(feat,"GamesAPI",{getAllGames:function(){return Promise.resolve({games:[],developerURL:""});}});'
+      + 'def(y,"getFlags",function(){return Promise.resolve({});});'
+      + 'var lb=y.leaderboards||{};def(y,"leaderboards",lb);'
+      + 'if(typeof lb.getDescription!=="function")def(lb,"getDescription",function(){return Promise.resolve({description:{invert_sort_order:false,score_format:{type:"numeric",options:{decimal_offset:0}}},name:""});});'
+      + 'var env=y.environment||{};def(y,"environment",env);if(!env.browser)def(env,"browser",{lang:"en"});if(!env.app)def(env,"app",{id:"local"});'
+      + 'if(!y.deviceInfo)def(y,"deviceInfo",{type:"desktop",isMobile:function(){return false;},isDesktop:function(){return true;},isTablet:function(){return false;},isTV:function(){return false;}});'
+      + 'return y;});};})();<\/script>';
+    const tags = '<script>window.__GX_CONFIG__={disableServiceWorker:true};<\/script>'
+      + INJECT.map(s => '<script src="' + s + '"><\/script>').join('') + PATCH;
+    html = html.replace(/<head[^>]*>/i, m => m + '<base href="' + BASEDIR + '">' + BLOCK + tags + '<script>' + loaderTxt.replace(/<\/script/gi, "<\\/script") + '<\/script>');
+    document.getElementById("game").srcdoc = html;
+    document.getElementById("ld").remove();
+  })
+  .catch(e => { document.getElementById("ld").textContent = "Fehler beim Laden: " + (e && e.message || e); });
+</script>
+<div id="mc" hidden><div id="mc-l"></div><div id="mc-r"></div></div>
+<div id="mc-base" hidden><div id="mc-knob"></div></div>
+<script id="mc-script">
+(function(){
+  var TOUCH = (window.matchMedia && matchMedia("(pointer: coarse)").matches) || ("ontouchstart" in window);
+  if(!TOUCH) return;
+  var frame = document.getElementById("game"), ov = document.getElementById("mc");
+  var L = document.getElementById("mc-l"), R = document.getElementById("mc-r");
+  var base = document.getElementById("mc-base"), knob = document.getElementById("mc-knob");
+  ov.hidden = false;
+  function placeOverlay(){
+    var r = frame.getBoundingClientRect();
+    ov.style.top = r.top + "px"; ov.style.height = r.height + "px";
+  }
+  placeOverlay(); window.addEventListener("resize", placeOverlay);
+  frame.addEventListener("load", placeOverlay);
+
+  function target(){ var d = frame.contentDocument; return d && (d.getElementById("unity-canvas") || d.body); }
+  function ev(name){ return frame.contentWindow[name]; }
+  var KEYS = {w:{key:"w",code:"KeyW",keyCode:87}, a:{key:"a",code:"KeyA",keyCode:65}, s:{key:"s",code:"KeyS",keyCode:83}, d:{key:"d",code:"KeyD",keyCode:68}};
+  var held = {};
+  function kev(type, n){
+    var t = target(); if(!t) return; var k = KEYS[n];
+    t.dispatchEvent(new (ev("KeyboardEvent"))(type, {key:k.key, code:k.code, keyCode:k.keyCode, which:k.keyCode, bubbles:true, cancelable:true}));
+  }
+  function press(n){ if(held[n]) return; held[n] = true; kev("keydown", n); }
+  function release(n){ if(!held[n]) return; held[n] = false; kev("keyup", n); }
+  function releaseAll(){ Object.keys(KEYS).forEach(release); }
+
+  // Stick links: schwebend, Richtung = WASD
+  var sid = null, ox = 0, oy = 0;
+  function moveStick(e){
+    var dx = e.clientX - ox, dy = e.clientY - oy, Rr = 60, len = Math.hypot(dx, dy);
+    if(len > Rr){ dx = dx / len * Rr; dy = dy / len * Rr; }
+    knob.style.transform = "translate(" + dx + "px," + dy + "px)";
+    var t = 0.35 * Rr;
+    var want = {w: dy < -t, s: dy > t, a: dx < -t, d: dx > t};
+    Object.keys(want).forEach(function(n){ if(want[n]) press(n); else release(n); });
+  }
+  L.addEventListener("pointerdown", function(e){
+    if(sid !== null) return; e.preventDefault(); sid = e.pointerId; L.setPointerCapture(sid);
+    ox = e.clientX; oy = e.clientY; base.style.left = ox + "px"; base.style.top = oy + "px"; base.hidden = false;
+    moveStick(e);
+  });
+  L.addEventListener("pointermove", function(e){ if(e.pointerId === sid) moveStick(e); });
+  function endStick(e){ if(e && e.pointerId !== sid) return; sid = null; base.hidden = true; knob.style.transform = ""; releaseAll(); }
+  L.addEventListener("pointerup", endStick);
+  L.addEventListener("pointercancel", endStick);
+
+  // Drehen rechts: Ziehen = Mausbewegung ans Spiel; kurzes Tippen = Klick
+  var rid = null, rx = 0, ry = 0, rT = 0, rMoved = false;
+  // Virtueller Cursor: wandert mit dem Ziehen mit, damit das Spiel die Bewegung auch ohne Pointer-Lock erkennt.
+  var vcx = 0, vcy = 0;
+  function mouseMove(mx, my){
+    var t = target(); if(!t) return; var r = frame.getBoundingClientRect();
+    vcx = Math.max(0, Math.min(r.width, vcx + mx)); vcy = Math.max(0, Math.min(r.height, vcy + my));
+    t.dispatchEvent(new (ev("MouseEvent"))("mousemove", {clientX: vcx, clientY: vcy, movementX: mx, movementY: my, bubbles: true}));
+  }
+  function clickAt(x, y){
+    var t = target(); if(!t) return; var r = frame.getBoundingClientRect(); var M = ev("MouseEvent");
+    var o = {clientX: x - r.left, clientY: y - r.top, button: 0, bubbles: true};
+    t.dispatchEvent(new M("mousedown", Object.assign({buttons: 1}, o)));
+    t.dispatchEvent(new M("mouseup", Object.assign({buttons: 0}, o)));
+    t.dispatchEvent(new M("click", Object.assign({buttons: 0}, o)));
+  }
+  R.addEventListener("pointerdown", function(e){
+    if(rid !== null) return; e.preventDefault(); rid = e.pointerId; R.setPointerCapture(rid);
+    rx = e.clientX; ry = e.clientY; rT = Date.now(); rMoved = false;
+    var rr = frame.getBoundingClientRect(); vcx = rr.width / 2; vcy = rr.height / 2;
+  });
+  R.addEventListener("pointermove", function(e){
+    if(e.pointerId !== rid) return;
+    var dx = e.clientX - rx, dy = e.clientY - ry; rx = e.clientX; ry = e.clientY;
+    if(Math.abs(dx) + Math.abs(dy) > 3) rMoved = true;
+    if(rMoved) mouseMove(dx * 2, dy * 2);
+  });
+  function endRot(e){
+    if(e.pointerId !== rid) return;
+    if(!rMoved && Date.now() - rT < 300) clickAt(e.clientX, e.clientY);
+    rid = null;
+  }
+  R.addEventListener("pointerup", endRot);
+  R.addEventListener("pointercancel", function(e){ if(e.pointerId === rid) rid = null; });
+})();
+</script>
+</body>
+</html>
