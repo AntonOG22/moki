@@ -1735,6 +1735,78 @@ window.MOKI_GAMES = [
     description: "The Spear Stickman – ein Spiel aus der Kategorie Abenteuer.",
     added: "2026-12-17",
     featured: false
+  },
+  {
+    id: "supercar-legends",
+    title: "Supercar Legends",
+    url: "#/play/supercar-legends",
+    category: "Fahren",
+    image: "supercar-legends.jpg",
+    emoji: "🏎️",
+    colors: ["#ff7a18", "#af002d"],
+    description: "Supercar Legends – ein Spiel aus der Kategorie Fahren.",
+    added: "2026-12-17",
+    featured: false
+  },
+  {
+    id: "happy-glass",
+    title: "Happy Glass",
+    url: "#/play/happy-glass",
+    category: "Denken",
+    image: "happy-glass.jpg",
+    emoji: "🧩",
+    colors: ["#9b5de5", "#2a0f4a"],
+    description: "Happy Glass – ein Spiel aus der Kategorie Denken.",
+    added: "2026-12-17",
+    featured: false
+  },
+  {
+    id: "kart-bros",
+    title: "Kart Bros",
+    url: "#/play/kart-bros",
+    category: "Fahren",
+    image: "kart-bros.jpg",
+    emoji: "🏎️",
+    colors: ["#ff7a18", "#af002d"],
+    description: "Kart Bros – ein Spiel aus der Kategorie Fahren.",
+    added: "2026-12-17",
+    featured: false
+  },
+  {
+    id: "reel-tycoon",
+    title: "Reel Tycoon",
+    url: "#/play/reel-tycoon",
+    category: "Simulation",
+    image: "reel-tycoon.jpg",
+    emoji: "🏗️",
+    colors: ["#3a86ff", "#0b2545"],
+    description: "Reel Tycoon – ein Spiel aus der Kategorie Simulation.",
+    added: "2026-12-17",
+    featured: false
+  },
+  {
+    id: "grandprixhero",
+    title: "Grand Prix Hero",
+    url: "#/play/grandprixhero",
+    category: "Fahren",
+    image: "grandprixhero.jpg",
+    emoji: "🏎️",
+    colors: ["#ff7a18", "#af002d"],
+    description: "Grand Prix Hero – ein Spiel aus der Kategorie Fahren.",
+    added: "2026-12-17",
+    featured: false
+  },
+  {
+    id: "soccer-random",
+    title: "Soccer Random",
+    url: "#/play/soccer-random",
+    category: "Sport",
+    image: "soccer-random.jpg",
+    emoji: "⚽",
+    colors: ["#1fa64a", "#0b3d1f"],
+    description: "Soccer Random – ein Spiel aus der Kategorie Sport.",
+    added: "2026-12-17",
+    featured: false
   }
 ];
 
