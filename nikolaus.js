@@ -135,8 +135,8 @@ html[data-mt=nik] .modal .go{color:#2a0610}
   // ---------- Karte auf der Startseite ----------
   window.MOKI_NIK_CARD = () => {
     const ph = phase();
-    const win = ST && ST.drawn && ST.winner ? `<div class="nk-win">Die Verlosung ist gelaufen: <b>${esc(ST.winner)}</b> hat Moki Premium gewonnen.</div>` : "";
-    if (ph === "after") { const tail = Date.now() < END + 8 * DAY && win; return tail ? `<section class="nkc" aria-label="Nikolaus-Verlosung"><div class="nk-art">${boot(false)}</div><div class="nk-t"><span class="nk-chip">${ic("gem", 16)}Nikolaus-Verlosung</span><h2>Moki Premium ist verlost</h2>${win}</div></section>` : ""; }
+    const win = "";   // Gewinner-Schild ist entfernt (der Gewinner hat sein Premium weiter)
+    if (ph === "after") return "";
     if (ph !== "open") return "";
     const g = loc(), done = claimed();
     if (!done) return `<section class="nkc" aria-label="Nikolaus-Stiefel"><div class="nk-art">${boot(true)}</div><div class="nk-t"><span class="nk-chip">${ic("gift", 16)}Nikolaus 2026</span>
