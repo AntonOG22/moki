@@ -85,3 +85,8 @@ shutil.rmtree("moki-upload",ignore_errors=True);shutil.copytree("moki-assets","m
 for _s,_d in [("moki.html","index.html"),("moki_weinachten.html","moki_weinachten.html"),("_headers","_headers"),("_redirects","_redirects"),("moki-version-retired.txt","moki-version-retired.txt"),("robots.txt","robots.txt")]:
     if os.path.exists(_s): shutil.copy(_s,"moki-upload/"+_d)
 shutil.make_archive("moki-upload","zip","moki-upload");print("moki-upload.zip %.1f MB"%(os.path.getsize("moki-upload.zip")/1048576))
+# ---------- Nur Weihnachtsversion als index.html (solange das Weihnachtsevent laeuft) ----------
+shutil.rmtree("moki-weihnachten-upload",ignore_errors=True);shutil.copytree("moki-assets","moki-weihnachten-upload/moki-assets")
+for _s,_d in [("moki_weinachten.html","index.html"),("_headers","_headers"),("_redirects","_redirects"),("moki-version-retired.txt","moki-version-retired.txt"),("robots.txt","robots.txt")]:
+    if os.path.exists(_s): shutil.copy(_s,"moki-weihnachten-upload/"+_d)
+shutil.make_archive("moki-weihnachten-upload","zip","moki-weihnachten-upload");print("moki-weihnachten-upload.zip %.1f MB"%(os.path.getsize("moki-weihnachten-upload.zip")/1048576))
