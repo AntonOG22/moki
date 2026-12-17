@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Kart Bros</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+  canvas { width: 100%; height: 100%; display: block; }
+  #loading { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; font: bold 20px sans-serif; }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="loading">Kart Bros lädt …</div>
+<script>
+// Moki: AdinPlay-Werbung entfernt (Stub). Der Ad-Aufruf des Spiels laeuft ins Leere.
+window.aiptag = { cmd: { display: { push: function (f) {} }, player: { push: function (f) {} } }, adplayer: {} };
+window.adsbygoogle = window.adsbygoogle || [];
+</script>
+<script src="poki-sdk.js"></script>
+<script src="Build/5197804118a499f65846e96ad2079d2a.loader.js"></script>
+<script>
+  createUnityInstance(document.querySelector("#unity-canvas"), {
+    dataUrl: "Build/71ce6758078c3b085481c4e852cecb74.data",
+    frameworkUrl: "Build/4a089c56c41f56531f63e288a46bf699.framework.js",
+    codeUrl: "Build/kart.wasm",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "DefaultCompany",
+    productName: "Kart Bros",
+    productVersion: "1.0",
+  }).then(function () {
+    document.querySelector("#loading").remove();
+  }).catch(function (message) { alert(message); });
+</script>
+</body>
+</html>
