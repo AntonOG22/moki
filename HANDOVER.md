@@ -7,3 +7,9 @@
 - Dashboard: `game-gate/server.js` laeuft auf Render (https://game-gate-mjng.onrender.com).
 - Android-App: `Moki.apk` (liegt neben dem Quelltext und wird in `moki.html` eingebettet), Prompts in `android-app/`.
 - Stand der Aktionen: Nikolaus-Stiefel bis 9. Dezember, Verlosung am 10. Dezember (siehe `supabase/2026-12-nikolaus.sql`).
+
+## Bandbreite / Upload (seit Dez 2026)
+`python3 build.py` erzeugt zusaetzlich `moki-assets/` (Dateien mit Inhalts-Hash, 1 Jahr Cache via `_headers`) und `moki-upload.zip`.
+Ausgelagert: APK, Musik (m4a), Launcher > 1 MB (werden beim Spielstart per fetch geladen, `MOKI_LAUNCH_URL`). Bilder sind WebP inline.
+Hochladen auf Netlify: Inhalt von `moki-upload/` (index.html, moki_weinachten.html, moki-assets/, _headers, _redirects, moki-version-retired.txt).
+Alte Hash-Dateien duerfen bleiben; neue Namen entstehen nur bei geaendertem Inhalt.

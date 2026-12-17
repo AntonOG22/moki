@@ -1,11 +1,23 @@
 # Baut moki.html (alles in einer Datei, Bilder eingebettet). Aufruf: python3 build.py
-import base64,re,json,os
+import base64,re,json,os,hashlib,shutil,subprocess,io
+# ---------- Bandbreite: grosse Teile liegen als Dateien mit Inhalts-Hash in moki-assets/ (1 Jahr Cache), die Seite bleibt klein ----------
+shutil.rmtree("moki-assets",ignore_errors=True);os.makedirs("moki-assets")
+def _asset(data,ext,name=""):
+    hs=hashlib.sha256(data).hexdigest()[:12];fn=(name+"-" if name else "moki-")+hs+"."+ext
+    open("moki-assets/"+fn,"wb").write(data);return "./moki-assets/"+fn
+def _wp(path):   # Bild -> WebP als data-URI
+    from PIL import Image
+    im=Image.open(path);im=im.convert("RGBA" if im.mode in("RGBA","LA","P") else "RGB");b=io.BytesIO();im.save(b,"WEBP",quality=80,method=6)
+    return "data:image/webp;base64,"+base64.b64encode(b.getvalue()).decode()
+_BIGL=1000000   # Launcher ueber ~1 MB werden erst beim Spielstart nachgeladen
+_LURL={}
 _L={}
 for _f in sorted(os.listdir("launchers")):
     if _f.endswith(".html"):
         _h=open(os.path.join("launchers",_f),encoding="utf-8").read()
         # Eingebettete iframes bekommen alle Berechtigungen (sonst "gamepad is disallowed by permissions policy")
         _h=re.sub(r'<iframe\b[^>]*>',lambda m: re.sub(r' allow="[^"]*"','',m.group(0)).replace('<iframe','<iframe allow="autoplay *; fullscreen *; gamepad *; pointer-lock *; clipboard-write *"',1),_h)
+        if len(_h.encode())>_BIGL: _LURL[_f[:-5]]=_asset(_h.encode(),"html",_f[:-5]); continue
         _L[_f[:-5]]=_h
 _LJ=json.dumps(_L,ensure_ascii=False).replace("<","\\u003c").replace(">","\\u003e").replace("\u2028","\\u2028").replace("\u2029","\\u2029")
 r=lambda f:open(f,encoding="utf-8").read()
@@ -26,13 +38,14 @@ _games.sort(key=lambda x:x["added"],reverse=True)
 try: _upd=json.load(open("app-update.json",encoding="utf-8"))
 except Exception: _upd=None
 _FEED=json.dumps({"v":1,"update":_upd,"games":_games[:12],"total":len(_games)},ensure_ascii=False,separators=(",",":")).replace("<","\\u003c")
-_APKTAG=('<script type="text/plain" id="moki-apk">'+base64.b64encode(open("Moki.apk","rb").read()).decode()+'</script>\n') if os.path.exists("Moki.apk") else ""   # APK steckt in der Seite (Download ohne Extra-Datei)
+_apkb=open("Moki.apk","rb").read() if os.path.exists("Moki.apk") else b""
+_APKTAG=('<meta name="moki-apk" content="'+_asset(_apkb,"apk","moki")+'" data-mb="'+("%.1f"%(len(_apkb)/1048576)).replace(".",",")+' MB">\n') if _apkb else ""   # APK steckt in der Seite (Download ohne Extra-Datei)
 _FEEDTAG='<script type="application/json" id="moki-app-feed">'+_FEED+'</script>\n'
 
 h=r("index.html").replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="moki-build" content="'+_BUILD+'">',1).replace('<link rel="stylesheet" href="style.css">',"<style>\n"+r("style.css")+"\n</style>")
 g=r("games.js")
-g=re.sub(r'"([\w-]+\.(?:jpg|png))"',lambda m:'"data:image/'+('png' if m.group(1).endswith('.png') else 'jpeg')+';base64,'+base64.b64encode(open(m.group(1),"rb").read()).decode()+'"',g)
-h=h.replace('<script src="games.js"></script>',"<script>\n"+g+"\n</script>").replace('<script src="app.js"></script>',"<script>window.MOKI_LAUNCH="+_LJ+";</script>\n<script>\n"+r("app.js")+"\n</script>").replace('<script src="intro.js"></script>',"<script>\n"+r("intro.js")+"\n</script>").replace('<script src="intro3d/intro3d.bundle.js"></script>',"<script>\n"+r("intro3d/intro3d.bundle.js").replace("</script","<\\/script")+"\n</script>").replace('<script src="megaintro.js"></script>',"<script>\n"+r("megaintro.js")+"\n</script>").replace('<script src="randomspin.js"></script>',"<script>\n"+r("randomspin.js")+"\n</script>").replace('<script src="stats.js"></script>',"<script>\n"+r("stats.js")+"\n</script>").replace('<script src="creations.js"></script>',"<script>\n"+r("creations.js")+"\n</script>").replace('<script src="config.js"></script>',"<script>\n"+r("config.js")+"\nwindow.MOKI_ENGINE = "+json.dumps(r("motifs.js")+"\n"+r("engine.js")).replace("<","\\u003c")+";\n</script>")
+g=re.sub(r'"([\w-]+\.(?:jpg|png))"',lambda m:'"'+_wp(m.group(1))+'"',g)
+h=h.replace('<script src="games.js"></script>',"<script>\n"+g+"\n</script>").replace('<script src="app.js"></script>',"<script>window.MOKI_LAUNCH="+_LJ+";window.MOKI_LAUNCH_URL="+json.dumps(_LURL)+";</script>\n<script>\n"+r("app.js")+"\n</script>").replace('<script src="intro.js"></script>',"<script>\n"+r("intro.js")+"\n</script>").replace('<script src="intro3d/intro3d.bundle.js"></script>',"<script>\n"+r("intro3d/intro3d.bundle.js").replace("</script","<\\/script")+"\n</script>").replace('<script src="megaintro.js"></script>',"<script>\n"+r("megaintro.js")+"\n</script>").replace('<script src="randomspin.js"></script>',"<script>\n"+r("randomspin.js")+"\n</script>").replace('<script src="stats.js"></script>',"<script>\n"+r("stats.js")+"\n</script>").replace('<script src="creations.js"></script>',"<script>\n"+r("creations.js")+"\n</script>").replace('<script src="config.js"></script>',"<script>\n"+r("config.js")+"\nwindow.MOKI_ENGINE = "+json.dumps(r("motifs.js")+"\n"+r("engine.js")).replace("<","\\u003c")+";\n</script>")
 i=h.rindex("</body>");h=h[:i]+_FEEDTAG+_APKTAG+"<script>\n"+r("terms.js")+"\n</script>\n<script>\n"+r("challenge.js")+"\n</script>\n<script>\n"+r("announcements.js")+"\n</script>\n<script>\n"+r("tester.js")+"\n</script>\n<script>\n"+r("accounts.js")+"\n</script>\n<script>\n"+r("social.js")+"\n</script>\n<script>\n"+r("premium.js")+"\n</script>\n<script>\n"+r("loginupdate.js")+"\n</script>\n<script>\n"+r("premiumintro.js")+"\n</script>\n<script>\n"+r("nocopy.js")+"\n</script>\n<script>\n"+r("appcard.js")+"\n</script>\n<script>\n"+r("nikolaus.js")+"\n</script>\n<script>\n"+r("ghost.js")+"\n</script>\n<script>\n"+r("nf.js")+"\n</script>\n<script>\n"+r("watch.js").replace("__BUILD__",_BUILD)+"\n</script>\n<script>\n"+r("chat.js")+"\n</script>\n<script>\n"+r("offline.js")+"\n</script>\n"+h[i:]
 open("moki.html","w",encoding="utf-8").write(h)
 
@@ -41,8 +54,10 @@ _mi="<script>\n"+r("megaintro.js")+"\n</script>"
 assert _mi in h
 import base64 as _b64
 _mu=[("Jingle Bells","jingle-bells.mp3"),("Stille Nacht","stille-nacht.mp3"),("We Wish You a Merry Christmas","we-wish-you.mp3")]
-_mj="window.MOKI_XMAS_MUSIC="+json.dumps([{"n":n,"u":"data:audio/mpeg;base64,"+_b64.b64encode(open("musik/"+f,"rb").read()).decode()} for n,f in _mu if os.path.exists("musik/"+f)])+";"
-_xg=re.sub(r'"(xmas/[\w-]+\.jpg)"',lambda m:'"data:image/jpeg;base64,'+base64.b64encode(open(m.group(1),"rb").read()).decode()+'"',r("xmasgames.js"))
+def _m4a(f):
+    o="/tmp/_moki_"+f+".m4a";subprocess.run(["ffmpeg","-y","-loglevel","error","-i","musik/"+f,"-c:a","aac","-b:a","48k","-ac","1","-vn",o],check=True);return open(o,"rb").read()
+_mj="window.MOKI_XMAS_MUSIC="+json.dumps([{"n":n,"u":_asset(_m4a(f),"m4a","musik")} for n,f in _mu if os.path.exists("musik/"+f)])+";"
+_xg=re.sub(r'"(xmas/[\w-]+\.jpg)"',lambda m:'"'+_wp(m.group(1))+'"',r("xmasgames.js"))
 _xl={f[:-5]:re.sub(r'<iframe\b[^>]*>',lambda m:re.sub(r' allow="[^"]*"','',m.group(0)).replace('<iframe','<iframe allow="autoplay *; fullscreen *; gamepad *; pointer-lock *; clipboard-write *"',1),open("xmas/launchers/"+f,encoding="utf-8").read()) for f in sorted(os.listdir("xmas/launchers")) if f.endswith(".html")}
 _xj=json.dumps(_xl,ensure_ascii=False).replace("<","\\u003c").replace(">","\\u003e").replace("\u2028","\\u2028").replace("\u2029","\\u2029")
 _xm="<script>\n"+_mj+"\n"+_xg+"\nwindow.MOKI_LAUNCH=Object.assign(window.MOKI_LAUNCH||{},"+_xj+");\n"+r("advent.js")+"\n"+r("stickmen.js")+"\n"+r("playground.js")+"\n</script>"
@@ -62,3 +77,11 @@ studio=studio.replace("<!--ICON-->",links).replace("<!--LOGO-->",logo).replace("
 studio=studio.replace("/*CONFIG*/",r("config.js")+"\nwindow.MOKI_ENGINE = "+eng+";")
 studio=studio.replace("/*JS*/",r("terms.js")+"\n"+r("motifs.js")+"\n"+r("studio-icons.js")+"\n"+r("studio-core.js")+"\n"+r("studio-model.js")+"\n"+r("studio-builder.js")+"\n"+r("studio-main.js")+"\n"+r("studio-extras.js")+"\nwindow.MOKI_NF_STUDIO=true;\n"+r("ghost.js")+"\n"+r("nf.js"))
 open("studio.html","w",encoding="utf-8").write(studio)
+
+open("_headers","w").write("/moki-assets/*\n  Cache-Control: public, max-age=31536000, immutable\n")
+print("moki.html %.1f MB, assets %d Dateien %.1f MB"%(os.path.getsize("moki.html")/1048576,len(os.listdir("moki-assets")),sum(os.path.getsize("moki-assets/"+f) for f in os.listdir("moki-assets"))/1048576))
+# ---------- Upload-Ordner: alles, was auf Netlify hochgeladen wird (Ordner "moki-upload" bzw. moki-upload.zip) ----------
+shutil.rmtree("moki-upload",ignore_errors=True);shutil.copytree("moki-assets","moki-upload/moki-assets")
+for _s,_d in [("moki.html","index.html"),("moki_weinachten.html","moki_weinachten.html"),("_headers","_headers"),("_redirects","_redirects"),("moki-version-retired.txt","moki-version-retired.txt"),("robots.txt","robots.txt")]:
+    if os.path.exists(_s): shutil.copy(_s,"moki-upload/"+_d)
+shutil.make_archive("moki-upload","zip","moki-upload");print("moki-upload.zip %.1f MB"%(os.path.getsize("moki-upload.zip")/1048576))

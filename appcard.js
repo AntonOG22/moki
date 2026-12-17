@@ -190,12 +190,9 @@
   window.MOKI_APPLE_TEST = iqScreen;
 
   async function check() {
-    try {   // Die APK steckt in der Seite selbst (base64), daraus wird beim Oeffnen ein Download gebaut
-      const t = document.getElementById("moki-apk");
-      if (t && t.textContent.length > 1000) {
-        if (!window.__mokiApkUrl) { const b = atob(t.textContent.trim()), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); window.__mokiApkUrl = URL.createObjectURL(new Blob([u], { type: "application/vnd.android.package-archive" })); window.__mokiApkMb = (u.length / 1048576).toFixed(1).replace(".", ",") + " MB"; }
-        return setDl(window.__mokiApkUrl, window.__mokiApkMb);
-      }
+    try {   // Die APK liegt als Datei mit Hash-Namen in moki-assets/, die Seite nennt sie per <meta name="moki-apk">
+      const m = document.querySelector('meta[name="moki-apk"]');
+      if (m && m.content) return setDl(m.content, m.dataset.mb || "");
     } catch (e) {}
     try {
       const r = await fetch(APK, { method: "HEAD", cache: "no-store" });

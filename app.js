@@ -514,6 +514,12 @@ function openPlayer(id) {
     html = html.replace(/<head[^>]*>/i, m => m + MOKI_SNIP);
     try { if (window.MOKI_PREMIUM && MOKI_PREMIUM.active()) html = MOKI_PREMIUM.bar(html); } catch (e) {}
   }
+  if (!html && (window.MOKI_LAUNCH_URL || {})[id] && !openPlayer._busy) {   // grosses Spiel: erst beim Start als Datei laden (bleibt danach im Browser-Cache)
+    openPlayer._busy = 1;
+    try { mtoast("Spiel wird geladen ..."); } catch (e) {}
+    fetch(MOKI_LAUNCH_URL[id]).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { window.MOKI_LAUNCH[id] = t; openPlayer._busy = 0; openPlayer(id); }).catch(() => { openPlayer._busy = 0; try { mtoast("Laden fehlgeschlagen, bitte nochmal versuchen"); } catch (e) {} });
+    return;
+  }
   if (!html) { if (location.hash.startsWith("#/play/")) history.replaceState(null, "", location.pathname + location.search); return; }
   closePlayer(true);
   const el = document.createElement("div"); el.id = "player"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Spiel");
