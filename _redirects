@@ -1,5 +1,0 @@
-# Alte Seiten fragen mit ?vc=... die ganze Seite ab (viel Bandbreite): dafuer nur eine winzige Antwort
-/* vc=:timestamp /moki-version-retired.txt 200!
-# Netlify: unbekannte Adressen (z. B. /67) laden die Seite selbst, die dann die 404-Animation zeigt.
-# Muss zusammen mit index.html (= moki.html bzw. studio.html) in den Netlify-Ordner hochgeladen werden.
-/*  /index.html  200
