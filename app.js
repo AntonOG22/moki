@@ -503,6 +503,7 @@ function mokiCanvasPatch(w) {
 }
 const MOKI_SNIP = "<script>(" + mokiCanvasPatch.toString() + ")(window);<\/script>";
 function openPlayer(id) {
+  if (window.MOKI_BANNED) return;   // gesperrtes Konto: nichts starten
   if ((window.MOKI_PRIVATE_GAMES || []).some(p => p.id === id) && !privateOk(id)) return;   // gesperrt (bleibt gesperrt, bis ein Admin angemeldet ist)
   let html = (window.MOKI_LAUNCH || {})[id], gm = null;
   if (html) {   // Spielname ganz links in der Leiste neben "Back to Moki"

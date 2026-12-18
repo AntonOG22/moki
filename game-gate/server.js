@@ -284,10 +284,10 @@ async function mokiPage(msg, err, showLinux) {
   const banRows = bans.map((b) => `<tr><td>${esc(b.creator || "(ohne Name)")}<div class="mut">Gerät ${esc(b.owner)}</div></td>
       <td>${esc(b.reason || "")}</td><td class="mut">${esc(dtf.format(Date.parse(b.banned_at)))}</td><td>${b.games} Spiele</td>
       <td><form method="post" action="/moki/act">${hid(b.id, "unban")}<button class="sec">Entsperren</button></form></td></tr>`).join("");
-  const testerHtml = (await premiumSection()) + (await statsSection(showLinux)) + (await announcementsSection()) + (await testerSection());
+  const testerHtml = (await banSection()) + (await premiumSection()) + (await statsSection(showLinux)) + (await announcementsSection()) + (await testerSection());
   return shell("Moki-Spiele", `
     <div class="top"><h1>Moki</h1></div>
-    <div class="chips"><a href="#prem">Premium</a><a href="#stat">📊 Statistik</a><a href="#ann">📣 Ankündigungen</a><a href="#test">🧪 Tester</a><a href="#spiele">🎮 Spiele (${list.length})</a><a href="#bans">⛔ Gesperrt (${bans.length})</a></div>
+    <div class="chips"><a href="#ban">Sperren</a><a href="#prem">Premium</a><a href="#stat">📊 Statistik</a><a href="#ann">📣 Ankündigungen</a><a href="#test">🧪 Tester</a><a href="#spiele">🎮 Spiele (${list.length})</a><a href="#bans">⛔ Gesperrt (${bans.length})</a></div>
     ${testerHtml}
     ${msg ? `<div class="okbox">${esc(msg)}</div>` : ""}${err ? `<div class="err">${esc(err)}</div>` : ""}
     <div class="card" id="spiele"><h2>Selbstgemachte Spiele (${list.length})</h2><div class="scroll"><table><thead><tr><th>Spiel</th><th>Ersteller</th><th>Status</th><th></th></tr></thead>
@@ -908,6 +908,28 @@ async function testerSection() {
     <div class="card"><h2>Gerade in Prüfung (${(o.claims || []).length})</h2><div class="scroll"><table><tbody>${claims || none("Keine laufenden Prüfungen.")}</tbody></table></div></div>`;
 }
 
+// ---------- Konten sperren: Konto, Grund, Dauer, ab jetzt oder erst beim naechsten Besuch ----------
+async function banSection() {
+  let d; try { d = await rpc("moki_admin_ban_list", { p_admin: DB_SECRET }); } catch (e) { return `<div class="card" id="ban"><h2>Konten sperren</h2><p class="mut">Konnte nicht geladen werden. Wurde die Datei supabase/2026-12-ban.sql in Supabase ausgeführt?</p></div>`; }
+  const dur = (s) => s == null ? "dauerhaft" : s >= 86400 ? Math.round(s / 86400) + " Tag(e)" : s >= 3600 ? Math.round(s / 3600) + " Std" : Math.round(s / 60) + " Min";
+  const rows = (d.bans || []).map((b) => `<tr><td><b>${esc(b.name)}</b><div class="mut">${esc(b.reason || "")}</div></td>
+    <td>${b.started ? `<span class="tag t-bad">aktiv</span>` : `<span class="tag">wartet auf nächsten Besuch</span>`}<div class="mut">${dur(b.secs)}${b.until ? " · bis " + esc(dtf.format(Date.parse(b.until))) : ""}</div></td>
+    <td><form method="post" action="/moki/ban"><input type="hidden" name="act" value="unban"><input type="hidden" name="name" value="${esc(b.name)}"><button class="sec">Aufheben</button></form></td></tr>`).join("");
+  const reasons = ["Schummeln oder Cheaten", "Beleidigung oder Mobbing", "Spam", "Unpassender Name oder Profil", "Betrug oder Missbrauch von Premium", "Sonstiges"].map((r) => `<option>${esc(r)}</option>`).join("");
+  const durs = [["3600", "1 Stunde"], ["86400", "1 Tag"], ["259200", "3 Tage"], ["604800", "7 Tage"], ["2592000", "30 Tage"], ["perm", "Dauerhaft"]].map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+  return `<div class="card" id="ban" style="border-color:#ff6b6b"><h2>Konten sperren (${(d.bans || []).length} aktiv)</h2>
+    <p class="mut">Ein gesperrtes Konto sieht auf Moki nur noch den Sperr-Bildschirm mit Grund und Restzeit und kann nichts mehr spielen. „Ab jetzt“ greift in Sekunden, auch wenn die Person gerade spielt. „Beim nächsten Besuch“ greift erst, wenn sie Moki das nächste Mal öffnet; die Dauer beginnt dann.</p>
+    <form method="post" action="/moki/ban" onsubmit="return confirm('Dieses Konto wirklich sperren?')"><input type="hidden" name="act" value="ban">
+      <div class="row"><div><label for="bn-n">Konto</label><input id="bn-n" name="name" list="bn-l" maxlength="20" required autocomplete="off" placeholder="Kontoname wählen oder tippen"><datalist id="bn-l">${(d.accounts || []).map((n) => `<option value="${esc(n)}">`).join("")}</datalist></div>
+      <div><label for="bn-r">Grund</label><select id="bn-r" name="reason">${reasons}</select></div>
+      <div><label for="bn-d">Dauer</label><select id="bn-d" name="secs">${durs}</select></div></div>
+      <label for="bn-x" style="margin-top:8px">Zusatz zum Grund (optional, sieht die Person)</label><input id="bn-x" name="extra" maxlength="150">
+      <div style="margin:10px 0"><label><input type="radio" name="when" value="now" checked style="width:auto"> Ab jetzt</label> &nbsp; <label><input type="radio" name="when" value="next" style="width:auto"> Erst beim nächsten Besuch</label></div>
+      <button class="bad">Konto sperren</button></form>
+    <div class="scroll" style="margin-top:14px"><table><tbody>${rows || `<tr><td class="mut">Keine aktiven Sperren.</td></tr>`}</tbody></table></div>
+    <p class="mut">Gesperrt werden Konten, nicht Geräte. Anton und Dev-Konten lassen sich nicht sperren.</p></div>`;
+}
+
 // ---------- Moki Premium: Kaufanfragen genehmigen oder ablehnen, Mitglieder, Spiele-Wuensche ----------
 async function premiumSection() {
   let d; try { d = await rpc("moki_admin_prem_list", { p_admin: DB_SECRET }); } catch (e) { return `<div class="card" id="prem"><h2>Premium</h2><p class="mut">Konnte nicht geladen werden.</p></div>`; }
@@ -1404,6 +1426,23 @@ const server = http.createServer(async (req, res) => {
         }
       } catch (e) { return redirect(res, "/moki?err=" + encodeURIComponent("Das hat nicht geklappt.")); }
       return redirect(res, "/moki?msg=" + encodeURIComponent(msg) + "#prem");
+    }
+    if (p === "/moki/ban" && req.method === "POST") {
+      if (!admin) return redirect(res, "/");
+      const f = await readForm(req);
+      let msg = "";
+      try {
+        if (f.act === "ban") {
+          const secs = f.secs === "perm" ? null : Math.max(60, Math.min(+f.secs || 0, 3 * 365 * 86400));
+          const reason = (String(f.reason || "Sonstiges").slice(0, 100) + (f.extra ? ": " + String(f.extra).trim().slice(0, 150) : "")).slice(0, 280);
+          const r = await rpc("moki_admin_ban_acc", { p_admin: DB_SECRET, p_name: String(f.name || "").slice(0, 20), p_reason: reason, p_secs: secs, p_now: f.when !== "next" });
+          msg = r && r.ok ? "Konto gesperrt" + (f.when === "next" ? " (greift beim nächsten Besuch)." : ".") : r && r.err === "protected" ? "Dieses Konto lässt sich nicht sperren." : "Kein Konto mit diesem Namen.";
+        } else if (f.act === "unban") {
+          const r = await rpc("moki_admin_unban_acc", { p_admin: DB_SECRET, p_name: String(f.name || "").slice(0, 20) });
+          msg = r && r.ok ? "Sperre aufgehoben." : "Es gab keine aktive Sperre.";
+        }
+      } catch (e) { return redirect(res, "/moki?err=" + encodeURIComponent("Das hat nicht geklappt. Ist die Datenbank-Datei 2026-12-ban.sql ausgeführt?")); }
+      return redirect(res, "/moki?msg=" + encodeURIComponent(msg) + "#ban");
     }
     if (p === "/moki/ann" && req.method === "POST") {
       if (!admin) return redirect(res, "/");
