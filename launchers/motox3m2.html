@@ -34,7 +34,8 @@ fetch(BASE + "index.html")
     var NET = '<script>(' + (function(){var ok=function(u){try{var s=new URL(u,document.baseURI);return s.origin===location.origin||s.protocol==="blob:"||s.protocol==="data:"||(s.origin==="https://cdn.jsdelivr.net"||s.origin==="https://raw.githubusercontent.com");}catch(e){return true;}};var f=window.fetch;window.fetch=function(i,o){var u=(i&&i.url)||String(i);if(!ok(u))return Promise.reject(new TypeError('blocked'));return f.apply(this,arguments);};var X=XMLHttpRequest.prototype,xo=X.open,xs=X.send;X.open=function(m,u){this.__blk=!ok(u);return xo.apply(this,arguments);};X.send=function(){if(this.__blk){var x=this;setTimeout(function(){x.dispatchEvent(new Event('error'));x.dispatchEvent(new Event('loadend'));},0);return;}return xs.apply(this,arguments);};navigator.sendBeacon=function(){return false;};window.open=function(){return null;};}).toString() + ')();<\/script>';
     // Unity-Loader löst streamingAssetsUrl gegen document.URL auf; im srcdoc muss die URL absolut sein.
     html = html.replace('streamingAssetsUrl: "StreamingAssets"', 'streamingAssetsUrl: "' + BASE + 'StreamingAssets"');
-    html = html.replace("<head>", '<head><base href="' + BASE + '">' + NET + SHIM);
+    var URLFIX = '<script>try{Object.defineProperty(document,"URL",{get:function(){return "' + BASE + '"}})}catch(e){}<\/script>';
+    html = html.replace("<head>", '<head><base href="' + BASE + '">' + URLFIX + NET + SHIM);
     document.getElementById("game").srcdoc = html;
   })
   .catch(e => { document.body.append("Fehler beim Laden: " + e.message); });
