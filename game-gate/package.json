@@ -1,0 +1,9 @@
+{
+  "name": "moki-game-gate",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Moki Admin-Panel (Gate-Dienst), keine Abhaengigkeiten",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
