@@ -1,6 +1,0 @@
--- Wichtelgeschenk (auf lgztiptcaqjxufbmvpcv angewendet, hier nur zur Dokumentation).
--- Spalten moki_acc.wicht / wicht_at, Tabelle moki_gift (code, acc, name, claimed_at; RLS an, keine Policies),
--- moki_prof_ok mit 6 Argumenten (Rahmen "wichtel" nur mit wicht), moki_gift_claim(p_token, p_code): einmalig einloesbar,
--- setzt premium = true, wicht = true, frame = 'wichtel'. moki_acc_who / moki_profile_get / moki_profile_set / moki_board pruefen mit wicht.
--- Neuen Code anlegen: insert into public.moki_gift(code) values ('wichtel-' || substr(translate(encode(gen_random_bytes(12),'base64'),'+/=','xyz'),1,16));
--- Der QR-Code auf dem Poster fuehrt auf https://mokiorg.netlify.app/?geschenk=<code>.
