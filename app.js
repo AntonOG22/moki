@@ -510,7 +510,7 @@ function openPlayer(id) {
     gm = games.find(g => g.id === id) || (window.MOKI_XMAS_GAMES || []).find(g => g.id === id);
     if (gm && html.includes('<div id="bar">')) {
       html = html.replace('<div id="bar">', () => '<div id="bar"><span id="moki-gt">' + esc(gm.title) + '</span>')
-        .replace("</head>", () => "<style>#bar{justify-content:space-between!important;align-items:center!important;gap:12px}#moki-gt{color:#fff;font:800 15px 'Segoe UI',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:.92}#moki-back{flex:none}" + (window.MOKI_XMAS_BARCSS || "") + "</style></head>");
+        .replace("</head>", () => "<style>#bar{justify-content:space-between!important;align-items:center!important;gap:12px}#moki-gt{color:#fff;font:800 15px 'Segoe UI',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:.92}#moki-back{flex:none}html,body{overflow:hidden!important;overscroll-behavior:none}body{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;height:auto!important}#bar{position:relative;z-index:5;flex:0 0 auto!important;min-height:36px}" + (window.MOKI_XMAS_BARCSS || "") + "</style><script>(function(){var z=function(){try{scrollTo(0,0);var e=document.scrollingElement;if(e){e.scrollTop=0;e.scrollLeft=0}}catch(x){}};addEventListener(\"scroll\",z,true);addEventListener(\"resize\",z);if(window.visualViewport)visualViewport.addEventListener(\"scroll\",z);addEventListener(\"load\",z);setInterval(z,1500)})()<\/script></head>");
     }
     html = html.replace(/<head[^>]*>/i, m => m + MOKI_SNIP);
     try { if (window.MOKI_PREMIUM && MOKI_PREMIUM.active()) html = MOKI_PREMIUM.bar(html); } catch (e) {}
