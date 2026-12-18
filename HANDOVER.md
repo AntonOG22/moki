@@ -4,7 +4,7 @@
 - Spiele: jede Kachel steht in `games.js`, der Launcher in `launchers/<id>.html`. Die Launcher laden die Spieldateien per jsDelivr aus dem alten Repository `antoniscrazy/Claude` (feste Commit-Nummer in jedem Launcher). Das alte Repository muss deshalb erhalten bleiben und oeffentlich sein, sonst gehen die Spiele nicht mehr.
 - Neues Spiel: Eintrag in `games.js`, Bild als `<id>.jpg`, Launcher kopieren und die Commit-Nummer anpassen, dann bauen. Mit `from: "JJJJ-MM-TT"` erscheint ein Spiel erst ab dem Datum.
 - Datenbank: Supabase `lgztiptcaqjxufbmvpcv` (Konten, Profile, Verlosung). Admin-Funktionen brauchen das Geheimnis `DB_SECRET` (steht nicht im Repository).
-- Dashboard: `game-gate/server.js` laeuft auf Render (https://game-gate-mjng.onrender.com).
+- Dashboard: `game-gate/server.js` laeuft auf Railway (https://game-gate-production.up.railway.app, Projekt moki-admin; frueher Render).
 - Android-App: `Moki.apk` (liegt neben dem Quelltext und wird in `moki.html` eingebettet), Prompts in `android-app/`.
 - Stand der Aktionen: Nikolaus-Stiefel bis 9. Dezember, Verlosung am 10. Dezember (siehe `supabase/2026-12-nikolaus.sql`).
 
