@@ -70,6 +70,12 @@ def _neu(h):
     ap="<script>\n"+r("app.js")+"\n</script>";assert ap in h
     h=h.replace(ap,bot+"\n"+ap+"\n<script>\n"+r("neu/icons.js")+"window.MOKI_NCOL="+json.dumps(_ncol())+";\n"+r("neu/neu.js")+"\n</script>",1)
     css=r("neu/neu.css").replace("__FONT__",base64.b64encode(open("neu/inter.woff2","rb").read()).decode())
+    # Bildschirme aelterer Updates raus: Wartung/Countdown, Update-Uebersicht, Kino-Einleitung, Konto-Update, Premium-Trailer, Nikolaus-Gewinner
+    h,c=re.subn(r'<script>\n\(function \(\) \{\n  // Mega-Intro.*?</script>\n','',h,count=1,flags=re.S);assert c==1
+    a=h.index('<div id="intro"');b=h.index("<header>",a);assert '<div id="upd"' in h[a:b];h=h[:a]+h[b:]
+    for f in("intro","megaintro","loginupdate","premiumintro"):
+        t="<script>\n"+r(f+".js")+"\n</script>";assert t in h,f;h=h.replace(t,"",1)
+    t="refreshHome(); maybeWon();";assert t in h;h=h.replace(t,"refreshHome();",1)
     return h.replace("</head>","<style>\n"+css+"\n</style>\n</head>",1)
 _n=_neu(h)
 for _k,_u in _LURL.items():   # lokal (file://) klappt kein Nachladen: grosse Spiele direkt einbetten
