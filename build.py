@@ -49,6 +49,33 @@ h=h.replace('<script src="games.js"></script>',"<script>\n"+g+"\n</script>").rep
 i=h.rindex("</body>");h=h[:i]+_FEEDTAG+_APKTAG+"<script>\n"+r("terms.js")+"\n</script>\n<script>\n"+r("challenge.js")+"\n</script>\n<script>\n"+r("announcements.js")+"\n</script>\n<script>\n"+r("tester.js")+"\n</script>\n<script>\n"+r("accounts.js")+"\n</script>\n<script>\n"+r("ban.js")+"\n</script>\n<script>\n"+r("social.js")+"\n</script>\n<script>\n"+r("premium.js")+"\n</script>\n<script>\n"+r("loginupdate.js")+"\n</script>\n<script>\n"+r("premiumintro.js")+"\n</script>\n<script>\n"+r("nocopy.js")+"\n</script>\n<script>\n"+r("appcard.js")+"\n</script>\n<script>\n"+r("nikolaus.js")+"\n</script>\n<script>\n"+r("gift.js")+"\n</script>\n<script>\n"+r("earlypopup.js")+"\n</script>\n<script>\n"+r("ghost.js")+"\n</script>\n<script>\n"+r("nf.js")+"\n</script>\n<script>\n"+r("watch.js").replace("__BUILD__",_BUILD)+"\n</script>\n<script>\n"+r("chat.js")+"\n</script>\n<script>\n"+r("offline.js")+"\n</script>\n"+h[i:]
 open("moki.html","w",encoding="utf-8").write(h)
 
+# ---------- Neues Design (moki_neu.html): gleicher Code, neue Oberflaeche. Vorerst nur zum lokalen Testen: alles eingebettet, kommt in keinen Upload-Ordner ----------
+def _ncol():   # kraeftigste Farbe je Titelbild
+    from PIL import Image
+    import colorsys
+    o={}
+    for m in re.finditer(r'\bid:\s*"([\w-]+)".*?\bimage:\s*"([\w-]+\.(?:jpg|png))"',r("games.js"),re.S):
+        p=Image.open(m.group(2)).convert("RGB").resize((40,40)).quantize(8).convert("RGB").getcolors(1600)
+        def sc(c): _,s,v=colorsys.rgb_to_hsv(*[x/255 for x in c[1]]);return c[0]*(s*s+.02)*(.2+v)
+        o[m.group(1)]="#%02x%02x%02x"%max(p,key=sc)[1]
+    return o
+def _neu(h):
+    a=h.index("<header>");b=h.index("</header>")+9;hd=h[a:b]
+    logo=re.search(r'<a class="logo".*?</a>',hd,re.S).group(0);btn=dict(re.findall(r'(?s)(<button id="(?:rnd|inv|acc)".*?</button>)()',hd));rnd,inv,acc=[x for x in btn]
+    I=json.loads(r("neu/icons.js").split("window.MOKI_NIC=",1)[1].rstrip().rstrip(";"));ic=lambda n:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>'
+    acc=acc.replace('class="rndbtn"','class="rndbtn n-acc"').replace("<svg",'<i class="n-ring" aria-hidden="true"></i><svg',1)
+    hd='<header><div class="n-hin">'+logo+'<div class="search" role="search">'+ic("find")+'<input id="q" type="search" placeholder="Spiel suchen" autocomplete="off" spellcheck="false" aria-label="Spiel suchen" role="combobox" aria-expanded="false" aria-controls="n-hits"><kbd>/</kbd><div class="n-hits" id="n-hits" role="listbox" hidden></div></div>'+rnd+inv+'<button class="n-ib n-dot" type="button" data-a="friends" aria-label="Freunde und Chats">'+ic("chat")+'</button>'+acc+'</div></header>'
+    h=h[:a]+hd+h[b:]
+    bot='<nav class="n-bot" aria-label="Schnellleiste"><button type="button" data-ncat="Alle">'+ic("home")+'Start</button><button type="button" data-ncat="__fav">'+ic("star")+'Favoriten</button><button type="button" class="mid" data-a="rnd">'+ic("mix")+'Zufall</button><button type="button" class="n-dot" data-a="friends">'+ic("chat")+'Chats</button><button type="button" data-a="me">'+ic("user")+'Profil</button></nav>'
+    ap="<script>\n"+r("app.js")+"\n</script>";assert ap in h
+    h=h.replace(ap,bot+"\n"+ap+"\n<script>\n"+r("neu/icons.js")+"window.MOKI_NCOL="+json.dumps(_ncol())+";\n"+r("neu/neu.js")+"\n</script>",1)
+    css=r("neu/neu.css").replace("__FONT__",base64.b64encode(open("neu/inter.woff2","rb").read()).decode())
+    return h.replace("</head>","<style>\n"+css+"\n</style>\n</head>",1)
+_n=_neu(h)
+for _k,_u in _LURL.items():   # lokal (file://) klappt kein Nachladen: grosse Spiele direkt einbetten
+    _n=_n.replace("window.MOKI_LAUNCH=","window.MOKI_LAUNCH_BIG="+json.dumps({_k:open(_u,encoding="utf-8").read()},ensure_ascii=False).replace("<","\\u003c").replace("\u2028","\\u2028").replace("\u2029","\\u2029")+";window.MOKI_LAUNCH=",1).replace(";window.MOKI_LAUNCH_URL=",";Object.assign(window.MOKI_LAUNCH,window.MOKI_LAUNCH_BIG);window.MOKI_LAUNCH_URL=",1)
+open("moki_neu.html","w",encoding="utf-8").write(_n);print("moki_neu.html %.1f MB"%(len(_n.encode())/1048576))
+
 # ---------- Weihnachts-Ausgabe (moki_weinachten.html): gleiche Seite, dazu Winter-Design, Adventskalender, Weihnachts-Einleitung ----------
 _mi="<script>\n"+r("megaintro.js")+"\n</script>"
 assert _mi in h

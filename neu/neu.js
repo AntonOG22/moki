@@ -1,0 +1,385 @@
+// Neues Moki-Design ueber dem echten Moki-Code. Laeuft direkt nach app.js und ersetzt nur die Darstellung:
+// Startseite, Seitenleiste, Suche, Spiel-Fenster, Zufallsrolle, Freunde und Chats, Tagesaufgaben.
+// Spielstart, Konten, Premium, Challenge, Tester, Statistik und Fenster kommen weiter aus den bestehenden Dateien.
+(function () {
+  "use strict";
+  const NIC = window.MOKI_NIC || {};
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+  const ic = (n, c) => `<svg class="i ${c || ""}" viewBox="0 0 24 24" aria-hidden="true">${NIC[n] || SVG[n] || NIC.pad}</svg>`;
+  const by = id => games.find(g => g.id === id);
+  const desc = g => String(g.description || "").replace(" Das Nikolaus-Geschenk für alle.", "");
+  const col = g => (window.MOKI_NCOL || {})[g.id] || (g.colors && g.colors[0]) || "#1d2566";
+  const A = () => window.MOKI_ACC || {};
+  const playing = () => document.getElementById("player");
+  const CATI = { Alle: "home", __fav: "star", __board: "cup", __cre: "spark", __prem: "gem", Fahren: "car", Geschicklichkeit: "target", "Kampf & Schießen": "aim", Simulation: "build", Strategie: "flag", Sport: "ball", Abenteuer: "compass", Denken: "bulb" };
+  const catIcon = c => CATI[c] ? ic(CATI[c]) : icon(CATICON[c]);
+  const label = c => c === "Alle" ? "Start" : CATLABEL[c] || c;
+
+  // ---------- Meldungen ----------
+  let tT; const queue = [];
+  function toast(m) {
+    let t = $("#n-toast"); if (t) t.remove(); clearTimeout(tT);
+    t = document.createElement("div"); t.id = "n-toast"; t.setAttribute("role", "status"); t.textContent = m; if (playing()) t.style.zIndex = 900001;
+    document.body.appendChild(t); tT = setTimeout(() => t.remove(), 2800);
+  }
+  mtoast = toast;
+  const later = m => { if (playing()) queue.push(m); else toast(m); };   // waehrend eines Spiels nicht stoeren
+
+  // ---------- Eigene Daten: gespielte Tage, Tagesaufgaben, XP (wird mit dem Konto gesichert) ----------
+  const KEY = "moki-neu";
+  const blank = () => ({ xp: 0, days: [], last: {}, secs: {}, seen: [], day: 0, s: 0, o: 0, g: [], n: 0, f: 0, done: [], sm: 0 });
+  let D = Object.assign(blank(), store.get(KEY, {}) || {});
+  if (!D.seen.length && recent.length) D.seen = recent.slice();
+  const save = () => { const trim = (o, n) => { const k = Object.keys(o); if (k.length > n) k.sort((a, b) => o[a] - o[b]).slice(0, k.length - n).forEach(x => delete o[x]); }; trim(D.last, 150); trim(D.secs, 250); D.days = D.days.slice(-400); store.set(KEY, D); };
+  const roll = () => { const d = berlinDay(); if (D.day !== d) Object.assign(D, { day: d, s: 0, o: 0, g: [], n: 0, f: 0, done: [] }); };
+  function tasks() {
+    roll(); const d = D.day, l = [{ k: "s", t: "15 Minuten spielen", v: D.s, m: 900, xp: 20 }];
+    const trio = { k: "g", t: "Drei verschiedene Spiele spielen", v: D.g.length, m: 3, xp: 20 };
+    const allSeen = !D.n && games.every(g => D.seen.includes(g.id));
+    l.push(allSeen ? trio : { k: "n", t: "Ein neues Spiel ausprobieren", v: D.n, m: 1, xp: 30 });
+    const od = { k: "o", t: "Spiel des Tages 5 Minuten spielen", v: D.o, m: 300, xp: 15 };
+    l.push([od, allSeen ? od : trio, { k: "f", t: "Ein Spiel merken", v: D.f, m: 1, xp: 10 }][d % 3]);
+    return l;
+  }
+  const level = () => 1 + Math.floor(D.xp / 100);
+  function check() {
+    let ch = false;
+    tasks().forEach(t => { if (t.v >= t.m && !D.done.includes(t.k)) { const l = level(); D.done.push(t.k); D.xp += t.xp; ch = true; later(level() > l ? `Aufgabe geschafft. Du bist jetzt Level ${level()}` : `Aufgabe geschafft: ${t.xp} XP`); } });
+    if (ch) { save(); ring(); if (!playing()) paintToday(); }
+  }
+  function streak() { const s = new Set(D.days); let d = berlinDay(), n = 0; if (!s.has(d)) d--; while (s.has(d)) { n++; d--; } return n; }
+  let was = "", sess = 0, unsaved = 0;
+  setInterval(() => {
+    const m = /^#\/play\/([\w.-]+)/.exec(location.hash), id = playing() && m ? m[1].toLowerCase() : "";
+    if (id !== was) {
+      if (was) { save(); if (!id && category === "Alle") home(); if (!id) { if (queue.length) toast(queue.splice(0).pop()); poll(); } }
+      was = id; sess = 0; unsaved = 0; if (id) { D.last[id] = Date.now(); poll(); }
+    }
+    if (!id || document.hidden) return;
+    roll(); sess++; D.s++; D.secs[id] = (D.secs[id] || 0) + 1; D.last[id] = Date.now();
+    const td = gameOfTheDay(); if (td && td.id === id) D.o++;
+    if (D.s >= 60 && !D.days.includes(D.day)) D.days.push(D.day);
+    if (sess === 30) { if (!D.g.includes(id)) D.g.push(id); if (!D.seen.includes(id)) { D.seen.push(id); D.n++; } }
+    if (++unsaved >= 15) { unsaved = 0; save(); }
+    check();
+  }, 1000);
+  addEventListener("pagehide", () => { if (was) save(); });
+  { const o = recordPlay; recordPlay = function (id) { D.last[id] = Date.now(); save(); return o.apply(this, arguments); }; }
+  { const o = toggleFav; toggleFav = function (id) { o(id); if (favs.has(id)) { roll(); D.f = 1; save(); check(); } toast((by(id) || {}).title + (favs.has(id) ? " gemerkt" : " entfernt")); }; }
+  setFavUi = function (id) {
+    const on = favs.has(id), t = (by(id) || {}).title || "";
+    $$(`.fav[data-fav="${id}"]`).forEach(el => { el.classList.toggle("on", on); el.setAttribute("aria-pressed", on); el.setAttribute("aria-label", t + (on ? " aus Favoriten entfernen" : " merken")); });
+    $$(`[data-nfav="${id}"]`).forEach(el => { el.classList.toggle("on", on); el.setAttribute("aria-pressed", on); $("span", el).textContent = on ? "Gemerkt" : "Merken"; });
+  };
+  const ago = t => { const s = (Date.now() - t) / 1000; return s < 120 ? "gerade eben" : s < 3600 ? `vor ${Math.floor(s / 60)} Min.` : s < 86400 ? `vor ${Math.floor(s / 3600)} Std.` : s < 172800 ? "gestern" : `vor ${Math.floor(s / 86400)} Tagen`; };
+  const dur = s => s < 60 ? "" : s < 3600 ? Math.floor(s / 60) + " Min." : Math.floor(s / 3600) + " Std." + (s % 3600 >= 60 ? " " + Math.floor(s % 3600 / 60) + " Min." : "");
+
+  // ---------- Echte Top-Liste aus der Moki-Statistik ----------
+  let TOP = store.get("moki-ss-top", null), topAt = 0;
+  async function loadTop() {
+    if (Date.now() - topAt < 600000) return; topAt = Date.now();
+    try {
+      const C = window.MOKI_CFG, r = await fetch(C.sbUrl + "/rest/v1/rpc/moki_top_games", { method: "POST", headers: { "Content-Type": "application/json", apikey: C.sbKey, Authorization: "Bearer " + C.sbKey }, body: "{}" });
+      const j = await r.json(); if (!r.ok || !j.ok) throw 0;
+      const old = JSON.stringify([TOP && TOP.top, TOP && TOP.pop]); TOP = { t: Date.now(), top: j.top, pop: j.pop }; store.set("moki-ss-top", TOP);
+      if (JSON.stringify([TOP.top, TOP.pop]) !== old && !playing()) home();
+    } catch (e) { topAt = Date.now() - 540000; }
+  }
+  const topGames = () => TOP && Date.now() - TOP.t < 86400000 ? TOP.top.map(by).filter(Boolean).slice(0, 10) : [];   // aelter als ein Tag: lieber nichts zeigen
+
+  // ---------- Bausteine ----------
+  const star = g => `<span class="fav${favs.has(g.id) ? " on" : ""}" role="button" tabindex="0" data-fav="${g.id}" aria-pressed="${favs.has(g.id)}" aria-label="${esc(g.title)} ${favs.has(g.id) ? "aus Favoriten entfernen" : "merken"}">${ic("star")}</span>`;
+  function nTile(g, k, o) {
+    o = o || {}; const tag = g.premium ? (g.early ? "Früh" : "Premium") : g.admin ? "Admin" : g.xmas ? "Advent" : isNew(g) ? "Neu" : "";
+    return `<a class="tile n-t${g.wide && !o.sq ? " wide" : ""}${k != null ? " n-pop" : ""}" href="${esc(g.url)}" data-id="${g.id}" aria-label="${esc(g.title)}" style="--c:${col(g)};--k:${Math.min(k || 0, 24)}"><span class="o">${g.image ? `<img src="${g.image}" alt="" loading="lazy" decoding="async">` : ""}<span class="name">${esc(g.title)}${g.category ? `<small><span>${esc(g.category)}</span></small>` : ""}</span></span>${ic("play", "f pl")}${tag ? `<span class="n-tag${g.admin ? " adm" : ""}">${tag}</span>` : ""}${g.category && !o.nofav ? star(g) : ""}</a>`;
+  }
+
+  // ---------- Seitenleiste ----------
+  renderSide = function () {
+    const used = [...new Set(games.map(g => g.category))], ext = window.MOKI_EXT_CATS || [], coll = document.body.classList.contains("side-collapsed");
+    const cnt = c => { const x = window.MOKI_EXT_COUNT && window.MOKI_EXT_COUNT(c); return x != null ? x : c === "Alle" ? games.length : c === "__fav" ? favs.size : c === "__cre" ? CRE.list.length : games.filter(g => g.category === c).length; };
+    const it = c => { const n = cnt(c); return `<button class="cat${c === category ? " on" : ""}" type="button" data-c="${esc(c)}"${c === category ? ' aria-current="page"' : ""} aria-label="${esc(label(c))}${n !== "" ? `, ${n} Spiele` : ""}">${catIcon(c)}<span class="lbl">${esc(label(c))}</span><span class="n">${n}</span></button>`; };
+    const sx = side.scrollLeft, sy = side.scrollTop;
+    side.innerHTML = ["Alle", ...ext.filter(c => c !== "__board" && c !== "__prem"), "__fav", ...ext.filter(c => c === "__board"), "__cre", ...ext.filter(c => c === "__prem")].map(it).join("") + "<h3>Kategorien</h3>" + [...CATORDER.filter(c => used.includes(c)), ...used.filter(c => c && !CATORDER.includes(c))].map(it).join("") + `<button class="cat n-tog" type="button" aria-expanded="${!coll}" aria-label="${coll ? "Seitenleiste ausklappen" : "Seitenleiste einklappen"}">${ic("panel")}<span class="lbl">Einklappen</span></button>`;
+    side.scrollLeft = sx; side.scrollTop = sy;
+    $$(".cat[data-c]", side).forEach(b => b.onclick = () => go(b.dataset.c));
+    $(".n-tog", side).onclick = () => { const now = document.body.classList.toggle("side-collapsed"); try { localStorage.setItem("moki-side", now ? "1" : "0"); } catch (e) {} renderSide(); };
+    $$(".n-bot [data-ncat]").forEach(b => b.classList.toggle("on", b.dataset.ncat === category));
+  };
+  function go(c) { category = c; anim = true; home(); scrollTo(0, 0); const a = $(".cat.on", side); if (a && innerWidth <= 760) side.scrollTo({ left: a.offsetLeft - side.clientWidth / 2 + a.offsetWidth / 2 }); }
+
+  // ---------- Startseite ----------
+  let heroN = 0, fil = "", sort = "pop", lastCat = category, anim = true;
+  function heroes() {
+    const td = gameOfTheDay(), wk = weekGame(), nw = games.filter(g => g.image && g.added && g !== td && g !== wk && !g.admin).sort((a, b) => b.added.localeCompare(a.added))[0];
+    return [td && { g: td, l: "Spiel des Tages", s: "Spiel des Tages", i: "star" }, wk && { g: wk, l: "Wochenchallenge", s: "Challenge", i: "cup", ch: 1 }, nw && { g: nw, l: isNew(nw) ? "Neu bei Moki" : "Zuletzt dazugekommen", s: isNew(nw) ? "Neu bei Moki" : "Neuestes Spiel", i: "spark" }].filter(Boolean);
+  }
+  function heroHtmlN(ani) {
+    const H = heroes(), h = H[heroN] || H[0]; if (!h) return ""; const g = h.g, s = h.ch ? chStreak() : 0;
+    const date = new Date().toLocaleDateString("de-DE", { timeZone: "Europe/Berlin", weekday: "long", day: "numeric", month: "long" });
+    return `<div class="n-hero${g.wide ? "" : " sq"}${ani ? " ani" : ""}" style="--c:${col(g)}"><img class="art" src="${g.image}" alt=""><div class="n-htx"><div class="n-hl"><span class="n-chip">${ic(h.i)}${h.l}</span>${h.ch ? `<span id="chal-left">${chLeft()}</span>` : heroN === 0 ? `<span>${esc(date)}</span>` : ""}</div><h1>${esc(g.title)}</h1><p>${esc(h.ch ? weekTask() + (s ? ` Du hast ${s} ${s === 1 ? "Woche" : "Wochen"} in Folge geschafft.` : "") : desc(g))}</p>${h.ch ? `<div class="n-cp">${$("#n-chal .cprog") ? $("#n-chal .cprog").innerHTML : ""}</div>` : ""}<div class="n-row">${h.ch ? `<button class="n-b go big" type="button" data-ch="start">${ic("play", "f")}Starten</button>` : `<a class="n-b go big" data-id="${g.id}" data-play href="${esc(g.url)}" aria-label="${esc(g.title)}">${ic("play", "f")}Spielen</a>`}<button class="n-b glass big" type="button" data-det="${g.id}">Mehr dazu</button></div></div><div class="n-tabs">${H.map((x, n) => `<button class="n-t3" type="button" data-h="${n}" aria-pressed="${x === h}"><img src="${x.g.image}" alt=""><span>${x.s}<b>${esc(x.g.title)}</b></span></button>`).join("")}</div></div>`;
+  }
+  function todayHtml() {
+    const T = tasks(), d = berlinDay(), wd = (d + 3) % 7, s = new Set(D.days), n = streak(), left = 100 - D.xp % 100;
+    return `<div class="n-today"><h2>Deine Aufgaben heute<span>Level ${level()}</span></h2><div class="n-week" role="img" aria-label="${n} Tage in Folge gespielt">${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((x, i) => { const ok = s.has(d - wd + i); return `<div class="${ok ? "d " : ""}${i === wd ? "now" : ""}"><i>${ok ? ic("check") : i === wd ? ic("flame") : ""}</i>${x}</div>`; }).join("")}</div><div class="n-ts">${T.map(t => { const ok = D.done.includes(t.k), v = Math.min(t.v, t.m), a = t.m >= 300 ? `${Math.floor(v / 60)} von ${t.m / 60} Min.` : t.m > 1 ? `${v} von ${t.m}` : ""; return `<div class="n-task${ok ? " done" : ""}"><div><span>${t.t}</span><span class="xp">${ok ? "Geschafft" : t.xp + " XP"}</span></div><div class="n-bar" role="progressbar" aria-label="${t.t}${a ? ", " + a : ""}" aria-valuemin="0" aria-valuenow="${v}" aria-valuemax="${t.m}"><i style="width:${ok ? 100 : v / t.m * 100}%"></i></div></div>`; }).join("")}</div><div class="n-serie">${ic("flame")}<span>${n ? `${n} ${n === 1 ? "Tag" : "Tage"} in Folge gespielt` : "Spiel eine Minute, dann startet deine Serie"}<br><span class="n-mut" style="font-weight:500">Noch ${left} XP bis Level ${level() + 1}</span></span></div></div>`;
+  }
+  function paintToday() { const e = $(".n-today"); if (e) e.outerHTML = todayHtml(); }
+  function contHtml() {
+    const l = recent.map(by).filter(Boolean).slice(0, 4); if (!l.length) return "";
+    return `<section class="n-s1"><div class="n-sh"><div><h2>Weiterspielen</h2></div></div><div class="n-cont">${l.map(g => { const p = [D.last[g.id] ? ago(D.last[g.id]) : "", dur(D.secs[g.id] || 0)].filter(Boolean); return `<a class="n-cg" href="${esc(g.url)}" data-id="${g.id}" data-play aria-label="${esc(g.title)}"><span class="im"><img src="${g.image}" alt="">${ic("play", "f")}</span><span><b>${esc(g.title)}</b>${esc(p.length ? p.join(", ") : g.category || "")}</span></a>`; }).join("")}</div></section>`;
+  }
+  function railHtml() {
+    const l = topGames(); if (l.length < 3) return "";
+    return `<section class="n-s2"><div class="n-sh"><div><h2>Diese Woche am meisten gespielt</h2></div><button class="n-ib" type="button" data-rail="-1" aria-label="Zurück blättern">${ic("back")}</button><button class="n-ib" type="button" data-rail="1" aria-label="Weiter blättern">${ic("next")}</button></div><div class="n-rail">${l.map((g, n) => `<div class="n-rk${n === 9 ? " z" : ""}" style="--n:${n}"><svg viewBox="0 0 150 100" aria-hidden="true"><text x="0" y="97">${n + 1}</text></svg>${nTile(g, null, { sq: 1 })}</div>`).join("")}</div></section>`;
+  }
+  const FIL = [["", "Alle", "grid"], ["neu", "Neu", "spark"], ["off", "Noch nie gespielt", "compass"]];
+  const sorts = () => [["pop", TOP ? "Beliebt zuerst" : "Empfohlen"], ["new", "Neue zuerst"], ["az", "A bis Z"]];
+  function list() {
+    let l = category === "Alle" ? games.slice() : category === "__fav" ? [...favs].reverse().map(by).filter(Boolean) : games.filter(g => g.category === category);
+    if (fil === "neu") l = l.filter(g => isNew(g)); if (fil === "off") l = l.filter(g => !D.seen.includes(g.id) && !recent.includes(g.id));
+    if (sort === "az") l.sort((a, b) => a.title.localeCompare(b.title, "de"));
+    else if (sort === "new") l.sort((a, b) => (b.added || "").localeCompare(a.added || ""));
+    else if (TOP && category !== "__fav") { const r = new Map(TOP.pop.map((x, i) => [x, i])); l.sort((a, b) => (r.has(a.id) ? r.get(a.id) : 999) - (r.has(b.id) ? r.get(b.id) : 999)); }
+    return l;
+  }
+  const sized = () => document.documentElement.hasAttribute("data-psz");
+  const toolsHtml = () => `<div class="n-tools"><div class="n-seg" role="group" aria-label="Filter">${FIL.map(([v, t, i]) => `<button type="button" data-fil="${v}" aria-pressed="${fil === v}">${ic(i)}${t}</button>`).join("")}</div><div class="r"><div class="n-pick"><button class="n-b" type="button" data-a="menu" aria-haspopup="listbox" aria-expanded="false" aria-label="Sortieren"><span>${sorts().find(x => x[0] === sort)[1]}</span>${ic("down")}</button><div class="n-menu" role="listbox" hidden>${sorts().map(([v, t]) => `<button type="button" role="option" data-sort="${v}" aria-selected="${sort === v}">${t}${ic("check")}</button>`).join("")}</div></div>${`<button class="n-ib" type="button" data-a="size" aria-label="${D.sm ? "Große" : "Kleine"} Kacheln">${ic(D.sm ? "grid" : "dense")}</button>`}</div></div>`;
+  function gridHtml(a) {
+    const l = list(); if (l.length) return `<div class="grid${D.sm ? " n-sm" : ""}" id="mainGrid">${l.map((g, k) => nTile(g, a ? k : null)).join("")}</div>`;
+    return category === "__fav" && !fil ? `<div class="n-empty">${ic("star")}<h3>Noch nichts gemerkt</h3><p>Tippe bei einem Spiel auf den Stern, dann findest du es hier wieder.</p><button class="n-b go" type="button" data-ncat="Alle">Spiele ansehen</button></div>`
+      : `<div class="n-empty">${ic("find")}<h3>Hier passt gerade nichts</h3><p>Mit diesem Filter gibt es hier kein Spiel.</p><button class="n-b go" type="button" data-fil="">Alle zeigen</button></div>`;
+  }
+  const count = n => n === 1 ? "1 Spiel" : n + " Spiele";
+  function paintGrid(a) { const w = $("#n-gr"); if (!w) return; w.innerHTML = gridHtml(a); const c = $("#n-cnt"); if (c) c.textContent = count(list().length); clean(); }
+  const clean = () => $$("[title]", app).forEach(e => { if (!e.getAttribute("aria-label")) e.setAttribute("aria-label", e.title); e.removeAttribute("title"); });   // keine Browser-Hinweisblasen
+  const creGrid = (l, st) => `<div class="grid">${l.map(creTile).join("")}${st ? studioTile() : ""}</div>`;
+
+  home = function () {
+    loadTop(); chal(); renderSide();
+    if (category !== lastCat) { fil = ""; if (category === "__fav") sort = "pop"; lastCat = category; }
+    if (window.MOKI_EXT_VIEW && window.MOKI_EXT_VIEW[category]) { window.MOKI_EXT_VIEW[category](); clean(); return; }
+    const a = anim; anim = false; const rail = $(".n-rail"), rx = rail ? rail.scrollLeft : 0;
+    if (category === "__cre") {
+      const l = CRE.list;
+      app.innerHTML = `<section><div class="n-sh"><div><h2>Kreationen</h2><p class="n-mut">${count(l.length)}, selbst gebaut im Moki Studio</p></div></div>${creGrid(l, true)}${l.length ? "" : `<p class="n-hint">${!CRE.loaded ? "Lade Kreationen …" : CRE.error ? "Kreationen konnten gerade nicht geladen werden." : "Hier ist noch nichts. Bau das erste Spiel im Studio."}</p>`}</section>`;
+      return clean();
+    }
+    const main = `<section id="n-all"><div class="n-sh"><div><h2>${category === "Alle" ? "Alle Spiele" : esc(label(category))}</h2><p class="n-mut" id="n-cnt">${count(list().length)}</p></div></div>${toolsHtml()}<div id="n-gr">${gridHtml(a)}</div></section>`;
+    if (category !== "Alle") { app.innerHTML = main; return clean(); }
+    const call = f => { try { return window[f] ? window[f]() || "" : ""; } catch (e) { return ""; } }, pre = call("MOKI_NIK_CARD") + call("MOKI_XMAS_HOME"), apk = call("MOKI_APP_CARD"), cm = CRE.list;
+    app.innerHTML = `${pre ? `<div class="n-pre">${pre}</div>` : ""}<section class="n-top" aria-label="Heute">${heroHtmlN(a)}${todayHtml()}</section>${contHtml()}${railHtml()}${main}
+      <section><div class="n-sh"><div><h2>Kreationen</h2><p class="n-mut">Selbst gebaute Spiele aus dem Moki Studio</p></div>${cm.length > 5 ? `<button class="n-b" type="button" data-ncat="__cre">Alle ${cm.length} ansehen</button>` : ""}</div>${creGrid(cm.slice(0, 5), true)}</section>
+      ${sites.length ? `<section><div class="n-sh"><div><h2>Weitere Seiten</h2><p class="n-mut">Dort laufen nicht alle Spiele. Wenn eins nicht lädt, probier ein anderes.</p></div></div><div class="grid">${sites.map(s => nTile(s)).join("")}</div></section>` : ""}${apk ? `<div class="n-appc">${apk}</div>` : ""}`;
+    clean(); const r2 = $(".n-rail"); if (r2) r2.scrollLeft = rx;
+  };
+
+  // Wochenchallenge: challenge.js zaehlt ueber eine feste (unsichtbare) Karte, die immer da ist; die sichtbare Anzeige spiegelt sie
+  function chal() {
+    const g = weekGame(); if (!g) return; let c = $("#n-chal");
+    if (!c) { c = document.createElement("div"); c.id = "n-chal"; c.className = "chal"; c.hidden = true; c.style.display = "none"; c.innerHTML = '<div class="cprog"><div class="cpt"><span>Fortschritt</span><b>0 %</b></div><div class="cpbar"><i style="width:0%"></i></div><small class="cpm">Spielzeit in diesem Spiel</small></div>'; document.body.appendChild(c); new MutationObserver(() => { const v = $(".n-cp"); if (v) v.innerHTML = $(".cprog", c).innerHTML.replace("— Stark!", "").replace(" Spielzeit", ""); }).observe(c, { childList: true, subtree: true }); }
+    c.dataset.game = g.id;
+  }
+
+  // ---------- Fenster ----------
+  let ov = null, back = null;
+  function show(html, o) {
+    o = o || {}; if (!ov) { back = document.activeElement; ov = document.createElement("div"); ov.className = "n-ov"; document.body.appendChild(ov); document.documentElement.classList.add("n-lock"); }
+    if (ov._x) { const f = ov._x; ov._x = null; f(); }
+    ov._x = o.close || null; ov.innerHTML = `<div class="${o.cls || "n-box"}" role="dialog" aria-modal="true" aria-label="${esc(o.label || "Moki")}" tabindex="-1">${html}</div>`;
+    const b = ov.firstChild; if (o.focus !== false) b.focus({ preventScroll: true }); return b;
+  }
+  function hide() { if (!ov) return; const o = ov; ov = null; if (o._x) o._x(); o.remove(); document.documentElement.classList.remove("n-lock"); if (back && back.isConnected) back.focus({ preventScroll: true }); }
+  const X = `<button class="n-ib n-x" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button>`;
+  addEventListener("hashchange", () => { if (/^#\/(play|spiel)\//.test(location.hash)) hide(); });
+
+  function detail(id) {
+    const g = by(id); if (!g) return; const f = favs.has(id), all = games.filter(x => x.category === g.category && x.image), i = all.indexOf(g);
+    const sim = all.filter(x => x !== g).sort((a, b) => Math.abs(all.indexOf(a) - i) - Math.abs(all.indexOf(b) - i)).slice(0, 4), fr = S.friends.slice().sort((a, b) => b.on - a.on).slice(0, 3);
+    const mine = D.secs[id] >= 60 ? `<span>${ic("clock")}${dur(D.secs[id])} gespielt</span>` : "";
+    show(`${X}<div class="n-dh" style="--c:${col(g)}"><img src="${g.image || ""}" alt=""><div><h2>${esc(g.title)}</h2><p>${esc(desc(g))}</p><div class="n-facts"><span>${catIcon(g.category)}${esc(g.category || "")}</span>${mine}</div><div class="n-row"><a class="n-b go big" data-id="${id}" data-play href="${esc(g.url)}" aria-label="${esc(g.title)}">${ic("play", "f")}Spielen</a><button class="n-b glass big${f ? " on" : ""}" type="button" data-nfav="${id}" aria-pressed="${f}">${ic("star")}<span>${f ? "Gemerkt" : "Merken"}</span></button><button class="n-b glass big" type="button" data-share="${id}">${ic("share")}Teilen</button></div></div></div><div class="n-db"><div>${sim.length ? `<h3>Ähnliche Spiele</h3><div class="n-g4">${sim.map(x => nTile(x, null, { sq: 1, nofav: 1 })).join("")}</div>` : ""}</div><div><h3>Im Chat schicken</h3>${!A().name ? `<p class="n-mut" style="margin-bottom:12px">Mit einem Moki-Konto kannst du Spiele an Freunde schicken.</p><button class="n-b" type="button" data-a="login">Anmelden</button>` : fr.length ? fr.map(p => `<div class="n-fr">${av(p, 40)}<span>${esc(p.name)}</span><button class="n-b sm" type="button" data-send="${id}" data-to="${esc(p.name)}">${ic("send")}Schicken</button></div>`).join("") + (S.friends.length > 3 ? `<button class="n-b sm" type="button" data-a="friends" style="margin-top:6px">Alle Freunde</button>` : "") : `<p class="n-mut" style="margin-bottom:12px">Du hast noch keine Freunde hinzugefügt.</p><button class="n-b" type="button" data-a="friends">${ic("plus")}Freund hinzufügen</button>`}</div></div>`, { label: g.title }).scrollTop = 0;
+  }
+
+  // Zufallsrolle statt der alten Animation (gleiche Schnittstelle: Gewinner steht fest, "Spielen" oeffnet ihn)
+  let rT;
+  const spin = window.mokiSpin = function (pick, done) {
+    clearTimeout(rT); const n = 26, mix = games.filter(g => g !== pick && g.image).sort(() => Math.random() - .5), seq = Array.from({ length: n + 3 }, (_, i) => i === n ? pick : mix[i % mix.length]);
+    const d = show(`${X}<h2>Mal sehen</h2><div class="n-reel"><div class="s">${seq.map(g => `<img src="${g.image}" alt="">`).join("")}</div></div><div class="n-row" style="opacity:0;visibility:hidden"><button class="n-b go big" type="button" data-rgo>${ic("play", "f")}Spielen</button><button class="n-b big" type="button" data-a="rnd">${ic("mix")}Nochmal</button></div>`, { cls: "n-box rnd", label: "Zufälliges Spiel", close: () => clearTimeout(rT) });
+    $("[data-rgo]", d).onclick = () => { hide(); done(); };
+    const s = $(".s", d), end = -(n * 184 + 85), fin = () => { if (!s.isConnected) return; s.style.transform = `translateX(${end}px)`; $("h2", d).textContent = pick.title; const r = $(".n-row", d); r.style.opacity = 1; r.style.visibility = "visible"; $("[data-rgo]", d).focus({ preventScroll: true }); };
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) return fin();
+    s.animate([{ transform: "translateX(-85px)" }, { transform: `translateX(${end}px)` }], { duration: 2600, easing: "cubic-bezier(.12,.7,.12,1)", fill: "forwards" }); rT = setTimeout(fin, 2650);
+  };
+  document.addEventListener("DOMContentLoaded", () => { window.mokiSpin = spin; });
+
+  // ---------- Suche ----------
+  const norm = s => s.toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/[^a-z0-9]/g, "");
+  const lev = (a, b) => { let p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = q; } return p[b.length]; };
+  function find(raw, max) {
+    const q = norm(raw), sc = g => { const n = norm(g.title); return n.startsWith(q) ? 0 : g.title.split(/\s+/).some(w => norm(w).startsWith(q)) ? 1 : n.includes(q) ? 2 : norm(g.category || "").startsWith(q) ? 3 : 9; };
+    const l = q ? games.map((g, i) => [sc(g), i, g]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, max).map(x => x[2]) : [];
+    if (l.length || !q) return { l, fuzzy: false };
+    return { l: games.map(g => [Math.min(lev(q, norm(g.title)), ...g.title.split(/\s+/).map(w => lev(q, norm(w)))), g]).sort((a, b) => a[0] - b[0]).slice(0, 3).filter(x => x[0] <= Math.max(2, q.length * .5)).map(x => x[1]), fuzzy: true };
+  }
+  const hits = document.getElementById("n-hits"); let hl = [], hi = 0;
+  function paintHits() {
+    const v = search.value.trim(); let t = "";
+    if (!v) { hl = recent.map(by).filter(Boolean).slice(0, 4).map(g => ({ g })); t = "Zuletzt gespielt"; if (!hl.length) return hideHits(); }
+    else {
+      const r = find(v, 7), lo = v.toLowerCase(), c = CRE.list.filter(c => c.title.toLowerCase().includes(lo) || c.creator.toLowerCase().includes(lo)).slice(0, 3);
+      hl = [...(r.fuzzy && c.length ? [] : r.l).map(g => ({ g })), ...c.map(c => ({ c }))]; t = !hl.length ? "Kein Spiel gefunden." : r.fuzzy && !c.length ? "Kein genauer Treffer. Meintest du:" : "";
+    }
+    hi = 0; hits.innerHTML = (t ? `<p>${t}</p>` : "") + hl.map((x, i) => { const im = x.g ? x.g.image : x.c.icon; return `<button class="n-hit${i ? "" : " sel"}" type="button" role="option" id="n-h${i}" aria-selected="${!i}" data-hit="${i}">${im ? `<img src="${esc(im)}" alt="">` : '<span class="n-noimg"></span>'}<span><b>${esc(x.g ? x.g.title : x.c.title)}</b><span>${esc(x.g ? x.g.category || "" : "Kreation von " + x.c.creator)}</span></span>${ic("next")}</button>`; }).join("");
+    hits.hidden = false; search.setAttribute("aria-expanded", "true"); search.setAttribute("aria-activedescendant", hl.length ? "n-h0" : "");
+  }
+  const hideHits = () => { hits.hidden = true; search.setAttribute("aria-expanded", "false"); };
+  function openHit(i) { const x = hl[i]; if (!x) return; hideHits(); search.value = ""; search.blur(); if (x.g) detail(x.g.id); else location.hash = "#/spiel/" + x.c.slug; }
+  document.addEventListener("input", e => { if (e.target === search) { e.stopPropagation(); paintHits(); } }, true);   // die Seite dahinter bleibt stehen, Treffer kommen im Feld
+  search.addEventListener("focus", paintHits);
+  search.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!hl.length) return; e.preventDefault(); hi = (hi + (e.key === "ArrowDown" ? 1 : -1) + hl.length) % hl.length; $$(".n-hit", hits).forEach((b, i) => { b.classList.toggle("sel", i === hi); b.setAttribute("aria-selected", i === hi); if (i === hi) b.scrollIntoView({ block: "nearest" }); }); search.setAttribute("aria-activedescendant", "n-h" + hi); }
+    if (e.key === "Enter" && !hits.hidden) { e.preventDefault(); openHit(hi); }
+    if (e.key === "Escape") { e.stopPropagation(); hideHits(); search.blur(); }
+  });
+
+  // ---------- Freunde und Chats ----------
+  let S = { friends: [], inn: [], out: [], blocked: [] }, cw = null, msgs = [], mode = "", pT = 0, busy = false, first = true, forN = "";
+  const av = (p, s) => `<span class="n-av${p.on ? " onl" : ""}">${window.MOKI_SOCIAL ? MOKI_SOCIAL.avatar(p, s || 44) : ""}</span>`;
+  const agoS = p => p.ago == null ? "" : ago(Date.now() - p.ago * 1000);
+  const stat = p => p.on ? (p.game && by(p.game) ? "spielt " + by(p.game).title : "online") : p.ago == null ? "" : "zuletzt da " + agoS(p);
+  const clock = z => { const d = new Date(z), n = new Date(), t = d.toLocaleTimeString("de", { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === n.toDateString() ? t : d.toLocaleDateString("de", { day: "numeric", month: "numeric" }) + " " + t; };
+  const gname = id => (by(id) || {}).title || "ein Spiel";
+  const lastTxt = p => p.last ? (p.last.me ? "Du: " : "") + (p.last.g ? gname(p.last.g) + " geschickt" : p.last.t) : "Noch keine Nachrichten";
+  const ERR = { name: "Dieses Konto gibt es nicht. Prüfe die Schreibweise.", self: "Das bist du selbst.", already: "Ihr seid schon befreundet.", sent: "Deine Anfrage ist schon unterwegs.", limit: "Das war zu viel auf einmal. Versuch es später nochmal.", ban: "Dein Konto ist gerade gesperrt.", friend: "Ihr seid nicht mehr befreundet.", len: "Die Nachricht ist leer oder zu lang.", session: "Bitte melde dich neu an." };
+  const NET = "Keine Verbindung. Versuch es nochmal.";
+  const badge = () => { const n = S.friends.reduce((a, f) => a + (f.mute ? 0 : f.un), 0) + S.inn.length; $$(".n-dot").forEach(b => { b.dataset.n = n > 99 ? "99+" : n || ""; b.classList.toggle("has", n > 0); b.setAttribute("aria-label", "Freunde und Chats" + (n ? `, ${n} neu` : "")); }); };
+  async function poll() {
+    if (!A().name) { if (S.friends.length || S.inn.length) { S = { friends: [], inn: [], out: [], blocked: [] }; badge(); } first = true; return; }
+    if (busy) return; busy = true; const who = A().name;
+    try {
+      const m = playing() && /^#\/play\/([\w-]+)/.exec(location.hash), r = await A().call("moki_soc_state", { p_game: m ? m[1].toLowerCase() : null });
+      if (r && r.ok && A().name === who) {
+        const same = forN === who && !first, old = same ? S : null; S = r; first = false; forN = who;
+        if (cw) { const f = S.friends.find(x => x.name === cw); if (f) f.un = 0; }
+        if (old) { S.friends.forEach(f => { const o = old.friends.find(x => x.name === f.name); if (f.un > (o ? o.un : 0) && !f.mute && f.last && !f.last.me && mode !== "list") later(`${f.name}: ${f.last.g ? gname(f.last.g) : f.last.t.slice(0, 60)}`); }); S.inn.forEach(i => { if (!old.inn.some(x => x.name === i.name) && mode !== "list") later(i.name + " möchte dein Freund sein"); }); }
+        badge(); if (mode === "list") paintList(); else if (mode === "chat") paintHead();
+      }
+    } catch (e) {} busy = false;
+  }
+  setInterval(() => { if (!document.hidden) poll(); }, 30000);
+  setInterval(() => { if (!document.hidden && mode === "chat" && cw) fetchMsgs(); }, 4000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+  addEventListener("moki-acc", () => { ring(); setTimeout(poll, 300); if (mode) friends(); });
+  function act(fn, a) { return A().call(fn, a).catch(() => ({ err: "net" })); }
+  const etxt = r => r.err === "net" ? NET : ERR[r.err] || "Das hat nicht geklappt.";
+
+  function friends() {
+    cw = null; mode = "";
+    if (!A().name) { show(`${X}<h2>Freunde und Chats</h2><p class="n-hint">Mit einem Moki-Konto kannst du Freunde hinzufügen, mit ihnen schreiben und ihnen Spiele schicken.</p><div class="n-row"><button class="n-b go" type="button" data-a="login">Anmelden</button><button class="n-b" type="button" data-a="signup">Konto erstellen</button></div>`, { cls: "n-drawer", label: "Freunde und Chats" }); return; }
+    show(`${X}<h2>Freunde und Chats</h2><form class="n-add" id="n-addf"><input id="n-addn" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Name eines Kontos" aria-label="Name eines Kontos"><button class="n-b go">Hinzufügen</button></form><p class="n-err" id="n-adde" role="status"></p><div id="n-list"></div>`, { cls: "n-drawer", label: "Freunde und Chats", close: () => { mode = ""; } });
+    mode = "list"; paintList(); poll();
+  }
+  function paintList() {
+    const w = $("#n-list"); if (!w) return; const l = S.friends, row = (n, b) => `<div class="n-fr">${av({ name: n.name || n, avatar: n.avatar }, 40)}<span>${esc(n.name || n)}</span>${b}</div>`;
+    w.innerHTML = (S.inn.length ? `<h3>Anfragen</h3>${S.inn.map(n => row(n, `<button class="n-b go sm" type="button" data-ans="1" data-n="${esc(n.name)}">Annehmen</button><button class="n-ib" type="button" data-ans="0" data-n="${esc(n.name)}" aria-label="${esc(n.name)} ablehnen">${ic("x")}</button>`)).join("")}` : "")
+      + (l.length ? `<h3>Freunde</h3>${l.map(p => `<button class="n-cr" type="button" data-chat="${esc(p.name)}">${av(p)}<span><b>${esc(p.name)}</b><small>${esc(lastTxt(p))}</small></span><span class="n-cs">${p.un && !p.mute ? `<i>${p.un}</i>` : p.mute ? "stumm" : p.on ? "online" : agoS(p)}</span></button>`).join("")}` : first ? `<p class="n-hint">Lade Freunde …</p>` : `<p class="n-hint">Noch keine Freunde. Gib oben den Moki-Namen von jemandem ein. Sobald er oder sie annimmt, könnt ihr schreiben.</p>`)
+      + (S.out.length ? `<h3>Wartet auf Antwort</h3>${S.out.map(n => row(n, `<button class="n-b sm" type="button" data-soc="remove" data-n="${esc(n)}">Zurückziehen</button>`)).join("")}` : "")
+      + (S.blocked.length ? `<h3>Blockiert</h3>${S.blocked.map(n => row(n, `<button class="n-b sm" type="button" data-soc="unblock" data-n="${esc(n)}">Freigeben</button>`)).join("")}` : "")
+      + `<button class="n-b" type="button" style="width:100%;margin-top:22px" data-a="invite">${ic("share")}Moki-Link teilen</button>`;
+  }
+  const msgHtml = m => m.g ? `<div class="n-ms${m.me ? " me" : ""}"><button class="n-gc" type="button" data-det="${esc(m.g)}">${by(m.g) ? `<img src="${by(m.g).image}" alt="">` : ""}<span><b>${esc(gname(m.g))}</b>${by(m.g) ? "Ansehen und spielen" : "Hier nicht verfügbar"}</span>${ic("play", "f")}</button><time>${clock(m.z)}</time></div>` : `<div class="n-ms${m.me ? " me" : ""}"><p>${esc(m.t)}</p><time>${clock(m.z)}</time></div>`;
+  function chat(n) {
+    const p = S.friends.find(f => f.name === n); if (!p) return friends(); p.un = 0; msgs = [];
+    show(`<div class="n-ct"><button class="n-ib" type="button" data-a="friends" aria-label="Alle Chats">${ic("back")}</button><button class="who" type="button" data-prof="${esc(n)}" aria-label="Profil von ${esc(n)}"></button><div class="n-pick"><button class="n-ib" type="button" data-a="menu" aria-haspopup="true" aria-expanded="false" aria-label="Mehr">${ic("more")}</button><div class="n-menu" hidden></div></div><button class="n-ib" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button></div><div class="n-cm" id="n-cm" role="log"><p class="n-mut" style="text-align:center;margin:auto">Lade Chat …</p></div><div class="n-tray" id="n-tray" hidden><label class="n-ts2">${ic("find")}<input id="n-tq" type="text" autocomplete="off" spellcheck="false" placeholder="Alle Spiele durchsuchen" aria-label="Spiel zum Schicken suchen"></label><div class="n-tg" id="n-tg"></div></div><form class="n-cf" id="n-cf"><button type="button" class="n-ib" data-a="tray" aria-label="Spiel schicken" aria-expanded="false">${ic("pad")}</button><input id="n-ci" type="text" maxlength="300" autocomplete="off" placeholder="Nachricht an ${esc(n)}" aria-label="Nachricht an ${esc(n)}"><button class="n-ib n-snd" aria-label="Senden">${ic("send")}</button></form>`, { cls: "n-drawer ch", label: "Chat mit " + n, close: () => { cw = null; mode = ""; } });
+    cw = n; mode = "chat"; paintHead(); badge(); fetchMsgs(true); if (matchMedia("(hover:hover)").matches) $("#n-ci").focus();
+  }
+  function paintHead() {
+    const p = S.friends.find(f => f.name === cw), w = $(".n-ct .who"); if (!w) return; if (!p) { toast(ERR.friend); return friends(); }
+    w.innerHTML = `${av(p, 42)}<span><b>${esc(p.name)}</b><small>${esc(stat(p))}</small></span>`;
+    const m = $(".n-ct .n-menu"); if (m.hidden) m.innerHTML = `<button type="button" data-soc="${p.mute ? "unmute" : "mute"}" data-n="${esc(p.name)}">${p.mute ? "Stumm aufheben" : "Stummschalten"}</button><button type="button" data-ask="report">Melden</button><button type="button" data-ask="remove">Freund entfernen</button><button type="button" data-ask="block">Blockieren</button>`;
+  }
+  let fB = false;
+  async function fetchMsgs(init) {
+    if (fB && !init) return; fB = true; const n = cw, from = msgs.length ? msgs[msgs.length - 1].i : 0;
+    try {
+      const r = await A().call("moki_chat_get", { p_name: n, p_after: from }); if (cw !== n) { fB = false; return; }
+      if (r.err === "friend") { fB = false; toast(ERR.friend); poll(); return friends(); }
+      const c = $("#n-cm"); if (r.ok && c) {
+        const nw = r.msgs.filter(m => !msgs.some(x => x.i === m.i)), end = c.scrollHeight - c.scrollTop - c.clientHeight < 80;
+        if (init || (!msgs.length && nw.length)) { msgs = nw; c.innerHTML = msgs.map(msgHtml).join("") || `<p class="n-mut" style="text-align:center;margin:auto">Schreib ${esc(n)} die erste Nachricht.</p>`; c.scrollTop = c.scrollHeight; }
+        else if (nw.length) { msgs.push(...nw); $$(".wait", c).forEach(e => { if (nw.some(m => m.me)) e.remove(); }); nw.forEach(m => { c.insertAdjacentHTML("beforeend", msgHtml(m)); c.lastElementChild.classList.add("nw"); }); if (end || nw.some(m => m.me)) c.scrollTop = c.scrollHeight; }
+      }
+    } catch (e) { const c = $("#n-cm"); if (init && c && cw === n) c.innerHTML = `<p class="n-mut" style="text-align:center;margin:auto">${NET}</p>`; } fB = false;
+  }
+  async function send(to, m) {
+    const c = $("#n-cm"), here = cw === to && c; let w;
+    if (here) { if (!msgs.length) c.innerHTML = ""; c.insertAdjacentHTML("beforeend", msgHtml({ me: 1, t: m.t, g: m.g, z: Date.now() })); w = c.lastElementChild; w.classList.add("wait"); c.scrollTop = c.scrollHeight; }
+    const r = await act("moki_chat_send", { p_name: to, p_txt: m.t || null, p_game: m.g || null });
+    if (!r.ok) { if (w) w.remove(); toast(etxt(r)); const i = $("#n-ci"); if (m.t && cw === to && i && !i.value) i.value = m.t; return false; }
+    if (cw === to) { await fetchMsgs(true && !msgs.length); if (w && w.isConnected) w.remove(); } return true;
+  }
+  function paintTray() {
+    const v = $("#n-tq").value.trim(), r = v ? find(v, 200) : null, l = r ? r.l : [...new Set([...recent, ...favs, ...topGames().map(g => g.id), ...games.map(g => g.id)])].map(by).filter(g => g && g.image);
+    $("#n-tg").innerHTML = (r && !l.length ? '<p class="n-mut">Kein Spiel gefunden.</p>' : "") + l.map(g => `<button type="button" data-send="${g.id}" aria-label="${esc(g.title)} schicken"><img src="${g.image}" alt="" loading="lazy"><span>${esc(g.title)}</span></button>`).join(""); $("#n-tg").scrollTop = 0;
+  }
+  document.addEventListener("input", e => { if (e.target.id === "n-tq") paintTray(); });
+  document.addEventListener("submit", async e => {
+    if (e.target.id === "n-cf") { e.preventDefault(); const i = $("#n-ci"), t = i.value.trim(); if (t) { i.value = ""; send(cw, { t }); } i.focus(); }
+    if (e.target.id === "n-addf") { e.preventDefault(); const i = $("#n-addn"), n = i.value.trim(), o = $("#n-adde"); if (!n) return i.focus(); o.textContent = "Moment …"; const r = await act("moki_soc_add", { p_name: n }); o.textContent = r.ok ? (r.friend ? "Ihr seid jetzt befreundet." : "Anfrage an " + n + " geschickt.") : etxt(r); if (r.ok) { i.value = ""; busy = false; poll(); } }
+  });
+
+  // ---------- Klicks ----------
+  const menus = () => $$(".n-menu:not([hidden])").forEach(m => { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); });
+  const ACT = {
+    close: hide, friends, rnd() { document.getElementById("rnd").click(); }, login() { hide(); A().auth("in"); }, signup() { hide(); A().auth("up"); }, invite() { hide(); document.getElementById("inv").click(); }, me() { document.getElementById("acc").click(); },
+    menu(b, e) { const m = b.nextElementSibling, o = m.hidden; menus(); m.hidden = !o; b.setAttribute("aria-expanded", o); if (o && e.detail === 0) $("button", m).focus(); },
+    tray(b) { const t = $("#n-tray"); t.hidden = !t.hidden; b.setAttribute("aria-expanded", !t.hidden); if (!t.hidden) { $("#n-tq").value = ""; paintTray(); if (matchMedia("(hover:hover)").matches) $("#n-tq").focus(); } const c = $("#n-cm"); c.scrollTop = c.scrollHeight; },
+    size(b) { D.sm = D.sm ? 0 : 1; save(); paintGrid(); b.innerHTML = ic(D.sm ? "grid" : "dense"); b.setAttribute("aria-label", (D.sm ? "Große" : "Kleine") + " Kacheln"); }
+  };
+  const ASK = { report: ["Chat melden?", "Melden"], remove: ["Freund entfernen?", "Entfernen"], block: ["Wirklich blockieren?", "Blockieren"] };
+  // auf body (vor den Klick-Listenern in app.js, aber nach dem Tester-Modus, der in der Capture-Phase laeuft)
+  document.body.addEventListener("click", async e => {
+    if (!e.target.closest(".search")) hideHits(); if (!e.target.closest(".n-pick")) menus();
+    if (e.target === ov) return hide();
+    const f = e.target.closest(".fav[data-fav]"); if (f) return;   // macht app.js
+    const t = e.target.closest("a.n-t[data-id]"); if (t && by(t.dataset.id) && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); e.stopPropagation(); return detail(t.dataset.id); }
+    if (e.target.closest("a[data-play]")) { if (!(e.ctrlKey || e.metaKey || e.shiftKey)) hide(); return; }   // startet ueber app.js (mit Hinweis-Fenster und Zaehlung)
+    if (e.target.closest("header .logo")) { if (category !== "Alle") go("Alle"); else scrollTo({ top: 0, behavior: "smooth" }); return; }
+    const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if (d.a && ACT[d.a]) return ACT[d.a](b, e);
+    if (d.ncat) { hide(); return go(d.ncat); }
+    if (d.det) return by(d.det) ? detail(d.det) : toast("Dieses Spiel ist hier nicht verfügbar.");
+    if (d.nfav) return onFav({ dataset: { fav: d.nfav } });
+    if (d.hit != null) return openHit(+d.hit);
+    if (d.h != null) { heroN = +d.h; $(".n-hero").outerHTML = heroHtmlN(true); $(`[data-h="${heroN}"]`).focus({ preventScroll: true }); return; }
+    if (d.rail) { const r = $(".n-rail"); return r.scrollBy({ left: d.rail * r.clientWidth * .8, behavior: "smooth" }); }
+    if (d.fil != null) { fil = d.fil; $$(".n-tools [data-fil]").forEach(x => x.setAttribute("aria-pressed", x.dataset.fil === fil)); return paintGrid(true); }
+    if (d.sort) { sort = d.sort; $(".n-tools .n-pick>.n-b span").textContent = sorts().find(x => x[0] === sort)[1]; $$("[data-sort]").forEach(x => x.setAttribute("aria-selected", x.dataset.sort === sort)); menus(); return paintGrid(true); }
+    if (d.send) { const to = d.to || cw; b.disabled = true; const ok = await send(to, { g: d.send }); if (d.to) { if (ok) { b.innerHTML = ic("check") + "Geschickt"; toast(gname(d.send) + " an " + to + " geschickt"); } else b.disabled = false; } else { b.disabled = false; if (ok && $("#n-tray") && !$("#n-tray").hidden) ACT.tray($('[data-a="tray"]')); } return; }
+    if (d.chat) return chat(d.chat);
+    if (d.prof) return window.MOKI_SOCIAL && MOKI_SOCIAL.profile(d.prof);
+    if (d.ans) { b.disabled = true; const r = await act("moki_soc_answer", { p_name: d.n, p_ok: d.ans === "1" }); if (r.err) toast(etxt(r)); else if (d.ans === "1") toast("Du und " + d.n + " seid jetzt befreundet"); busy = false; return poll(); }
+    if (d.ask) { const a = ASK[d.ask], m = b.closest(".n-menu"); m.innerHTML = `<button type="button" disabled style="opacity:.8;cursor:default">${a[0]}</button><button type="button" data-soc="${d.ask}" data-n="${esc(cw)}">${a[1]}</button><button type="button" data-a="nomenu">Abbrechen</button>`; e.stopPropagation(); return; }
+    if (d.a === "nomenu") { menus(); return paintHead(); }
+    if (d.soc) {
+      const n = d.n; menus(); const r = d.soc === "report" ? await act("moki_soc_report", { p_name: n }) : await act("moki_soc_set", { p_name: n, p_act: d.soc });
+      if (!r.ok) return toast(etxt(r)); toast({ report: "Gemeldet. Der Chat wurde zur Prüfung gespeichert.", mute: n + " ist stumm", unmute: n + " ist nicht mehr stumm", remove: n + " entfernt", block: n + " blockiert", unblock: n + " freigegeben" }[d.soc]);
+      if ((d.soc === "remove" || d.soc === "block") && cw === n) friends(); busy = false; return poll();
+    }
+  });
+  document.addEventListener("keydown", e => {
+    if (playing()) return;
+    const m = $(".n-menu:not([hidden])");
+    if (m) { if (e.key === "Escape") { const o = m.previousElementSibling; menus(); o.focus(); return; } if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const l = $$("button", m), i = l.indexOf(document.activeElement); l[(i + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length].focus(); return; } }
+    if (e.key === "Escape" && ov && !$(".modal,#epo,#lupd")) return hide();
+    if (e.key === "Tab" && ov && !$(".modal")) { const l = $$('button:not(:disabled),a[href],input,[tabindex="0"]', ov).filter(x => x.offsetParent), a = l[0], z = l[l.length - 1]; if (!ov.contains(document.activeElement)) { e.preventDefault(); a.focus(); } else if (e.shiftKey && (document.activeElement === a || document.activeElement === ov.firstChild)) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
+    if (e.key === "/" && !ov && !$(".modal,#play") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); search.focus(); }
+  });
+
+  // ---------- Kopf ----------
+  function ring() { const r = $(".n-acc .n-ring"); if (r) { r.style.setProperty("--p", D.xp % 100); r.dataset.l = level(); } }
+  const hd = $("header"), noT = () => $$("[title]", hd).forEach(e => { if (!e.getAttribute("aria-label") || e.id === "acc") e.setAttribute("aria-label", e.title); e.removeAttribute("title"); });
+  noT(); new MutationObserver(noT).observe(hd, { subtree: true, childList: true, attributes: true, attributeFilter: ["title"] });
+  search.placeholder = "Spiel suchen"; new MutationObserver(() => { if (search.placeholder !== "Spiel suchen") search.placeholder = "Spiel suchen"; }).observe(search, { attributes: true, attributeFilter: ["placeholder"] });
+  addEventListener("storage", e => { if (e.key === KEY) D = Object.assign(blank(), store.get(KEY, {}) || {}); });
+  ring(); home(); setTimeout(poll, 1500);
+})();
