@@ -138,7 +138,7 @@
   // ---------- Live-Bilder direkt an den Render-Dienst ----------
   // Der Dienst bestimmt die erlaubte Rate (Bilder/s, 0 = pausiert, z.B. wenn ein anderes Geraet im Fokus ist) und haelt
   // die Bilder nur kurz im Arbeitsspeicher. Fragt jede Sekunde-ish /moki/ctl ab und liest x-mw aus jeder Antwort.
-  const RELAY = "https://game-gate-production.up.railway.app";
+  const RELAY = "https://game-gate-production-0361d0f5.up.railway.app";
   // ---------- Veraltete Version: Popup, das nicht weggeht ----------
   // BUILD wird beim Bauen eingesetzt. Jedes Geraet meldet seine Version beim Relay; der Dienst merkt sich die hoechste und
   // sagt sie allen weiter. Ist die eigene aelter, kommt ein Vollbild-Hinweis ohne Schliessen-Knopf.

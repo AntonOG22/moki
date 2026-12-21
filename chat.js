@@ -2,7 +2,7 @@
 // Laeuft ueber den Render-Server (nur im Arbeitsspeicher, nicht in der Datenbank). Das Geraet darf erst antworten, wenn Anton zuerst geschrieben hat.
 (function () {
   "use strict";
-  const RELAY = "https://game-gate-production.up.railway.app";
+  const RELAY = "https://game-gate-production-0361d0f5.up.railway.app";
   const DID = window.MOKI_DID;
   if (!DID || !window.fetch) return;
   const ID = "moki-chat";
