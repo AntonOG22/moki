@@ -33,7 +33,7 @@
     const br = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox/.test(ua) ? "Firefox" : /CriOS|Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "Browser";
     return os + " · " + br;
   }
-  const DTYPE = deviceType();
+  const DTYPE = deviceType(); window.MOKI_DTYPE = DTYPE;
 
   function who() {
     try { if (window.MOKI_ACC && MOKI_ACC.name) return MOKI_ACC.name; } catch (e) {}

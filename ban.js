@@ -7,6 +7,20 @@
   const get = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
   const put = v => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (e) {} };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---------- Geraete-Kennung: wird an mehreren Orten abgelegt (localStorage, Cookie, IndexedDB), damit Teil-Loeschen nicht reicht ----------
+  const DK = "moki-watch-device", CK = "moki_did";
+  const okId = v => typeof v === "string" && /^[\w-]{10,40}$/.test(v);
+  const rdLS = () => { try { const v = localStorage.getItem(DK); return okId(v) ? v : ""; } catch (e) { return ""; } };
+  const rdCk = () => { try { const m = document.cookie.match(new RegExp("(?:^|; )" + CK + "=([^;]+)")); return m && okId(m[1]) ? m[1] : ""; } catch (e) { return ""; } };
+  const wrLS = v => { try { localStorage.setItem(DK, v); } catch (e) {} };
+  const wrCk = v => { try { document.cookie = CK + "=" + v + "; max-age=63072000; path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : ""); } catch (e) {} };
+  const idb = () => new Promise(res => { try { const q = indexedDB.open("moki-dev", 1); q.onupgradeneeded = () => q.result.createObjectStore("k"); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch (e) { res(null); } });
+  const rdIDB = async () => { const db = await idb(); if (!db) return ""; return new Promise(res => { try { const r = db.transaction("k").objectStore("k").get("id"); r.onsuccess = () => res(okId(r.result) ? r.result : ""); r.onerror = () => res(""); } catch (e) { res(""); } }); };
+  const wrIDB = async v => { const db = await idb(); if (!db) return; try { db.transaction("k", "readwrite").objectStore("k").put(v, "id"); } catch (e) {} };
+  // Beim Start: gibt es schon eine Kennung (egal wo), wird sie ueberall wieder eingetragen. So bleibt dieselbe Kennung erhalten.
+  let first = rdLS() || rdCk(); if (first) { wrLS(first); wrCk(first); wrIDB(first); }
+  const idList = async () => { const a = [await rdIDB(), rdCk(), rdLS()].filter(Boolean); const u = [...new Set(a)]; if (u.length) { const p = u[0]; wrLS(p); wrCk(p); wrIDB(p); } return u; };
   let el = null, tick = 0, cur = null, skew = 0, booted = false, busy = false;
   const css = `html.moki-banned,html.moki-banned body{overflow:hidden!important}
 #moki-ban{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 520px at 50% -10%,#3a0f18,#0b0d14 70%);color:#fff;font-family:"Inter","Segoe UI",system-ui,sans-serif;text-align:center}
@@ -31,7 +45,7 @@
     if (!document.getElementById("moki-ban-css")) { const st = document.createElement("style"); st.id = "moki-ban-css"; st.textContent = css; document.head.appendChild(st); }
     if (!el || !el.isConnected) {
       el = document.createElement("div"); el.id = "moki-ban"; el.setAttribute("role", "alertdialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Dein Konto ist gesperrt");
-      el.innerHTML = `<div class="bx">${SK}<h1>Du bist gesperrt</h1><p>${cur.n ? "Das Konto <b>" + esc(cur.n) + "</b> darf Moki gerade nicht benutzen." : "Dieses Konto darf Moki gerade nicht benutzen."} Spielen ist nicht möglich.</p>
+      el.innerHTML = `<div class="bx">${SK}<h1>${cur.dv ? "Dieses Gerät ist gesperrt" : "Du bist gesperrt"}</h1><p>${cur.dv ? "Dieses Gerät darf Moki gerade nicht benutzen." : cur.n ? "Das Konto <b>" + esc(cur.n) + "</b> darf Moki gerade nicht benutzen." : "Dieses Konto darf Moki gerade nicht benutzen."} Spielen ist nicht möglich.</p>
         <div class="rs"><small>Grund</small>${esc(cur.r || "Kein Grund angegeben")}</div>
         <div class="tl">${cur.u == null ? "Dauer" : "Noch gesperrt"}</div><div class="tm" id="mb-t">${cur.u == null ? "Dauerhaft" : ""}</div></div>`;
       document.body.appendChild(el);
@@ -41,14 +55,18 @@
     t(); tick = setInterval(t, 1000);
   }
   function clear() { cur = null; put(null); clearInterval(tick); if (el) { el.remove(); el = null; } lock(false); }
+  const rpc = (fn, body) => fetch((window.MOKI_CFG || {}).sbUrl + "/rest/v1/rpc/" + fn, { method: "POST", headers: { "Content-Type": "application/json", apikey: (window.MOKI_CFG || {}).sbKey, Authorization: "Bearer " + (window.MOKI_CFG || {}).sbKey }, body: JSON.stringify(body) }).then(r => r.ok ? r.json() : null);
   async function check(boot) {
     if (busy) return; busy = true;
     try {
-      const a = A(), token = (a && a.token) || (cur && cur.t); if (!token) { if (cur && cur.u != null && cur.u <= Date.now() + skew) clear(); return; }
-      const r = await fetch((window.MOKI_CFG || {}).sbUrl + "/rest/v1/rpc/moki_ban_status", { method: "POST", headers: { "Content-Type": "application/json", apikey: (window.MOKI_CFG || {}).sbKey, Authorization: "Bearer " + (window.MOKI_CFG || {}).sbKey }, body: JSON.stringify({ p_token: token, p_boot: !!boot }) });
-      if (!r.ok) return; const w = await r.json();
-      if (w.ban) { if (w.now) skew = w.now - Date.now(); cur = { t: token, n: (a && a.name) || (cur && cur.n) || "", r: w.reason || "", u: w.until == null ? null : +w.until }; put(cur); render(); }
-      else if (w.ok || w.err === "session") clear();
+      const a = A(), token = (a && a.token) || (cur && cur.t) || "";
+      let w = null, dv = null;
+      if (token) { try { w = await rpc("moki_ban_status", { p_token: token, p_boot: !!boot }); } catch (e) {} }
+      try { dv = await rpc("moki_dev_status", { p_devs: await idList(), p_token: token, p_type: window.MOKI_DTYPE || "", p_who: (a && a.name) || "", p_boot: !!boot }); } catch (e) {}
+      const b = w && w.ban ? w : dv && dv.ban ? dv : null;
+      if (b) { if (b.now) skew = b.now - Date.now(); cur = { t: token, n: (a && a.name) || (cur && cur.n) || "", r: b.reason || "", u: b.until == null ? null : +b.until, dv: b === dv }; put(cur); render(); }
+      else if ((!token || (w && (w.ok || w.err === "session"))) && dv && dv.ok) clear();
+      else if (!token && !dv && cur && cur.u != null && cur.u <= Date.now() + skew) clear();
     } catch (e) {} finally { busy = false; }
   }
   cur = get();

@@ -1,0 +1,5 @@
+-- Geraete-Sperre (auf lgztiptcaqjxufbmvpcv angewendet, hier nur zur Dokumentation).
+-- Tabellen: moki_dev_known (bekannte Geraete, 120 Tage), moki_dev_ban (device_id, reason, secs, mode now/next, started, until, lifted); RLS an, keine Policies.
+-- moki_dev_status(p_devs, p_token, p_type, p_who, p_boot): vom Browser (ban.js) beim Laden und alle 30 s; liefert ban/reason/until/now; gleicht Konto- und Geraetesperre ab.
+-- Admin (p_admin = DB_SECRET): moki_admin_dev_list, moki_admin_dev_bans, moki_admin_dev_ban(p_admin, p_device, p_reason, p_secs, p_mode, p_label), moki_admin_dev_unban.
+-- Anton und Dev-Konten sind geschuetzt. Den vollstaendigen Funktionstext aus dem Projekt exportieren: select pg_get_functiondef(oid) from pg_proc where proname like 'moki_dev%' or proname like 'moki_admin_dev%';

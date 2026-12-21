@@ -316,16 +316,36 @@ function watchPage() {
       <div class="grp"><button type="button" id="wq" class="sw sec" title="Mehrere Bildschirme gleichzeitig wie im Video-Call, du wählst welche">▦ Multi-Ansicht</button><button type="button" id="woff" class="sw sec">Offline-Geräte anzeigen</button><button type="button" id="wlx" class="sw sec">Linux-Geräte einblenden</button></div>
       <div class="grp"><span class="glabel">Neu laden</span><button type="button" id="wrl" class="sec" title="Lädt die Moki-Seite bei allen Geräten neu, die schon die neue Version haben">↻ Alle</button><button type="button" id="wrli" class="sec" title="Nur bei Geräten, die gerade kein Spiel spielen; die anderen laden neu, sobald sie das Spiel verlassen">↻ Nur wer nicht spielt</button></div>
     </div>
+    <div class="grp" style="margin:4px 0 10px"><button type="button" id="wdb" class="sec" title="Geräte sperren, auch offline">Geräte sperren</button><span class="mut" id="wdbn"></span></div>
     <p class="note">Live-Bilder direkt über Render. Auf Moki steht dazu immer sichtbar: „Anton schaut zu“. <span id="wstat"></span></p>
     <div id="wquad"><div class="qbar"><button type="button" id="qpick" class="qb">Geräte wählen <i id="qcnt"></i></button><span id="qinfo"></span><button type="button" id="qx" class="qb" title="Schließen (Esc)">✕ Schließen</button><div id="qlist"></div></div><div id="qgrid"></div></div>
     <div id="wbig"><div class="bh"><b id="bname"></b><span id="bfps" class="pill">–</span><label class="mut">Bilder/s <select id="bsel"><option>5</option><option>10</option><option selected>15</option><option>20</option><option>30</option></select></label><button type="button" id="brb" class="sec" style="margin-left:auto">↻ Bild neu</button><button type="button" id="brp" class="sec" style="margin-left:0">⟳ Seite neu</button><button type="button" id="bclose" class="sec" style="margin-left:0">Schließen ✕</button></div><div class="bi"><img id="bimg" alt=""><div class="spin"></div><div class="perr"></div><div class="bn"></div></div></div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="mgb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#00e5a8"/><stop offset="1" stop-color="#ffd23f"/></linearGradient><linearGradient id="mgr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff6b6b"/><stop offset="1" stop-color="#ffb35c"/></linearGradient></defs></svg>
     <div id="wcards" class="watchgrid"><p class="mut">Lade…</p></div>
     <div id="wchat" role="dialog" aria-label="Nachricht schreiben"><div class="ch"><span class="chi"><svg class="ci" viewBox="0 0 24 24"><path d="M5 3h14a3 3 0 0 1 3 3v8.5a3 3 0 0 1-3 3h-6.2L8 21.6v-4.1H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="url(#mgb)"/><circle cx="8" cy="10.2" r="1.5" fill="#0d1233"/><circle cx="12" cy="10.2" r="1.5" fill="#0d1233"/><circle cx="16" cy="10.2" r="1.5" fill="#0d1233"/></svg></span><span class="ct"></span><button type="button" class="cx" title="Schließen">✕</button></div><div class="cl"></div><div class="cn">Gerät gerade nicht online. Die Nachricht wird zugestellt, sobald es wieder da ist.</div><form class="cf" autocomplete="off"><input type="text" maxlength="300" placeholder="Nachricht an dieses Gerät …" aria-label="Nachricht"><button type="submit" class="cs">Senden</button></form></div>
+    <div id="dbm" hidden><div class="dbx" role="dialog" aria-label="Geräte sperren"><div class="dbh"><b>Geräte sperren</b><button type="button" id="dbc" class="sec">Schließen</button></div>
+      <p class="mut dbt">Die Sperre gilt für das Gerät, auch wenn es gerade offline ist: Sobald es wieder auf Moki kommt, sieht es nur noch den Sperr-Bildschirm. Konten, die auf dem Gerät benutzt wurden, werden mitgesperrt.</p>
+      <form id="dbf" class="dbform"><div id="dbsel" class="dbsel">Kein Gerät gewählt. Wähle unten eins aus.</div>
+        <div class="dbr"><label>Grund<select id="dbr"><option>Regelverstoß</option><option>Schummeln</option><option>Beleidigung</option><option>Spam</option><option>Sonstiges</option></select></label>
+        <label>Zusatz (optional)<input id="dbe" maxlength="150" placeholder="z. B. 3. Verwarnung"></label></div>
+        <div class="dbr"><label>Dauer<select id="dbd"><option value="3600">1 Stunde</option><option value="86400">1 Tag</option><option value="259200">3 Tage</option><option value="604800">7 Tage</option><option value="2592000">30 Tage</option><option value="perm">Dauerhaft</option></select></label>
+        <label>Wann<select id="dbw"><option value="now">Ab jetzt</option><option value="next">Erst beim nächsten Besuch</option></select></label></div>
+        <button type="submit" id="dbs" class="bad" disabled>Gerät sperren</button><span id="dbm2" class="mut"></span></form>
+      <div class="dbh2"><b>Aktive Sperren</b></div><div id="dbb" class="dbl"></div>
+      <div class="dbh2"><b>Alle Geräte</b><input id="dbq" type="search" placeholder="Suchen (Name, Gerät, Konto)"></div><div id="dbl" class="dbl"></div></div></div>
     <div id="wtoast"></div>
     </div>
     <style>
       .wd{--glass:rgba(255,255,255,.045);--edge:rgba(255,255,255,.09);--mint:#00e5a8;--sun:#ffd23f}
+      #dbm{position:fixed;inset:0;z-index:60;background:rgba(5,8,14,.8);display:grid;place-items:center;padding:14px}#dbm[hidden]{display:none}
+      .dbx{width:min(720px,100%);max-height:92vh;overflow:auto;background:#10141f;border:1px solid var(--edge);border-radius:18px;padding:16px 16px 20px}
+      .dbh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.dbh2{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 8px}.dbt{margin:0 0 10px;font-size:13px}
+      .dbform{display:grid;gap:10px;padding:12px;border:1px solid var(--edge);border-radius:14px;background:var(--glass)}.dbr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dbr label{display:grid;gap:4px;font-size:12px;color:#98a0b5}
+      .dbx select,.dbx input{font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--edge);background:#0b0e16;color:#e9ecf5;width:100%}.dbh2 input{max-width:260px}
+      .dbsel{padding:10px 12px;border-radius:10px;background:#0b0e16;border:1px dashed var(--edge);font-size:14px}
+      .dbl{display:grid;gap:6px}.dbi{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--edge);font-size:13.5px}
+      .dbi small{display:block;color:#98a0b5}.dbi .dot{width:9px;height:9px;border-radius:50%;background:#555;display:inline-block;margin-right:6px}.dbi .dot.on{background:#00e5a8}
+      .dbi.dbn{border-color:#ff6b6b66}.dbi button{white-space:nowrap}
       .wh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
       .brand{display:flex;align-items:center;gap:12px}.brand .logo{height:34px;width:auto}
       .brand .sub{font:800 .7rem/1 system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:linear-gradient(90deg,#00e5a8,#ffd23f);color:#06231c}
@@ -704,6 +724,7 @@ function watchPage() {
             c.querySelector('.vb').onclick = function(){ openBig(id); };
             c.querySelector('.rb').onclick = function(){ devReload(id, 'img'); };
             c.querySelector('.chb').onclick = function(){ openChat(id); };
+            (function(){ var bb = document.createElement('button'); bb.type = 'button'; bb.className = 'sec'; bb.textContent = 'Sperren'; bb.style.cssText = 'margin-top:6px;width:100%'; bb.onclick = function(ev){ ev.stopPropagation(); openBan(c._d); }; c.querySelector('.cb').appendChild(bb); })();
             c.querySelector('.fb').onclick = function(){ if (st.focus === id) ctl('', 10); else ctl(id, 10); };
             c.querySelector('select').onchange = function(){ var v = this.value; if (v === 'auto') { if (st.focus === id) ctl('', 10); } else ctl(id, +v); };
             applyState(st);
@@ -727,6 +748,43 @@ function watchPage() {
         Object.keys(cards).forEach(function(k){ if (!seen[k]) { cards[k].remove(); delete cards[k]; delete last[k]; if (bigId === k) closeBig(); if (st.focus === k) ctl('', 10); } });
         applyState(st);
       }
+      var dbSel = null, dbAll = [];
+      function H(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+      function dbName(d){ return (d.alias || d.who || (d.accs && d.accs[0]) || 'Unbekannt') + ' · ' + (d.type || d.device_type || 'Gerät'); }
+      function dbShow(){ var o = document.getElementById('dbm'); o.hidden = false; dbLoad(); }
+      function dbPick(d){ dbSel = d; document.getElementById('dbsel').innerHTML = '<b>' + H(dbName(d)) + '</b><small class="mut"> Kennung ' + H(d.device_id.slice(0, 6)) + '…' + (d.accs && d.accs.length ? ' · Konten: ' + H(d.accs.join(', ')) : '') + '</small>'; document.getElementById('dbs').disabled = false; document.getElementById('dbm2').textContent = ''; }
+      function openBan(d){ dbShow(); dbPick(d); }
+      function dbLoad(){
+        fetch('/moki/devban/list', { cache: 'no-store' }).then(function(r){ if (r.status === 401) { location.href = '/'; throw 0; } return r.json(); }).then(function(j){
+          dbAll = j.devices || []; var bs = j.bans || [];
+          document.getElementById('dbb').innerHTML = bs.length ? bs.map(function(b){ return '<div class="dbi dbn"><div><b>' + H(b.label || b.device_id.slice(0, 8)) + '</b><small>' + H(b.reason) + ' · ' + (b.started ? (b.until ? 'bis ' + new Date(b.until).toLocaleString('de-DE') : 'dauerhaft') : 'wartet auf den nächsten Besuch') + '</small></div><button type="button" class="sec" data-un="' + H(b.device_id) + '">Aufheben</button></div>'; }).join('') : '<p class="mut">Keine aktive Sperre.</p>';
+          dbList();
+        }).catch(function(e){ if (e !== 0) document.getElementById('dbl').innerHTML = '<p class="mut">Geräteliste lässt sich gerade nicht laden.</p>'; });
+      }
+      function dbList(){
+        var q = document.getElementById('dbq').value.trim().toLowerCase();
+        var l = dbAll.filter(function(d){ return !q || (dbName(d) + ' ' + (d.accs || []).join(' ')).toLowerCase().indexOf(q) >= 0; }).slice(0, 150);
+        document.getElementById('dbl').innerHTML = l.length ? l.map(function(d, i){ return '<div class="dbi' + (d.banned ? ' dbn' : '') + '"><div><span class="dot' + (d.online ? ' on' : '') + '"></span><b>' + H(dbName(d)) + '</b><small>' + (d.online ? 'online' : 'zuletzt ' + new Date(d.last_ms).toLocaleString('de-DE')) + (d.accs && d.accs.length ? ' · ' + H(d.accs.join(', ')) : '') + '</small></div>' + (d.banned ? '<span class="pill">gesperrt</span>' : '<button type="button" class="sec" data-pk="' + H(d.device_id) + '">Auswählen</button>') + '</div>'; }).join('') : '<p class="mut">Keine Geräte gefunden.</p>';
+      }
+      document.body.appendChild(document.getElementById('dbm'));
+      document.getElementById('wdb').onclick = dbShow;
+      document.getElementById('dbc').onclick = function(){ document.getElementById('dbm').hidden = true; };
+      document.getElementById('dbq').oninput = dbList;
+      document.getElementById('dbm').addEventListener('click', function(e){
+        var t = e.target; if (t.id === 'dbm') { t.hidden = true; return; }
+        var pk = t.getAttribute && t.getAttribute('data-pk'), un = t.getAttribute && t.getAttribute('data-un');
+        if (pk) { var d = dbAll.filter(function(x){ return x.device_id === pk; })[0]; if (d) dbPick(d); }
+        if (un && confirm('Sperre für dieses Gerät aufheben?')) fetch('/moki/devban', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-mw-admin': '1' }, body: 'act=unban&device=' + encodeURIComponent(un) }).then(function(){ dbLoad(); });
+      });
+      document.getElementById('dbf').onsubmit = function(e){
+        e.preventDefault(); if (!dbSel) return;
+        if (!confirm('Dieses Gerät wirklich sperren?\\n' + dbName(dbSel))) return;
+        var body = 'act=ban&device=' + encodeURIComponent(dbSel.device_id) + '&label=' + encodeURIComponent(dbName(dbSel)) + '&reason=' + encodeURIComponent(document.getElementById('dbr').value) + '&extra=' + encodeURIComponent(document.getElementById('dbe').value) + '&secs=' + document.getElementById('dbd').value + '&when=' + document.getElementById('dbw').value;
+        fetch('/moki/devban', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-mw-admin': '1' }, body: body }).then(function(r){ return r.json(); }).then(function(j){
+          document.getElementById('dbm2').textContent = j.ok ? ' Gesperrt.' : j.err === 'protected' ? ' Dieses Gerät gehört zu Anton oder einem Dev-Konto und lässt sich nicht sperren.' : ' Das hat nicht geklappt.';
+          if (j.ok) { dbSel = null; document.getElementById('dbs').disabled = true; document.getElementById('dbsel').textContent = 'Kein Gerät gewählt. Wähle unten eins aus.'; dbLoad(); }
+        }).catch(function(){ document.getElementById('dbm2').textContent = ' Das hat nicht geklappt.'; });
+      };
       function tick(){
         fetch('/moki/watch/data', { cache: 'no-store' }).then(function(r){
           if (r.status === 401) { location.href = '/'; throw 0; }
@@ -1426,6 +1484,27 @@ const server = http.createServer(async (req, res) => {
         }
       } catch (e) { return redirect(res, "/moki?err=" + encodeURIComponent("Das hat nicht geklappt.")); }
       return redirect(res, "/moki?msg=" + encodeURIComponent(msg) + "#prem");
+    }
+    if (p === "/moki/devban/list" && req.method === "GET") {
+      if (!admin) { res.writeHead(401, { "content-type": "application/json" }); return res.end("{}"); }
+      let devices = [], bans = [];
+      try { devices = await rpc("moki_admin_dev_list", { p_admin: DB_SECRET }); bans = await rpc("moki_admin_dev_bans", { p_admin: DB_SECRET }); } catch (e) { res.writeHead(502, { "content-type": "application/json" }); return res.end("{}"); }
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      return res.end(JSON.stringify({ devices: devices || [], bans: bans || [] }));
+    }
+    if (p === "/moki/devban" && req.method === "POST") {
+      if (!admin || req.headers["x-mw-admin"] !== "1") { res.writeHead(401, { "content-type": "application/json" }); return res.end("{}"); }
+      const f = await readForm(req); let out = { err: "x" };
+      try {
+        const dev = String(f.device || "").slice(0, 40);
+        if (f.act === "ban") {
+          const secs = f.secs === "perm" ? null : Math.max(60, Math.min(+f.secs || 0, 3 * 365 * 86400));
+          const reason = (String(f.reason || "Sonstiges").slice(0, 100) + (f.extra ? ": " + String(f.extra).trim().slice(0, 150) : "")).slice(0, 280);
+          out = await rpc("moki_admin_dev_ban", { p_admin: DB_SECRET, p_device: dev, p_reason: reason, p_secs: secs, p_mode: f.when === "next" ? "next" : "now", p_label: String(f.label || "").slice(0, 80) }) || out;
+        } else if (f.act === "unban") out = await rpc("moki_admin_dev_unban", { p_admin: DB_SECRET, p_device: dev }) || out;
+      } catch (e) { out = { err: "x" }; }
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      return res.end(JSON.stringify(out));
     }
     if (p === "/moki/ban" && req.method === "POST") {
       if (!admin) return redirect(res, "/");
