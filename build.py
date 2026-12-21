@@ -80,13 +80,24 @@ open("studio.html","w",encoding="utf-8").write(studio)
 
 open("_headers","w").write("/moki-assets/*\n  Cache-Control: public, max-age=31536000, immutable\n")
 print("moki.html %.1f MB, assets %d Dateien %.1f MB"%(os.path.getsize("moki.html")/1048576,len(os.listdir("moki-assets")),sum(os.path.getsize("moki-assets/"+f) for f in os.listdir("moki-assets"))/1048576))
+
+# ---------- Geraete-Zugang: index.html ist nur eine kleine Huelle (gate.html). Die echte Seite liegt als moki-app-<hash>.html in moki-assets
+# und wird erst geladen, wenn der Server (moki_gate_status) das Geraet durchlaesst; gesperrte Geraete-Arten sehen vorher nur den Anmelde-Bildschirm. ----------
+_CFG=r("config.js");_SBU=re.search(r'sbUrl:\s*"([^"]+)"',_CFG).group(1);_SBK=re.search(r'sbKey:\s*"([^"]+)"',_CFG).group(1)
+_GLOGO=re.sub(r'\s+xmlns="[^"]+"|\s+role="img"|\s+aria-label="Moki"','',r("logo/moki-logo.svg").replace("\n","")).replace("'","&#39;")
+def _gate(src,outdir,dst):
+    hs=hashlib.sha256(open(src,"rb").read()).hexdigest()[:12];fn="moki-app-"+hs+".html"
+    shutil.copy(src,os.path.join(outdir,"moki-assets",fn))
+    open(os.path.join(outdir,dst),"w",encoding="utf-8").write(r("gate.html").replace("__BUILD__",_BUILD).replace("__APP__","/moki-assets/"+fn).replace("__SB__",_SBU).replace("__KEY__",_SBK).replace("__LOGO__",_GLOGO))
 # ---------- Upload-Ordner: alles, was auf Netlify hochgeladen wird (Ordner "moki-upload" bzw. moki-upload.zip) ----------
 shutil.rmtree("moki-upload",ignore_errors=True);shutil.copytree("moki-assets","moki-upload/moki-assets")
-for _s,_d in [("moki.html","index.html"),("moki_weinachten.html","moki_weinachten.html"),("_headers","_headers"),("_redirects","_redirects"),("moki-version-retired.txt","moki-version-retired.txt"),("robots.txt","robots.txt")]:
+for _s,_d in [("_headers","_headers"),("_redirects","_redirects"),("moki-version-retired.txt","moki-version-retired.txt"),("robots.txt","robots.txt")]:
     if os.path.exists(_s): shutil.copy(_s,"moki-upload/"+_d)
+_gate("moki.html","moki-upload","index.html");_gate("moki_weinachten.html","moki-upload","moki_weinachten.html")
 shutil.make_archive("moki-upload","zip","moki-upload");print("moki-upload.zip %.1f MB"%(os.path.getsize("moki-upload.zip")/1048576))
 # ---------- Nur Weihnachtsversion als index.html (solange das Weihnachtsevent laeuft) ----------
 shutil.rmtree("moki-weihnachten-upload",ignore_errors=True);shutil.copytree("moki-assets","moki-weihnachten-upload/moki-assets")
-for _s,_d in [("moki_weinachten.html","index.html"),("_headers","_headers"),("_redirects","_redirects"),("moki-version-retired.txt","moki-version-retired.txt"),("robots.txt","robots.txt")]:
+for _s,_d in [("_headers","_headers"),("_redirects","_redirects"),("moki-version-retired.txt","moki-version-retired.txt"),("robots.txt","robots.txt")]:
     if os.path.exists(_s): shutil.copy(_s,"moki-weihnachten-upload/"+_d)
+_gate("moki_weinachten.html","moki-weihnachten-upload","index.html")
 shutil.make_archive("moki-weihnachten-upload","zip","moki-weihnachten-upload");print("moki-weihnachten-upload.zip %.1f MB"%(os.path.getsize("moki-weihnachten-upload.zip")/1048576))

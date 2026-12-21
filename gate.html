@@ -1,0 +1,41 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="moki-build" content="__BUILD__"><meta name="theme-color" content="#0b0d14"><title>Moki</title>
+<style>html,body{margin:0;min-height:100%;background:#0b0d14;color:#fff;font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif}
+#g{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 520px at 50% -10%,#10304a,#0b0d14 70%)}
+#g .c{width:min(400px,100%);padding:26px 22px 22px;border-radius:22px;background:#ffffff0d;border:1px solid #ffffff22;box-shadow:0 24px 80px #000a;text-align:center}
+#g .lg{height:44px;margin-bottom:6px}#g .lg svg{height:100%;width:auto}
+#g h1{margin:8px 0 6px;font-size:23px}#g p{margin:0 0 14px;color:#b9c3da;font-size:14.5px;line-height:1.5}
+#g form{display:grid;gap:10px;text-align:left}#g label{font-size:12px;color:#98a0b5;letter-spacing:.05em;text-transform:uppercase}
+#g input{font:inherit;padding:12px 13px;border-radius:12px;border:1px solid #ffffff2e;background:#0b0e16;color:#fff;width:100%;box-sizing:border-box;font-size:16px}
+#g input:focus{outline:2px solid #00e5a8;outline-offset:1px}
+#g button{font:inherit;font-weight:800;font-size:16px;padding:13px;border:0;border-radius:14px;cursor:pointer;color:#06231b;background:linear-gradient(90deg,#00e5a8,#ffd23f);margin-top:4px}
+#g button:disabled{opacity:.6;cursor:default}#g .e{min-height:18px;color:#ff8a8a;font-size:13.5px;text-align:center}#g .m{padding:10px 12px;border-radius:12px;background:#ffd23f1a;border:1px solid #ffd23f44;color:#ffe9a3;font-size:14px;margin-bottom:14px}
+</style></head><body><div id="g" hidden></div>
+<script>
+(function(){"use strict";
+var APP="__APP__",SB="__SB__",KEY="__KEY__",LOGO='__LOGO__';
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function dtype(){var ua=navigator.userAgent||"",pl=navigator.platform||"";return /iPad/.test(ua)?"iPad":/iPhone/.test(ua)?"iPhone":/Android/.test(ua)?(/Mobile/.test(ua)?"Android-Handy":"Android-Tablet"):/Mac/.test(pl)?(navigator.maxTouchPoints>1?"iPad":"Mac"):/Win/.test(pl)?"Windows-PC":(/Linux/.test(pl)&&!/Android/.test(ua))?"Linux-PC":"Unbekanntes Gerät"}
+function rpc(fn,body,ms){var ac=window.AbortController?new AbortController():null,t=ac&&setTimeout(function(){ac.abort()},ms||6000);
+ return fetch(SB+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},body:JSON.stringify(body),signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error("http");return r.json()},function(e){clearTimeout(t);throw e})}
+function tok(){try{var a=JSON.parse(ls("moki-acc"));return a&&a.token||""}catch(e){return ""}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function boot(){fetch(APP).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){document.open();document.write(t);document.close()}).catch(function(){var g=document.getElementById("g");g.hidden=false;g.innerHTML='<div class="c"><h1>Moki lädt gerade nicht</h1><p>Prüfe deine Verbindung und versuche es nochmal.</p><button type="button" onclick="location.reload()">Neu laden</button></div>'})}
+function login(msg,off){var g=document.getElementById("g");g.hidden=false;
+ g.innerHTML='<div class="c"><div class="lg">'+LOGO+'</div><h1>Anmelden zum Fortfahren</h1>'+(msg?'<div class="m">'+esc(msg)+'</div>':'')+'<p>Auf diesem Gerät ist Moki nur mit Moki-Konto freigegeben. Melde dich mit deinem Konto an. Ein neues Konto lässt sich hier nicht erstellen.</p><form id="f" autocomplete="on"><div><label for="n">Kontoname</label><input id="n" name="username" autocomplete="username" maxlength="20" required autofocus></div><div><label for="p">Passwort</label><input id="p" name="password" type="password" autocomplete="current-password" required></div><div class="e" id="e">'+(off?"Keine Verbindung. Zum Anmelden brauchst du Internet.":"")+'</div><button type="submit" id="b">Anmelden</button></form></div>';
+ var f=document.getElementById("f"),e=document.getElementById("e"),b=document.getElementById("b");
+ f.onsubmit=function(ev){ev.preventDefault();e.textContent="";b.disabled=true;b.textContent="Prüfe …";
+  rpc("moki_acc_login",{p_name:document.getElementById("n").value.trim(),p_pw:document.getElementById("p").value},8000).then(function(r){
+   if(!r||!r.ok){e.textContent=r&&r.err==="locked"?"Zu viele Versuche. Bitte warte 10 Minuten.":"Kontoname oder Passwort stimmt nicht.";b.disabled=false;b.textContent="Anmelden";return}
+   ls("moki-acc",JSON.stringify({name:r.name,token:r.token,bytes:r.bytes||0,quota:r.quota||20000000}));ls("moki-acc-seq","0");ls("moki-acc-snap","{}");
+   check(true)}).catch(function(){e.textContent="Keine Verbindung. Versuche es nochmal.";b.disabled=false;b.textContent="Anmelden"})}}
+function check(after){var T=dtype(),C={};try{C=JSON.parse(ls("moki-gate")||"{}")||{}}catch(e){}
+ rpc("moki_gate_status",{p_type:T,p_token:tok()},4500).then(function(s){
+  if(!s||typeof s.gated!=="boolean")throw new Error("bad");
+  ls("moki-gate",JSON.stringify({g:s.gated,t:Date.now(),ok:s.gated&&!s.pass?(C.ok||0):Date.now(),m:s.msg||""}));
+  if(!s.gated||s.pass)boot();else login(s.msg)
+ }).catch(function(){
+  if(after){login("",1);return}
+  if(C.g&&!(C.ok&&Date.now()-C.ok<3*864e5))login(C.m||"",1);else boot()})}
+check(false);
+})();
+</script></body></html>

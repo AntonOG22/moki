@@ -29,7 +29,7 @@
 
   function deviceType() {
     const ua = navigator.userAgent || "", plat = navigator.platform || "";
-    const os = /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone" : /Android/.test(ua) ? (/Mobile/.test(ua) ? "Android-Handy" : "Android-Tablet") : /Mac/.test(plat) ? "Mac" : /Win/.test(plat) ? "Windows-PC" : /Linux/.test(plat) && !/Android/.test(ua) ? "Linux-PC" : "Unbekanntes Gerät";
+    const os = /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone" : /Android/.test(ua) ? (/Mobile/.test(ua) ? "Android-Handy" : "Android-Tablet") : /Mac/.test(plat) ? (navigator.maxTouchPoints > 1 ? "iPad" : "Mac") : /Win/.test(plat) ? "Windows-PC" : /Linux/.test(plat) && !/Android/.test(ua) ? "Linux-PC" : "Unbekanntes Gerät";
     const br = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Firefox/.test(ua) ? "Firefox" : /CriOS|Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "Browser";
     return os + " · " + br;
   }

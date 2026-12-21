@@ -284,10 +284,10 @@ async function mokiPage(msg, err, showLinux) {
   const banRows = bans.map((b) => `<tr><td>${esc(b.creator || "(ohne Name)")}<div class="mut">Gerät ${esc(b.owner)}</div></td>
       <td>${esc(b.reason || "")}</td><td class="mut">${esc(dtf.format(Date.parse(b.banned_at)))}</td><td>${b.games} Spiele</td>
       <td><form method="post" action="/moki/act">${hid(b.id, "unban")}<button class="sec">Entsperren</button></form></td></tr>`).join("");
-  const testerHtml = (await banSection()) + (await premiumSection()) + (await statsSection(showLinux)) + (await announcementsSection()) + (await testerSection());
+  const testerHtml = (await gateSection()) + (await banSection()) + (await premiumSection()) + (await statsSection(showLinux)) + (await announcementsSection()) + (await testerSection());
   return shell("Moki-Spiele", `
     <div class="top"><h1>Moki</h1></div>
-    <div class="chips"><a href="#ban">Sperren</a><a href="#prem">Premium</a><a href="#stat">📊 Statistik</a><a href="#ann">📣 Ankündigungen</a><a href="#test">🧪 Tester</a><a href="#spiele">🎮 Spiele (${list.length})</a><a href="#bans">⛔ Gesperrt (${bans.length})</a></div>
+    <div class="chips"><a href="#zugang">Geräte-Zugang</a><a href="#ban">Sperren</a><a href="#prem">Premium</a><a href="#stat">📊 Statistik</a><a href="#ann">📣 Ankündigungen</a><a href="#test">🧪 Tester</a><a href="#spiele">🎮 Spiele (${list.length})</a><a href="#bans">⛔ Gesperrt (${bans.length})</a></div>
     ${testerHtml}
     ${msg ? `<div class="okbox">${esc(msg)}</div>` : ""}${err ? `<div class="err">${esc(err)}</div>` : ""}
     <div class="card" id="spiele"><h2>Selbstgemachte Spiele (${list.length})</h2><div class="scroll"><table><thead><tr><th>Spiel</th><th>Ersteller</th><th>Status</th><th></th></tr></thead>
@@ -967,6 +967,18 @@ async function testerSection() {
 }
 
 // ---------- Konten sperren: Konto, Grund, Dauer, ab jetzt oder erst beim naechsten Besuch ----------
+const GATE_TYPES = ["Windows-PC", "Mac", "Linux-PC", "iPad", "iPhone", "Android-Handy", "Android-Tablet", "Unbekanntes Gerät"];
+async function gateSection() {
+  let g; try { g = await rpc("moki_admin_gate_get", { p_admin: DB_SECRET }); } catch (e) { return `<div class="card" id="zugang"><h2>Geräte-Zugang</h2><p class="mut">Konnte nicht geladen werden. Wurde die Datenbank-Datei supabase/2026-12-geraete-zugang.sql ausgeführt?</p></div>`; }
+  const on = new Set((g && g.types) || []);
+  const boxes = GATE_TYPES.map((t, i) => `<label style="display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line,#ffffff1a);border-radius:10px;margin:0"><input type="checkbox" name="t_${i}" value="${esc(t)}"${on.has(t) ? " checked" : ""} style="width:auto"> ${esc(t)}</label>`).join("");
+  return `<div class="card" id="zugang"><h2>Geräte-Zugang (${on.size} Art${on.size === 1 ? "" : "en"} nur mit Anmeldung)</h2>
+    <p class="mut">Angehakte Geräte-Arten bekommen Moki nicht sofort geliefert. Sie sehen zuerst einen Anmelde-Bildschirm. Nur wer sich mit einem bestehenden Moki-Konto anmeldet (Registrieren geht dort nicht), darf auf die Seite. Bei allen anderen Geräten ändert sich nichts. Die Einstellung gilt, sobald die neue Seite hochgeladen ist, und nach dem Speichern sofort.</p>
+    <form method="post" action="/moki/gate"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px">${boxes}</div>
+      <label for="gt-m" style="margin-top:10px">Hinweis auf dem Anmelde-Bildschirm (optional)</label><input id="gt-m" name="msg" maxlength="200" value="${esc((g && g.msg) || "")}" placeholder="z. B. Moki ist auf diesem Gerät gerade nur mit Konto freigegeben.">
+      <div style="margin-top:10px"><button>Speichern</button></div></form>
+    <p class="mut">Die Geräte-Art wird am User-Agent des Browsers erkannt, das kann man fälschen. Ein iPad im Desktop-Modus zählt als iPad. Du selbst kommst immer mit deinem Konto durch.</p></div>`;
+}
 async function banSection() {
   let d; try { d = await rpc("moki_admin_ban_list", { p_admin: DB_SECRET }); } catch (e) { return `<div class="card" id="ban"><h2>Konten sperren</h2><p class="mut">Konnte nicht geladen werden. Wurde die Datei supabase/2026-12-ban.sql in Supabase ausgeführt?</p></div>`; }
   const dur = (s) => s == null ? "dauerhaft" : s >= 86400 ? Math.round(s / 86400) + " Tag(e)" : s >= 3600 ? Math.round(s / 3600) + " Std" : Math.round(s / 60) + " Min";
@@ -1505,6 +1517,16 @@ const server = http.createServer(async (req, res) => {
       } catch (e) { out = { err: "x" }; }
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       return res.end(JSON.stringify(out));
+    }
+    if (p === "/moki/gate" && req.method === "POST") {
+      if (!admin) return redirect(res, "/");
+      const f = await readForm(req); let msg = "";
+      try {
+        const types = Object.keys(f).filter((k) => /^t_\d$/.test(k)).map((k) => String(f[k])).filter((v) => GATE_TYPES.includes(v));
+        const r = await rpc("moki_admin_gate_set", { p_admin: DB_SECRET, p_types: types, p_msg: String(f.msg || "").slice(0, 200) });
+        msg = r && r.ok ? (types.length ? "Gespeichert: " + types.join(", ") + " nur mit Anmeldung." : "Gespeichert: alle Geräte kommen ohne Anmeldung auf Moki.") : "Das hat nicht geklappt.";
+      } catch (e) { return redirect(res, "/moki?err=" + encodeURIComponent("Das hat nicht geklappt. Wurde die Datenbank-Datei supabase/2026-12-geraete-zugang.sql ausgeführt?")); }
+      return redirect(res, "/moki?msg=" + encodeURIComponent(msg) + "#zugang");
     }
     if (p === "/moki/ban" && req.method === "POST") {
       if (!admin) return redirect(res, "/");

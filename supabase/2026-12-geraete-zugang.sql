@@ -1,0 +1,6 @@
+-- Geraete-Zugang (auf lgztiptcaqjxufbmvpcv angewendet, hier nur zur Dokumentation).
+-- Tabelle moki_gate_cfg (id = 1, types text[], msg text; RLS an, keine Policies).
+-- moki_gate_status(p_type, p_token): vom Lader (gate.html) vor dem Laden der Seite; liefert gated / pass / msg.
+-- Admin (p_admin = DB_SECRET): moki_admin_gate_get, moki_admin_gate_set(p_admin, p_types, p_msg).
+-- Erlaubte Arten: Windows-PC, Mac, Linux-PC, iPad, iPhone, Android-Handy, Android-Tablet, Unbekanntes Gerät.
+-- Den Funktionstext exportieren: select pg_get_functiondef(oid) from pg_proc where proname like 'moki_gate%' or proname like 'moki_admin_gate%';
