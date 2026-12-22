@@ -280,13 +280,15 @@
   const helpHtml = () => `<div class="n-help"><b>Geht es dir nicht gut?</b><p>Du musst damit nicht allein sein. Hier hört dir jemand zu, kostenlos und ohne deinen Namen:</p><p><b>116 111</b> Nummer gegen Kummer, für Kinder und Jugendliche<br><b>0800 111 0 111</b> TelefonSeelsorge, Tag und Nacht</p><p>In Österreich und der Schweiz: <b>147</b>. In akuter Gefahr: <b>112</b>.</p></div>`;
   const NET = "Keine Verbindung. Versuch es nochmal.";
   const badge = () => { const n = S.friends.reduce((a, f) => a + (f.mute ? 0 : f.un), 0) + S.inn.length; $$(".n-dot").forEach(b => { b.dataset.n = n > 99 ? "99+" : n || ""; b.classList.toggle("has", n > 0); b.setAttribute("aria-label", "Freunde und Chats" + (n ? `, ${n} neu` : "")); }); barSync(); };
+  function cached() { const n = A().name; if (n && first && !S.friends.length && cAcc().f) { S = CH.f; badge(); if (mode === "list") paintList(); } }
   async function poll() {
+    if (!A().name && CH.n) cAcc(); cached();
     if (!A().name) { if (S.friends.length || S.inn.length) { S = { friends: [], inn: [], out: [], blocked: [] }; badge(); } first = true; return; }
     if (busy) return; busy = true; const who = A().name;
     try {
-      const m = playing() && /^#\/play\/([\w-]+)/.exec(location.hash), r = await A().call("moki_soc_state", { p_game: m ? m[1].toLowerCase() : null });
+      const m = playing() && /^#\/play\/([\w-]+)/.exec(location.hash), r = await slow(A().call("moki_soc_state", { p_game: m ? m[1].toLowerCase() : null }));
       if (r && r.ok && A().name === who) {
-        const same = forN === who && !first, old = same ? S : null; S = r; first = false; forN = who;
+        const same = forN === who && !first, old = same ? S : null; S = r; first = false; forN = who; cAcc().f = { friends: r.friends.map(f => Object.assign({}, f, { on: false, game: null })), inn: r.inn, out: r.out, blocked: r.blocked }; cSave();
         if (cw) { const f = S.friends.find(x => x.name === cw); if (f) f.un = 0; }
         if (old) { S.friends.forEach(f => { const o = old.friends.find(x => x.name === f.name); if (f.un > (o ? o.un : 0) && !f.mute && f.last && !f.last.me && mode !== "list") later(`${f.name}: ${f.last.g ? gname(f.last.g) : f.last.t.slice(0, 60)}`); }); S.inn.forEach(i => { if (!old.inn.some(x => x.name === i.name) && mode !== "list") later(i.name + " möchte dein Freund sein"); }); }
         badge(); if (mode === "list") paintList(); else if (mode === "chat") paintHead();
@@ -297,7 +299,7 @@
   setInterval(() => { if (!document.hidden && mode === "chat" && cw) fetchMsgs(); }, 4000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { poll(); checkin(); } });
   addEventListener("moki-acc", () => { ring(); if (!playing()) paintToday(); dayT = 0; checkin(); setTimeout(poll, 300); if (mode && forN && forN !== A().name) friends(); });   // nur bei anderem Konto neu aufbauen, sonst schliesst sich beim Tippen die Tastatur
-  function act(fn, a) { return A().call(fn, a).catch(() => ({ err: "net" })); }
+  function act(fn, a) { return slow(A().call(fn, a), 15000).catch(() => ({ err: "net" })); }
   const etxt = r => r.err === "net" ? NET : ERR[r.err] || "Das hat nicht geklappt.";
 
   function friends() {
@@ -314,45 +316,99 @@
       + (S.blocked.length ? `<h3>Blockiert</h3>${S.blocked.map(n => row(n, `<button class="n-b sm" type="button" data-soc="unblock" data-n="${esc(n)}">Freigeben</button>`)).join("")}` : "")
       + `<button class="n-b" type="button" style="width:100%;margin-top:22px" data-a="invite">${ic("share")}Moki-Link teilen</button>`;
   }
-  const msgHtml = m => m.g ? `<div class="n-ms${m.me ? " me" : ""}"><button class="n-gc" type="button" data-det="${esc(m.g)}">${by(m.g) ? `<img src="${by(m.g).image}" alt="">` : ""}<span><b>${esc(gname(m.g))}</b>${by(m.g) ? "Ansehen und spielen" : "Hier nicht verfügbar"}</span>${ic("play", "f")}</button><time>${clock(m.z)}</time></div>` : `<div class="n-ms${m.me ? " me" : ""}"><p>${esc(m.t)}</p><time>${clock(m.z)}</time></div>`;
+  const mtime = m => m.w === 2 ? "Wartet auf Netz" : m.w ? "Wird gesendet" : clock(m.z);
+  const msgHtml = m => m.g ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}"><button class="n-gc" type="button" data-det="${esc(m.g)}">${by(m.g) ? `<img src="${by(m.g).image}" alt="">` : ""}<span><b>${esc(gname(m.g))}</b>${by(m.g) ? "Ansehen und spielen" : "Hier nicht verfügbar"}</span>${ic("play", "f")}</button><time>${mtime(m)}</time></div>` : `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}"><p>${esc(m.t)}</p><time>${mtime(m)}</time></div>`;
   function chat(n) {
-    const p = S.friends.find(f => f.name === n); if (!p) return friends(); p.un = 0; msgs = [];
-    show(`<div class="n-ct"><button class="n-ib" type="button" data-a="friends" aria-label="Alle Chats">${ic("back")}</button><button class="who" type="button" data-prof="${esc(n)}" aria-label="Profil von ${esc(n)}"></button><div class="n-pick"><button class="n-ib" type="button" data-a="menu" aria-haspopup="true" aria-expanded="false" aria-label="Mehr">${ic("more")}</button><div class="n-menu" hidden></div></div><button class="n-ib" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button></div><div class="n-warn" id="n-warn" role="note" hidden><b>Pass auf dich auf</b><span>In diesem Chat gab es auffällige Fragen. Schick keine Fotos von dir und verrate nicht, wo du wohnst. Zeig den Chat einem Erwachsenen, wenn dir etwas komisch vorkommt.</span></div><div class="n-cm" id="n-cm" role="log"><p class="n-mut" style="text-align:center;margin:auto">Lade Chat …</p></div><div class="n-tray" id="n-tray" hidden><label class="n-ts2">${ic("find")}<input id="n-tq" type="text" autocomplete="off" spellcheck="false" placeholder="Alle Spiele durchsuchen" aria-label="Spiel zum Schicken suchen"></label><div class="n-tg" id="n-tg"></div></div><div class="n-mod" id="n-mod" role="alert" hidden></div><div class="n-paus" id="n-lock" role="status" hidden><b></b><span>Du hast mehrmals gegen die Chat-Regeln verstoßen. Lesen kannst du weiterhin.</span></div><form class="n-cf" id="n-cf"><button type="button" class="n-ib" data-a="tray" aria-label="Spiel schicken" aria-expanded="false">${ic("pad")}</button><input id="n-ci" type="text" maxlength="300" autocomplete="off" placeholder="Nachricht an ${esc(n)}" aria-label="Nachricht an ${esc(n)}"><button class="n-ib n-snd" aria-label="Senden">${ic("send")}</button></form>`, { cls: "n-drawer ch", label: "Chat mit " + n, close: () => { cw = null; mode = ""; } });
-    cw = n; mode = "chat"; paintHead(); badge(); fetchMsgs(true); if (matchMedia("(hover:hover)").matches) $("#n-ci").focus();
+    const p = S.friends.find(f => f.name === n); if (!p) return friends(); p.un = 0; msgs = (cAcc().c[n] || []).slice(); loaded = false; help = false; nextGet = 0; fB = "";
+    show(`<div class="n-ct"><button class="n-ib" type="button" data-a="friends" aria-label="Alle Chats">${ic("back")}</button><button class="who" type="button" data-prof="${esc(n)}" aria-label="Profil von ${esc(n)}"></button><div class="n-pick"><button class="n-ib" type="button" data-a="menu" aria-haspopup="true" aria-expanded="false" aria-label="Mehr">${ic("more")}</button><div class="n-menu" hidden></div></div><button class="n-ib" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button></div><div class="n-net" id="n-net" role="status" hidden></div><div class="n-warn" id="n-warn" role="note" hidden><b>Pass auf dich auf</b><span>In diesem Chat gab es auffällige Fragen. Schick keine Fotos von dir und verrate nicht, wo du wohnst. Zeig den Chat einem Erwachsenen, wenn dir etwas komisch vorkommt.</span></div><div class="n-cm" id="n-cm" role="log"><p class="n-mut" style="text-align:center;margin:auto">Lade Chat …</p></div><div class="n-tray" id="n-tray" hidden><label class="n-ts2">${ic("find")}<input id="n-tq" type="text" autocomplete="off" spellcheck="false" placeholder="Alle Spiele durchsuchen" aria-label="Spiel zum Schicken suchen"></label><div class="n-tg" id="n-tg"></div></div><div class="n-mod" id="n-mod" role="alert" hidden></div><div class="n-paus" id="n-lock" role="status" hidden><b></b><span>Du hast mehrmals gegen die Chat-Regeln verstoßen. Lesen kannst du weiterhin.</span></div><form class="n-cf" id="n-cf"><button type="button" class="n-ib" data-a="tray" aria-label="Spiel schicken" aria-expanded="false">${ic("pad")}</button><input id="n-ci" type="text" maxlength="300" autocomplete="off" placeholder="Nachricht an ${esc(n)}" aria-label="Nachricht an ${esc(n)}"><button class="n-ib n-snd" aria-label="Senden">${ic("send")}</button></form>`, { cls: "n-drawer ch", label: "Chat mit " + n, close: () => { cw = null; mode = ""; } });
+    cw = n; mode = "chat"; paintHead(); badge(); coolUi(); if (msgs.length || pend(n).length) paintMsgs(true); fetchMsgs(true); flush(); if (matchMedia("(hover:hover)").matches) $("#n-ci").focus();
   }
   function paintHead() {
     const p = S.friends.find(f => f.name === cw), w = $(".n-ct .who"); if (!w) return; if (!p) { toast(ERR.friend); return friends(); }
     w.innerHTML = `${av(p, 42)}<span><b>${esc(p.name)}</b><small>${esc(stat(p))}</small></span>`;
     const m = $(".n-ct .n-menu"); if (m.hidden) m.innerHTML = `<button type="button" data-soc="${p.mute ? "unmute" : "mute"}" data-n="${esc(p.name)}">${p.mute ? "Stumm aufheben" : "Stummschalten"}</button><button type="button" data-ask="report">Melden</button><button type="button" data-ask="remove">Freund entfernen</button><button type="button" data-ask="block">Blockieren</button>`;
   }
-  let fB = false;
+  // Schlechtes Netz: Freunde und Chats liegen auch auf dem Geraet, neue Nachrichten warten in einer Schlange und werden so lange
+  // wiederholt, bis sie angekommen sind. Die Kennung (id) sorgt auf dem Server dafuer, dass nichts doppelt ankommt.
+  const CK = "moki-ss-chat", cBlank = n => ({ n, f: null, c: {}, q: [] }); let CH = store.get(CK, null) || cBlank("");
+  const cSave = () => { try { for (const k in CH.c) CH.c[k] = CH.c[k].slice(-80); const ks = Object.keys(CH.c); if (ks.length > 25) ks.slice(0, ks.length - 25).forEach(k => delete CH.c[k]); store.set(CK, CH); } catch (e) {} };
+  function cAcc() { const n = A().name || ""; if (CH.n !== n) { CH = cBlank(n); if (n) cSave(); else try { localStorage.removeItem(CK); } catch (e) {} } return CH; }
+  const slow = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("zeit")), ms || 12000))]);
+  const pend = n => CH.q.filter(m => m.to === n);
+  let bad = 0, nextGet = 0;   // Fehlversuche in Folge, naechster erlaubter Abruf
+  function netState(ok) { bad = ok ? 0 : bad + 1; const e = $("#n-net"); if (e) { e.hidden = bad < 2; e.textContent = pend(cw).some(m => !m.i) ? "Schlechtes Netz. Deine Nachricht wird automatisch gesendet, sobald es geht." : "Schlechtes Netz. Neue Nachrichten kommen, sobald es geht."; } }
+  function paintMsgs(jump) {
+    const c = $("#n-cm"); if (!c || !cw) return; const q = pend(cw), end = c.scrollHeight - c.scrollTop - c.clientHeight < 90, n = +c.dataset.n || 0, last = msgs.length ? msgs[msgs.length - 1].i : 0;
+    c.innerHTML = msgs.length || q.length ? `<p class="n-rule">Nachrichten werden automatisch geprüft. Keine Beleidigungen, keine Adressen, keine Telefonnummern.</p>` + msgs.map(msgHtml).join("") + q.map(m => msgHtml({ me: 1, t: m.t, g: m.g, z: m.z, w: m.i ? 0 : m.tr || qN ? 2 : 1 })).join("") + (help ? helpHtml() : "") : `<p class="n-mut" style="text-align:center;margin:auto">${loaded ? `Schreib ${esc(cw)} die erste Nachricht.<br><small>Nachrichten werden automatisch geprüft.</small>` : "Lade Chat …"}</p>`;
+    c.dataset.n = last; if (!jump && n && last > n && c.querySelector(".n-ms:last-of-type")) { const e = [...c.querySelectorAll(".n-ms")].pop(); e.classList.add("nw"); }
+    if (jump || end) c.scrollTop = c.scrollHeight;
+  }
+  let fB = "", loaded = false, help = false;
   async function fetchMsgs(init) {
-    if (fB && !init) return; fB = true; const n = cw, from = msgs.length ? msgs[msgs.length - 1].i : 0;
+    const n = cw; if (!n || (fB === n && !init) || (!init && Date.now() < nextGet)) return; fB = n; const from = msgs.length ? msgs[msgs.length - 1].i : 0;
     try {
-      const r = await A().call("moki_chat_get", { p_name: n, p_after: from }); if (cw !== n) { fB = false; return; }
-      if (r.err === "friend") { fB = false; toast(ERR.friend); poll(); return friends(); }
-      const c = $("#n-cm"); if (r.ok && c) {
-        const nw = r.msgs.filter(m => !msgs.some(x => x.i === m.i)), end = c.scrollHeight - c.scrollTop - c.clientHeight < 80;
-        if (init || (!msgs.length && nw.length)) { msgs = nw; setLock(r.lock); $("#n-warn").hidden = !r.warn; c.innerHTML = msgs.length ? `<p class="n-rule">Nachrichten werden automatisch geprüft. Keine Beleidigungen, keine Adressen, keine Telefonnummern.</p>` + msgs.map(msgHtml).join("") : `<p class="n-mut" style="text-align:center;margin:auto">Schreib ${esc(n)} die erste Nachricht.<br><small>Nachrichten werden automatisch geprüft.</small></p>`; c.scrollTop = c.scrollHeight; }
-        else { $("#n-warn").hidden = !r.warn; if ((r.lock || 0) !== lockU) setLock(r.lock); }   // Pause kann im Admin-Panel beendet werden
-        if (!init && nw.length && msgs !== nw) { msgs.push(...nw); $$(".wait", c).forEach(e => { if (nw.some(m => m.me)) e.remove(); }); nw.forEach(m => { c.insertAdjacentHTML("beforeend", msgHtml(m)); c.lastElementChild.classList.add("nw"); }); if (end || nw.some(m => m.me)) c.scrollTop = c.scrollHeight; }
+      const r = await slow(A().call("moki_chat_get", { p_name: n, p_after: from })); if (cw !== n) return;
+      if (r.err === "friend") { delete CH.c[n]; cSave(); toast(ERR.friend); poll(); return friends(); }
+      if (r.ok) {
+        const nw = r.msgs.filter(m => !msgs.some(x => x.i === m.i)), was = loaded; loaded = true; netState(true); nextGet = 0;
+        if (nw.length) {
+          msgs = msgs.concat(nw).sort((a, b) => a.i - b.i); const got = new Set(nw.map(m => m.c).filter(Boolean)); CH.q = CH.q.filter(m => !got.has(m.id) && !(m.i && nw.some(x => x.i === m.i)));
+          CH.c[n] = msgs.map(m => ({ i: m.i, me: m.me, t: m.t, g: m.g, z: m.z })); cSave();
+        }
+        if (nw.length || !was) paintMsgs(!was || nw.some(m => m.me));
+        $("#n-warn").hidden = !r.warn; if (init || (r.lock || 0) !== lockU) setLock(r.lock);   // Pause kann im Admin-Panel beendet werden
       }
-    } catch (e) { const c = $("#n-cm"); if (init && c && cw === n) c.innerHTML = `<p class="n-mut" style="text-align:center;margin:auto">${NET}</p>`; } fB = false;
+    } catch (e) { if (cw === n) { netState(false); nextGet = Date.now() + Math.min(12000, 1500 * bad); } } finally { if (fB === n) fB = ""; }
   }
-  async function send(to, m) {
-    const c = $("#n-cm"), here = cw === to && c; let w;
-    if (here) { if (!msgs.length) c.innerHTML = ""; c.insertAdjacentHTML("beforeend", msgHtml({ me: 1, t: m.t, g: m.g, z: Date.now() })); w = c.lastElementChild; w.classList.add("wait"); c.scrollTop = c.scrollHeight; }
-    const r = await act("moki_chat_send", { p_name: to, p_txt: m.t || null, p_game: m.g || null });
-    if (!r.ok) { if (w) w.remove(); if (here && !msgs.length) c.innerHTML = ""; if (r.err === "mod") { if (cw === to) modNote(MOD[r.kind] || "Nicht gesendet."); else toast(MOD[r.kind] || "Nicht gesendet."); if (r.until) setLock(r.until); } else if (r.err === "lock") { setLock(r.until); if (cw !== to) toast(lockTxt()); } else toast(etxt(r)); const i = $("#n-ci"); if (m.t && cw === to && i && !i.value) i.value = m.t; return false; }
-    if (cw === to) { await fetchMsgs(true && !msgs.length); if (w && w.isConnected) w.remove(); const e = $("#n-mod"); if (e) e.hidden = true; $$(".n-help").forEach(x => x.remove()); if (r.help && $("#n-cm")) { $("#n-cm").insertAdjacentHTML("beforeend", helpHtml()); $("#n-cm").scrollTop = 1e6; } } return true;
+  const newId = () => Date.now().toString(36) + "-" + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(36).padStart(2, "0")).join("");
+  let qB = false, qT = 0, qN = 0; const waiting = {};
+  // Spam-Schutz (der Server prueft dasselbe): alle 5 Sekunden eine Nachricht, nach zweimal demselben Text 3 Sekunden mehr
+  let lastS = 0, coolT = 0;
+  const same = m => (m.g ? "#" + m.g : m.t || "").trim().toLowerCase();
+  function coolLeft(to, m) { const my = (to === cw ? msgs : CH.c[to] || []).filter(x => x.me).concat(pend(to)).slice(-2), dbl = m && my.length === 2 && my.every(x => same(x) === same(m)); return Math.max(0, lastS + (dbl ? 8000 : 5000) - Date.now()); }
+  function coolUi() {
+    clearTimeout(coolT); const b = $(".n-snd"), i = $("#n-ci"); if (!b) return; const ms = coolLeft(cw, { t: i ? i.value : "" }), n = Math.ceil(ms / 1000);
+    if (b.dataset.c !== String(n)) { b.dataset.c = n; b.innerHTML = n ? `<b>${n}</b>` : ic("send"); b.classList.toggle("cool", !!n); b.setAttribute("aria-label", n ? `Senden, noch ${n} Sekunden warten` : "Senden"); }
+    if (n) coolT = setTimeout(coolUi, 200);
   }
+  document.addEventListener("input", e => { if (e.target.id === "n-ci") coolUi(); });
+  function coolHit() { const b = $(".n-snd"); if (b && b.animate) b.animate([{ transform: "scale(1)" }, { transform: "scale(1.18)" }, { transform: "scale(1)" }], 260); coolUi(); }
+  // Ergebnis: true = angekommen, "wait" = wartet auf Netz, false = abgelehnt
+  function send(to, m) {
+    cAcc(); if (CH.q.filter(x => !x.i).length >= 40) { toast("Es warten schon viele Nachrichten. Versuch es gleich nochmal."); return Promise.resolve(false); }
+    lastS = Date.now(); const x = { id: newId(), to, t: m.t || null, g: m.g || null, z: Date.now() }; CH.q.push(x); cSave(); if (cw === to) { help = false; const e = $("#n-mod"); if (e) e.hidden = true; paintMsgs(true); } coolUi();
+    const p = new Promise(r => { waiting[x.id] = r; }); flush(); return p;
+  }
+  const settle = (id, v) => { if (waiting[id]) { waiting[id](v); delete waiting[id]; } };
+  async function flush() {
+    clearTimeout(qT); if (qB || !A().name) return; cAcc(); qB = true; const who = CH.n;
+    try {
+      for (;;) {
+        const x = CH.q.find(m => !m.i); if (!x || A().name !== who) break;
+        let r; try { r = await slow(A().call("moki_chat_send", { p_name: x.to, p_txt: x.t, p_game: x.g, p_cid: x.id })); } catch (e) { r = null; }
+        if (A().name !== who || CH.n !== who) break;
+        if (!r) { x.tr = (x.tr || 0) + 1; cSave(); settle(x.id, "wait"); qN++; if (cw === x.to) { netState(false); paintMsgs(); } qT = setTimeout(flush, Math.min(30000, 1500 * Math.pow(2, Math.min(qN, 5) - 1))); break; }
+        qN = 0; const drop = () => { CH.q = CH.q.filter(m => m !== x); cSave(); };
+        if (r.ok) { x.i = r.i; if (x.to !== cw) drop(); else cSave(); settle(x.id, true); if (cw === x.to) { netState(true); if (r.help) help = true; nextGet = 0; await fetchMsgs(true); paintMsgs(true); } continue; }
+        if (r.err === "wait") { settle(x.id, "wait"); qT = setTimeout(flush, Math.min(9000, (r.ms || 1000) + 120)); break; }
+        if (r.err === "limit") { settle(x.id, "wait"); if (cw === x.to) modNote("Das war sehr schnell. Der Rest wird gleich von allein gesendet."); qT = setTimeout(flush, 15000); break; }
+        drop(); settle(x.id, false); const here = cw === x.to; if (here) paintMsgs();
+        if (r.err === "mod") { const t = MOD[r.kind] || "Nicht gesendet."; if (here) modNote(t); else later(t); if (r.until) setLock(r.until); }
+        else if (r.err === "lock") { setLock(r.until); if (!here) later(lockTxt()); } else later(etxt(r));
+        const i = $("#n-ci"); if (here && x.t && i && !i.value) i.value = x.t;
+      }
+    } finally { qB = false; }
+  }
+  addEventListener("online", () => { qN = 0; nextGet = 0; flush(); poll(); if (cw) fetchMsgs(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { nextGet = 0; flush(); } });
+  window.MOKI_SOFT_OFFLINE = () => !!(ov && cw);   // im Chat kein Vollbild-Hinweis, Nachrichten warten einfach
   function paintTray() {
     const v = $("#n-tq").value.trim(), r = v ? find(v, 200) : null, l = r ? r.l : [...new Set([...recent, ...favs, ...topGames().map(g => g.id), ...games.map(g => g.id)])].map(by).filter(g => g && g.image);
     $("#n-tg").innerHTML = (r && !l.length ? '<p class="n-mut">Kein Spiel gefunden.</p>' : "") + l.map(g => `<button type="button" data-send="${g.id}" aria-label="${esc(g.title)} schicken"><img src="${g.image}" alt="" loading="lazy"><span>${esc(g.title)}</span></button>`).join(""); $("#n-tg").scrollTop = 0;
   }
   document.addEventListener("input", e => { if (e.target.id === "n-tq") paintTray(); });
   document.addEventListener("submit", async e => {
-    if (e.target.id === "n-cf") { e.preventDefault(); const i = $("#n-ci"), t = i.value.trim(); if (t) { i.value = ""; send(cw, { t }); } i.focus(); }
+    if (e.target.id === "n-cf") { e.preventDefault(); const i = $("#n-ci"), t = i.value.trim(); if (t && coolLeft(cw, { t })) coolHit(); else if (t) { i.value = ""; send(cw, { t }); } i.focus(); }
     if (e.target.id === "n-addf") { e.preventDefault(); const i = $("#n-addn"), n = i.value.trim(), o = $("#n-adde"); if (!n) return i.focus(); o.textContent = "Moment …"; const r = await act("moki_soc_add", { p_name: n }); o.textContent = r.ok ? (r.friend ? "Ihr seid jetzt befreundet." : "Anfrage an " + n + " geschickt.") : etxt(r); if (r.ok) { i.value = ""; busy = false; poll(); } }
   });
 
@@ -428,7 +484,7 @@
     if (d.rail) { const r = $(".n-rail"); return r.scrollBy({ left: d.rail * r.clientWidth * .8, behavior: "smooth" }); }
     if (d.fil != null) { fil = d.fil; $$(".n-tools [data-fil]").forEach(x => x.setAttribute("aria-pressed", x.dataset.fil === fil)); return paintGrid(true); }
     if (d.sort) { sort = d.sort; $(".n-tools .n-pick>.n-b span").textContent = sorts().find(x => x[0] === sort)[1]; $$("[data-sort]").forEach(x => x.setAttribute("aria-selected", x.dataset.sort === sort)); menus(); return paintGrid(true); }
-    if (d.send) { const to = d.to || cw; b.disabled = true; const ok = await send(to, { g: d.send }); if (d.to) { if (ok) { b.innerHTML = ic("check") + "Geschickt"; toast(gname(d.send) + " an " + to + " geschickt"); } else b.disabled = false; } else { b.disabled = false; if (ok && $("#n-tray") && !$("#n-tray").hidden) ACT.tray($('[data-a="tray"]')); } return; }
+    if (d.send) { const to = d.to || cw, w = coolLeft(to, { g: d.send }); if (w) { toast(`Noch ${Math.ceil(w / 1000)} Sekunden warten`); return coolHit(); } b.disabled = true; const ok = await send(to, { g: d.send }); if (d.to) { if (ok) { b.innerHTML = ic("check") + "Geschickt"; toast(ok === "wait" ? gname(d.send) + " wird gesendet, sobald du wieder Netz hast" : gname(d.send) + " an " + to + " geschickt"); } else b.disabled = false; } else { b.disabled = false; if (ok && $("#n-tray") && !$("#n-tray").hidden) ACT.tray($('[data-a="tray"]')); } return; }
     if (d.chat) return chat(d.chat);
     if (d.prof) return window.MOKI_SOCIAL && MOKI_SOCIAL.profile(d.prof);
     if (d.ans) { b.disabled = true; const r = await act("moki_soc_answer", { p_name: d.n, p_ok: d.ans === "1" }); if (r.err) toast(etxt(r)); else if (d.ans === "1") toast("Du und " + d.n + " seid jetzt befreundet"); busy = false; return poll(); }

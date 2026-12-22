@@ -134,7 +134,7 @@
     tHide = setTimeout(() => { e.classList.add("mof-out"); setTimeout(() => { try { e.remove(); } catch (x) {} if (el === e) el = null; }, 450); }, 3200);
   }
   // Premium: kein Offline-Bildschirm. Nur ein kleiner Hinweis, das Spiel laeuft ohne Unterbrechung weiter.
-  const prem = () => { try { return !!(window.MOKI_PREMIUM && window.MOKI_PREMIUM.active()); } catch (e) { return false; } };
+  const prem = () => { try { return !!(window.MOKI_SOFT_OFFLINE && window.MOKI_SOFT_OFFLINE()) || !!(window.MOKI_PREMIUM && window.MOKI_PREMIUM.active()); } catch (e) { return false; } };
   let softEl = null, softOff = false, softT = 0;
   function softShow() {
     if (softEl || !document.body) return; clearTimeout(softT); softOff = true;
