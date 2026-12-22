@@ -75,6 +75,7 @@ def _neu(h):
     a=h.index('<div id="intro"');b=h.index("<header>",a);assert '<div id="upd"' in h[a:b];h=h[:a]+h[b:]
     for f in("intro","megaintro","loginupdate","premiumintro"):
         t="<script>\n"+r(f+".js")+"\n</script>";assert t in h,f;h=h.replace(t,"",1)
+    t='<a class="pback" href="#/">&larr; Back to Moki</a>';assert t in h;h=h.replace(t,'<a class="pback" href="#/" aria-label="Zurück zu Moki">'+ic("back")+'<span>Zurück zu Moki</span></a><button class="n-ib n-dot" type="button" data-a="friends" aria-label="Chats">'+ic("chat")+'</button>',1)
     t="refreshHome(); maybeWon();";assert t in h;h=h.replace(t,"refreshHome();",1)
     return h.replace("</head>","<style>\n"+css+"\n</style>\n</head>",1)
 _n=_neu(h)

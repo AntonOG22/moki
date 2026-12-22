@@ -514,6 +514,7 @@ function openPlayer(id) {
     }
     html = html.replace(/<head[^>]*>/i, m => m + MOKI_SNIP);
     try { if (window.MOKI_PREMIUM && MOKI_PREMIUM.active()) html = MOKI_PREMIUM.bar(html); } catch (e) {}
+    try { if (window.MOKI_BAR && gm) html = MOKI_BAR(html, gm); } catch (e) {}   // neues Design: eigene Leiste im Spiel
   }
   if (!html && (window.MOKI_LAUNCH_URL || {})[id] && !openPlayer._busy) {   // grosses Spiel: erst beim Start als Datei laden (bleibt danach im Browser-Cache)
     openPlayer._busy = 1;

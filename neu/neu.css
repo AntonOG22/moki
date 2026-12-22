@@ -209,6 +209,11 @@ html.n-lock body{overflow:hidden}
 .p-foot{display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 28px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}.p-foot span{flex:1;display:flex;align-items:center;gap:9px;line-height:1.35}.p-foot.lk{color:var(--soft);background:color-mix(in srgb,var(--accent2) 14%,var(--panel))}.p-foot .i{color:var(--accent2);flex:none}
 .p-act{padding:0 24px 24px}.p-act .n-b{width:100%}
 body .p-mod .box{width:min(400px,100%);max-width:none;max-height:calc(100dvh - 32px);padding:0;border:0;border-radius:30px;background:var(--well)}
+/* Im Spiel: Fenster liegen ueber dem Spiel, Kreationen bekommen dieselbe Leiste */
+html.player-open .n-ov,.n-ov.ig{z-index:900001}html.player-open .modal,.n-ov.ig~.modal{z-index:900002}.n-ov.ig{background:#05071a80}
+#play .pbar{height:auto;padding:8px 14px;gap:9px;background:var(--hdr,var(--bg));border-bottom:1px solid var(--line)}#play .pinfo{flex:1;display:block;padding-left:6px;font-size:16px;line-height:1.2;text-overflow:ellipsis}#play .pinfo span{display:block}
+#play .pback{order:-1;display:flex;align-items:center;gap:10px;height:42px;padding:0 19px 0 15px;background:var(--panel2);color:#fff;font:700 15px Inter,"Segoe UI",system-ui,sans-serif}#play .pbar .n-ib{width:42px;height:42px}
+@media(max-width:620px){#play .pbar{padding:6px 10px}#play .pback{width:40px;height:40px;padding:0;justify-content:center}#play .pback span{display:none}#play .pbar .n-ib{width:40px;height:40px}}
 /* Zufall */
 .n-box.rnd{width:min(720px,calc(100vw - 32px));padding:28px 0;overflow:hidden;text-align:center}
 .n-reel{position:relative;height:196px;margin:20px 0;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}

@@ -192,12 +192,12 @@
   // ---------- Fenster ----------
   let ov = null, back = null;
   function show(html, o) {
-    o = o || {}; if (!ov) { back = document.activeElement; ov = document.createElement("div"); ov.className = "n-ov"; document.body.appendChild(ov); document.documentElement.classList.add("n-lock"); }
+    o = o || {}; if (!ov) { back = document.activeElement; ov = document.createElement("div"); ov.className = "n-ov" + (inGame() ? " ig" : ""); document.body.appendChild(ov); document.documentElement.classList.add("n-lock"); }
     if (ov._x) { const f = ov._x; ov._x = null; f(); }
     ov._x = o.close || null; ov.innerHTML = `<div class="${o.cls || "n-box"}" role="dialog" aria-modal="true" aria-label="${esc(o.label || "Moki")}" tabindex="-1">${html}</div>`;
     const b = ov.firstChild; if (o.focus !== false) b.focus({ preventScroll: true }); return b;
   }
-  function hide() { if (!ov) return; const o = ov; ov = null; if (o._x) o._x(); o.remove(); document.documentElement.classList.remove("n-lock"); if (back && back.isConnected) back.focus({ preventScroll: true }); }
+  function hide() { if (!ov) return; const o = ov; ov = null; if (o._x) o._x(); o.remove(); document.documentElement.classList.remove("n-lock"); if (inGame()) gameFocus(); else if (back && back.isConnected) back.focus({ preventScroll: true }); }
   // Top 10 mit der Maus ziehen (am Handy scrollt der Finger von allein)
   let dr = null, drEnd = 0;
   document.addEventListener("pointerdown", e => { const r = e.pointerType === "mouse" && e.button === 0 && e.target.closest(".n-rail"); if (r) dr = { r, x: e.clientX, l: r.scrollLeft, on: false }; });
@@ -279,7 +279,7 @@
   function modNote(t) { const e = $("#n-mod"); if (!e) return toast(t); e.innerHTML = `<span>${esc(t)}</span><button class="n-ib" type="button" data-a="modx" aria-label="Hinweis schließen">${ic("x")}</button>`; e.hidden = false; }
   const helpHtml = () => `<div class="n-help"><b>Geht es dir nicht gut?</b><p>Du musst damit nicht allein sein. Hier hört dir jemand zu, kostenlos und ohne deinen Namen:</p><p><b>116 111</b> Nummer gegen Kummer, für Kinder und Jugendliche<br><b>0800 111 0 111</b> TelefonSeelsorge, Tag und Nacht</p><p>In Österreich und der Schweiz: <b>147</b>. In akuter Gefahr: <b>112</b>.</p></div>`;
   const NET = "Keine Verbindung. Versuch es nochmal.";
-  const badge = () => { const n = S.friends.reduce((a, f) => a + (f.mute ? 0 : f.un), 0) + S.inn.length; $$(".n-dot").forEach(b => { b.dataset.n = n > 99 ? "99+" : n || ""; b.classList.toggle("has", n > 0); b.setAttribute("aria-label", "Freunde und Chats" + (n ? `, ${n} neu` : "")); }); };
+  const badge = () => { const n = S.friends.reduce((a, f) => a + (f.mute ? 0 : f.un), 0) + S.inn.length; $$(".n-dot").forEach(b => { b.dataset.n = n > 99 ? "99+" : n || ""; b.classList.toggle("has", n > 0); b.setAttribute("aria-label", "Freunde und Chats" + (n ? `, ${n} neu` : "")); }); barSync(); };
   async function poll() {
     if (!A().name) { if (S.friends.length || S.inn.length) { S = { friends: [], inn: [], out: [], blocked: [] }; badge(); } first = true; return; }
     if (busy) return; busy = true; const who = A().name;
@@ -356,6 +356,50 @@
     if (e.target.id === "n-addf") { e.preventDefault(); const i = $("#n-addn"), n = i.value.trim(), o = $("#n-adde"); if (!n) return i.focus(); o.textContent = "Moment …"; const r = await act("moki_soc_add", { p_name: n }); o.textContent = r.ok ? (r.friend ? "Ihr seid jetzt befreundet." : "Anfrage an " + n + " geschickt.") : etxt(r); if (r.ok) { i.value = ""; busy = false; poll(); } }
   });
 
+  // ---------- Leiste im Spiel: Zurueck, Name, Chats, Merken, Vollbild ----------
+  // Sie steckt in der vorhandenen Leiste jedes Spiels (gleicher Platz, gleiche Berechnung der Spielflaeche) und redet per Nachricht mit Moki.
+  const fsOn = () => document.fullscreenElement || document.webkitFullscreenElement, fsCan = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+  const inGame = () => playing() || document.getElementById("play");
+  const unread = () => S.friends.reduce((a, f) => a + (f.mute ? 0 : f.un), 0) + S.inn.length;
+  const barState = id => ({ mokiBar: 1, un: unread(), fav: favs.has(id), fs: !!fsOn() });
+  function barSync() { const f = $("#player iframe"), m = /^#\/play\/([\w-]+)/.exec(location.hash); if (f && m) try { f.contentWindow.postMessage(barState(m[1].toLowerCase()), "*"); } catch (e) {} }
+  window.MOKI_BAR = (html, g) => {
+    const cs = getComputedStyle(document.documentElement), v = (n, d) => cs.getPropertyValue(n).trim() || d, font = (/@font-face\{font-family:Inter[^}]*\}/.exec($$("style").map(s => s.textContent).find(t => t.includes("font-family:Inter;src")) || "") || [""])[0];
+    const padI = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + NIC.pad + "</svg>").replace(/'/g, "%27")}")`;
+    const css = `${font}#bar{--b:${v("--bg", "#0a0d2b")};--p:${v("--panel2", "#1d2566")};--a:${v("--accent", "#00e5a8")};--a2:${v("--accent2", "#ffd23f")};box-sizing:border-box!important;display:flex!important;height:auto!important;min-height:0!important;padding:8px 14px!important;gap:9px!important;background:var(--b)!important;border-bottom:1px solid #ffffff14!important;box-shadow:none!important;font-family:Inter,"Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#bar #moki-back{display:none!important}
+#bar .mb{all:unset;box-sizing:border-box;position:relative;flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--p);color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:filter .15s,transform .15s}#bar .mb:hover{filter:brightness(1.25)}#bar .mb:active{transform:scale(.93)}#bar .mb:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+#bar .mb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#bar .mb.bk{display:flex;align-items:center;gap:10px;width:auto;padding:0 19px 0 15px;border-radius:99px;font:700 15px Inter,"Segoe UI",system-ui,sans-serif;white-space:nowrap}
+#bar .mb.on{color:var(--a2)}#bar .mb.on svg{fill:currentColor}
+#bar .mb i{position:absolute;right:-3px;top:-3px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:99px;background:var(--a);color:#04201a;font:800 11.5px/1 Inter,"Segoe UI",system-ui,sans-serif;box-shadow:0 0 0 3px var(--b)}#bar .mb i:empty{display:none}
+#bar #moki-gt{flex:1 1 0;margin:0 0 0 6px;font:750 16px Inter,"Segoe UI",system-ui,sans-serif;opacity:1;text-align:left}
+#bar #moki-wt{flex:0 1 auto;display:block}#bar #moki-wt b{height:42px;box-sizing:border-box;padding:0 15px;border:0;background:var(--p);color:#fff;font:700 14px Inter,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}#bar #moki-wt.w b{background:#a3233f;animation:none}
+#bar #tc-toggle{order:0;flex:none;height:42px;margin:0;padding:0 15px;border:0;border-radius:99px;background:var(--p);color:#fff;font-size:0}#bar #tc-toggle::after{content:"Steuerung";font:700 14px Inter,"Segoe UI",system-ui,sans-serif}
+@media(max-width:620px){#bar{padding:6px 10px!important;gap:7px!important}#bar .mb,#bar .mb.bk{width:40px;height:40px;padding:0;justify-content:center}#bar .mb.bk span{display:none}#bar #moki-gt{font-size:15px;margin-left:3px}#bar #moki-wt b{height:40px;padding:0 11px;font-size:12.5px}#bar #tc-toggle{height:40px;width:40px;padding:0}#bar #tc-toggle::after{content:"";display:block;width:21px;height:21px;margin:auto;background:#fff;-webkit-mask:${padI} center/contain no-repeat;mask:${padI} center/contain no-repeat}}
+@media(max-height:480px){#bar{padding:4px 10px!important}#bar .mb{width:34px;height:34px}#bar .mb.bk{width:auto;height:34px}#bar .mb svg{width:18px;height:18px}#bar #moki-wt b,#bar #tc-toggle{height:34px}}
+@media(max-width:380px){#bar .mb.fs{display:none}}`;
+    const s = barState(g.id), bt = (a, i, l, c, x) => `<button type="button" class="mb ${c || ""}" data-mb="${a}" aria-label="${l}">${ic(i)}${x || ""}</button>`;
+    const js = `(function(){var b=document.getElementById("bar"),q=function(a){return b.querySelector('[data-mb='+a+']')};b.addEventListener("click",function(e){var x=e.target.closest("[data-mb]");if(!x)return;e.preventDefault();x.blur();parent.postMessage({mokiBar:x.dataset.mb},"*")});var set=function(s){var n=s.un>99?"99+":s.un||"",f=q("fav"),u=q("fs");q("chat").querySelector("i").textContent=n;q("chat").setAttribute("aria-label","Chats"+(n?", "+n+" neu":""));f.classList.toggle("on",!!s.fav);f.setAttribute("aria-pressed",!!s.fav);if(u)u.setAttribute("aria-label",s.fs?"Vollbild beenden":"Vollbild")};addEventListener("message",function(e){if(e.source===parent&&e.data&&e.data.mokiBar===1)set(e.data)});set(${JSON.stringify(s)})})()`;
+    const a = html.indexOf('<div id="bar">'), z = html.indexOf("</div>", a); if (a < 0 || z < 0) return html;
+    return html.slice(0, a) + `<style>${css}</style>` + '<div id="bar">' + bt("back", "back", "Zurück zu Moki", "bk", "<span>Zurück zu Moki</span>") + html.slice(a + 14, z).replace("<b>⏱ 0:00</b>", "<b>Zeit 0:00</b>") + bt("chat", "chat", "Chats", "", "<i></i>") + bt("fav", "star", "Merken") + (fsCan ? bt("fs", "full", "Vollbild", "fs") : "") + "</div><script>" + js + "<\/script>" + html.slice(z + 6);
+  };
+  function fsToggle() { const e = document.documentElement; try { const r = fsOn() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (r && r.catch) r.catch(() => toast("Vollbild geht hier nicht.")); } catch (x) { toast("Vollbild geht hier nicht."); } }
+  addEventListener("message", e => {
+    const a = e.data && e.data.mokiBar, f = $("#player iframe"); if (typeof a !== "string" || !f || e.source !== f.contentWindow) return;
+    const m = /^#\/play\/([\w-]+)/.exec(location.hash);
+    if (a === "back") { hide(); closePlayer(); } else if (a === "chat") { if (ov) hide(); else friends(); } else if (a === "fs") fsToggle();
+    else if (a === "fav" && m) { toggleFav(m[1].toLowerCase()); setFavUi(m[1].toLowerCase()); barSync(); }
+  });
+  ["fullscreenchange", "webkitfullscreenchange"].forEach(x => document.addEventListener(x, barSync));
+  { const o = closePlayer; closePlayer = function () { const was = playing(); const r = o.apply(this, arguments); if (was && fsOn() && !/^#\/play\//.test(location.hash)) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} return r; }; }
+  // Escape schliesst im Spiel erst das offene Fenster, dann das Spiel
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !inGame()) return; const m = $$(".modal").pop(); if (!m && !ov) return;
+    e.stopImmediatePropagation(); e.preventDefault(); if (m) (m.close || m.remove).call(m); else hide();
+  }, true);
+  const gameFocus = () => { try { let w = $("#player iframe,#play iframe").contentWindow; w.focus(); for (let d = 0; d < 3; d++) { const f = w.document.querySelector("iframe#game, iframe"); if (!f || !f.contentWindow) break; w = f.contentWindow; w.focus(); } } catch (e) {} };
+
 /*PROFIL*/
   // ---------- Klicks ----------
   const menus = () => $$(".n-menu:not([hidden])").forEach(m => { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); });
@@ -397,7 +441,7 @@
     }
   });
   document.addEventListener("keydown", e => {
-    if (playing()) return;
+    if (inGame() && !ov) return;
     const m = $(".n-menu:not([hidden])");
     if (m) { if (e.key === "Escape") { const o = m.previousElementSibling; menus(); o.focus(); return; } if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const l = $$("button", m), i = l.indexOf(document.activeElement); l[(i + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length].focus(); return; } }
     if (e.key === "Escape" && ov && !$(".modal,#epo,#lupd")) return hide();
@@ -411,5 +455,6 @@
   noT(); new MutationObserver(noT).observe(hd, { subtree: true, childList: true, attributes: true, attributeFilter: ["title"] });
   search.placeholder = "Spiel suchen"; new MutationObserver(() => { if (search.placeholder !== "Spiel suchen") search.placeholder = "Spiel suchen"; }).observe(search, { attributes: true, attributeFilter: ["placeholder"] });
   addEventListener("storage", e => { if (e.key === KEY) D = Object.assign(blank(), store.get(KEY, {}) || {}); });
+  if (playing()) { closePlayer(true); playerFromHash(); }   // Direktlink: app.js hat das Spiel schon vor dieser Datei geoeffnet
   ring(); checkin(); home(); setTimeout(poll, 1500);
 })();
