@@ -410,7 +410,7 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { nextGet = 0; flush(); } });
   window.MOKI_SOFT_OFFLINE = () => !!(ov && cw);   // im Chat kein Vollbild-Hinweis, Nachrichten warten einfach
   // ---------- GIFs (Premium): der Browser sucht direkt bei Giphy, in Moki wird nur der Link gespeichert ----------
-  let gKey = "", gT = 0, gN = 0, gTop = null; const gHit = {}, GOFF = "GIFs sind gerade nicht verfügbar. Bitte versuch es später erneut.";
+  let gKey = [], gT = 0, gN = 0, gTop = null; const gHit = {}, GOFF = "GIFs sind gerade nicht verfügbar. Bitte versuch es später erneut.";
   async function gifFn(b) { const C = window.MOKI_CFG || {}, r = await slow(fetch(C.sbUrl + "/functions/v1/moki-gif", { method: "POST", headers: { "Content-Type": "application/json", apikey: C.sbKey, Authorization: "Bearer " + C.sbKey }, body: JSON.stringify(Object.assign({ token: A().token }, b)) }), 15000); if (!r.ok) throw new Error("http " + r.status); return r.json(); }
   const gUrl = u => /^https:\/\/media\d*\.giphy\.com\/[\w\-./?=&%]+$/.test(u || "");
   async function gifs() {
@@ -418,8 +418,12 @@
     const paint = l => { if (n !== gN || !g.isConnected) return; l.forEach(x => { gHit[x.i] = x; }); g.innerHTML = l.length ? "<div>" + l.map(x => `<button type="button" data-gif="${esc(x.i)}" aria-label="${esc(x.t || "GIF")} schicken"><img src="${esc(x.u)}" alt="" style="aspect-ratio:${x.w}/${x.h}"></button>`).join("") + "</div>" : '<p class="n-mut">Kein GIF gefunden.</p>'; g.scrollTop = 0; };
     if (!q && gTop && Date.now() - gTop.z < 600000) return paint(gTop.l); if (q.length === 1) return; say("Lade GIFs …");
     try {
-      if (!gKey) { const r = await gifFn({ act: "key" }); if (!r.ok) return say(r.err === "prem" ? "GIFs gibt es nur mit Moki Premium." : GOFF); gKey = r.key; } if (n !== gN) return;
-      const r = await slow(fetch(`https://api.giphy.com/v1/gifs/${q ? "search" : "trending"}?api_key=${encodeURIComponent(gKey)}&limit=24&rating=g&bundle=messaging_non_clips${q ? "&lang=de&q=" + encodeURIComponent(q) : ""}`)); if (!r.ok) { if (r.status === 401 || r.status === 403) gKey = ""; return say(GOFF); }
+      if (!gKey.length) { const r = await gifFn({ act: "key" }); if (!r.ok) return say(r.err === "prem" ? "GIFs gibt es nur mit Moki Premium." : GOFF); gKey = r.keys || [r.key]; } if (n !== gN) return;
+      let r; for (let k = 0; k < gKey.length; k++) {   // Schluessel am Limit: der naechste ist dran und bleibt es
+        r = await slow(fetch(`https://api.giphy.com/v1/gifs/${q ? "search" : "trending"}?api_key=${encodeURIComponent(gKey[0])}&limit=24&rating=g&bundle=messaging_non_clips${q ? "&lang=de&q=" + encodeURIComponent(q) : ""}`));
+        if (![401, 403, 429].includes(r.status)) break; gKey.push(gKey.shift());
+      }
+      if (!r.ok) return say(GOFF);
       const l = ((await r.json()).data || []).map(d => { const f = (d.images || {}).fixed_width || {}; return { i: d.id, t: d.title, u: f.webp || f.url, w: +f.width || 200, h: +f.height || 200 }; }).filter(x => /^[A-Za-z0-9]{4,40}$/.test(x.i) && gUrl(x.u));
       if (!q) gTop = { z: Date.now(), l }; paint(l);
     } catch (e) { say(GOFF); }
