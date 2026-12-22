@@ -59,7 +59,7 @@ def _ncol():   # kraeftigste Farbe je Titelbild
         def sc(c): _,s,v=colorsys.rgb_to_hsv(*[x/255 for x in c[1]]);return c[0]*(s*s+.02)*(.2+v)
         o[m.group(1)]="#%02x%02x%02x"%max(p,key=sc)[1]
     return o
-def _neu(h):
+def _neu(h,xm=""):   # xm = Skripte der Weihnachts-Ausgabe: dann bleibt die Weihnachts-Einleitung drin
     a=h.index("<header>");b=h.index("</header>")+9;hd=h[a:b]
     logo=re.search(r'<a class="logo".*?</a>',hd,re.S).group(0);btn=dict(re.findall(r'(?s)(<button id="(?:rnd|inv|acc)".*?</button>)()',hd));rnd,inv,acc=[x for x in btn]
     I=json.loads(r("neu/icons.js").split("window.MOKI_NIC=",1)[1].rstrip().rstrip(";"));ic=lambda n:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>'
@@ -71,17 +71,19 @@ def _neu(h):
     h=h.replace(ap,bot+"\n"+ap+"\n<script>\n"+r("neu/icons.js")+"window.MOKI_NCOL="+json.dumps(_ncol())+";\n"+r("neu/neu.js").replace("/*PROFIL*/",r("neu/profil.js"))+"\n</script>",1)
     css=r("neu/neu.css").replace("__FONT__",base64.b64encode(open("neu/inter.woff2","rb").read()).decode())
     # Bildschirme aelterer Updates raus: Wartung/Countdown, Update-Uebersicht, Kino-Einleitung, Konto-Update, Premium-Trailer, Nikolaus-Gewinner
-    h,c=re.subn(r'<script>\n\(function \(\) \{\n  // Mega-Intro.*?</script>\n','',h,count=1,flags=re.S);assert c==1
+    if not xm: h,c=re.subn(r'<script>\n\(function \(\) \{\n  // Mega-Intro.*?</script>\n','',h,count=1,flags=re.S);assert c==1
     a=h.index('<div id="intro"');b=h.index("<header>",a);assert '<div id="upd"' in h[a:b];h=h[:a]+h[b:]
     for f in("intro","megaintro","loginupdate","premiumintro"):
-        t="<script>\n"+r(f+".js")+"\n</script>";assert t in h,f;h=h.replace(t,"",1)
+        t="<script>\n"+r(f+".js")+"\n</script>";assert t in h,f;h=h.replace(t,xm if f=="megaintro" else "",1)
     t='<a class="pback" href="#/">&larr; Back to Moki</a>';assert t in h;h=h.replace(t,'<a class="pback" href="#/" aria-label="Zurück zu Moki">'+ic("back")+'<span>Zurück zu Moki</span></a><button class="n-ib n-dot" type="button" data-a="friends" aria-label="Chats">'+ic("chat")+'</button>',1)
     t="refreshHome(); maybeWon();";assert t in h;h=h.replace(t,"refreshHome();",1)
+    if xm: h=h.replace("moki-intro-v3","moki-xmas-intro-v1");css=r("weihnachten.css")+"\n"+css+"\n"+r("neu/xmas.css")
     return h.replace("</head>","<style>\n"+css+"\n</style>\n</head>",1)
-_n=_neu(h)
-for _k,_u in _LURL.items():   # lokal (file://) klappt kein Nachladen: grosse Spiele direkt einbetten
+def _lokal(_n):   # lokal (file://) klappt kein Nachladen: grosse Spiele direkt einbetten
+  for _k,_u in _LURL.items():
     _n=_n.replace("window.MOKI_LAUNCH=","window.MOKI_LAUNCH_BIG="+json.dumps({_k:open(_u,encoding="utf-8").read()},ensure_ascii=False).replace("<","\\u003c").replace("\u2028","\\u2028").replace("\u2029","\\u2029")+";window.MOKI_LAUNCH=",1).replace(";window.MOKI_LAUNCH_URL=",";Object.assign(window.MOKI_LAUNCH,window.MOKI_LAUNCH_BIG);window.MOKI_LAUNCH_URL=",1)
-open("moki_neu.html","w",encoding="utf-8").write(_n);print("moki_neu.html %.1f MB"%(len(_n.encode())/1048576))
+  return _n
+_n=_lokal(_neu(h));open("moki_neu.html","w",encoding="utf-8").write(_n);print("moki_neu.html %.1f MB"%(len(_n.encode())/1048576))
 
 # ---------- Weihnachts-Ausgabe (moki_weinachten.html): gleiche Seite, dazu Winter-Design, Adventskalender, Weihnachts-Einleitung ----------
 _mi="<script>\n"+r("megaintro.js")+"\n</script>"
@@ -98,6 +100,9 @@ _xm="<script>\n"+_mj+"\n"+_xg+"\nwindow.MOKI_LAUNCH=Object.assign(window.MOKI_LA
 if os.path.exists("xmasintro.js"): _xm+="\n<script>\n"+r("xmasintro.js")+"\n</script>"
 x=h.replace(_mi,_xm).replace("moki-intro-v3","moki-xmas-intro-v1").replace("</head>","<style>\n"+r("weihnachten.css")+"\n</style>\n</head>",1)
 open("moki_weinachten.html","w",encoding="utf-8").write(x)
+# Neues Design als Weihnachts-Ausgabe: Upload-Fassung (Ordner moki-weihnachten-neu-upload) und lokale Fassung (alles in einer Datei, auch die Musik)
+_xn=_neu(h,_xm+"\n<script>\n"+r("neu/xmas.js")+"\n</script>");open("moki_weihnachten_neu.html","w",encoding="utf-8").write(_xn)
+_xl2=re.sub(r'"(\./moki-assets/[\w-]+\.m4a)"',lambda m:'"data:audio/mp4;base64,'+_b64.b64encode(open(m.group(1),"rb").read()).decode()+'"',_lokal(_xn));open("moki_weihnachten_neu_test.html","w",encoding="utf-8").write(_xl2);print("moki_weihnachten_neu_test.html %.1f MB"%(len(_xl2.encode())/1048576))
 
 
 # ---------- Studio (studio.html) ----------
@@ -134,4 +139,6 @@ shutil.rmtree("moki-weihnachten-upload",ignore_errors=True);shutil.copytree("mok
 for _s,_d in [("_headers","_headers"),("_redirects","_redirects"),("moki-version-retired.txt","moki-version-retired.txt"),("robots.txt","robots.txt")]:
     if os.path.exists(_s): shutil.copy(_s,"moki-weihnachten-upload/"+_d)
 _gate("moki_weinachten.html","moki-weihnachten-upload","index.html")
+shutil.rmtree("moki-weihnachten-neu-upload",ignore_errors=True);shutil.copytree("moki-weihnachten-upload","moki-weihnachten-neu-upload",ignore=shutil.ignore_patterns("moki-app-*.html","index.html"));_gate("moki_weihnachten_neu.html","moki-weihnachten-neu-upload","index.html")
+shutil.make_archive("moki-weihnachten-neu-upload","zip","moki-weihnachten-neu-upload");print("moki-weihnachten-neu-upload.zip %.1f MB"%(os.path.getsize("moki-weihnachten-neu-upload.zip")/1048576))
 shutil.make_archive("moki-weihnachten-upload","zip","moki-weihnachten-upload");print("moki-weihnachten-upload.zip %.1f MB"%(os.path.getsize("moki-weihnachten-upload.zip")/1048576))

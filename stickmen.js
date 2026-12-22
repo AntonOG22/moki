@@ -17,7 +17,7 @@
   const busy = () => document.hidden || document.getElementById("player") || root.classList.contains("mi-on") || root.classList.contains("rz-on");
 
   // ---------- Boden: die Kacheln und Karten der Seite ----------
-  const PSEL = ".tile,.advb,.door,.atree,.agift,.cat,.logo,.hero,.challenge,.xmcd";
+  const PSEL = ".tile,.advb,.door,.atree,.agift,.cat,.logo,.hero,.challenge,.xmcd,.n-hero,.n-today,.n-cg,.n-tools";
   let plats = [], floor = { l: -1e5, r: 1e5, t: 0, b: 1e5, floor: 1, el: null }, HB = 90;
   function scan() {
     if (MODE.on) { HB = 0; floor.t = MODE.ground; plats = MODE.plats().concat([floor]); return; }

@@ -1,0 +1,27 @@
+/* Neues Moki-Design, Weihnachts-Ausgabe: Feinschliff zwischen weihnachten.css (Farben, Kalender, Schnee) und neu.css */
+:root{--on:#2b1a00;--grad:linear-gradient(90deg,#f6c667,#eda75c);--hdr:#070d22}
+body header{padding-top:22px;border-bottom:1px solid #f6c66722}
+.n-hin .logo{border-radius:0}.n-hin .logo .xm-hat{z-index:2}
+/* Schneekante auf den Kacheln */
+.n-t{box-shadow:0 6px 18px #0008}.n-t::after{z-index:5;height:13px;filter:drop-shadow(0 1px 1px #0005)}.n-g4 .n-t::after{height:9px}
+.n-hero::after{content:"";position:absolute;left:0;right:0;top:0;height:20px;z-index:4;pointer-events:none;border-radius:inherit;background:radial-gradient(circle at 30px -10px,#fff 0 22px,transparent 23px),radial-gradient(circle at 78px -8px,#f3f8ff 0 24px,transparent 25px),radial-gradient(circle at 122px -12px,#fff 0 23px,transparent 24px);background-size:150px 20px;filter:drop-shadow(0 2px 2px #0004)}
+.n-tag{color:#fff!important}
+/* Adventskalender */
+.n-pre .advb{margin:0 0 4px;border-radius:30px;padding:22px 28px}.advb .chip,.adv .acount,.advm .dn{font-family:Inter,"Segoe UI",system-ui,sans-serif}.advb .adt h2{font-size:25px;font-weight:850}.advb .btn.go{min-height:52px;padding:0 28px;font-size:16px;display:inline-flex;align-items:center}
+.advb .adn{font-family:Inter,"Segoe UI",system-ui,sans-serif;font-weight:900;border-radius:24px}
+.adv{max-width:none}.agrow input,.agrow .n-b{min-height:48px;border-radius:99px;padding:0 18px;border:0;background:#0d1a3a}.agrow .n-pick{flex:1 1 200px;position:relative;min-width:0}.agrow .n-pick>.n-b{width:100%;justify-content:space-between}.agrow .n-pick>.n-b span{overflow:hidden;text-overflow:ellipsis}.agrow .n-menu{right:auto;left:0;top:auto;bottom:calc(100% + 8px);width:max(100%,250px);max-height:260px;overflow:auto}.agrow .btn.go{min-height:48px;padding:0 22px}
+.adv{overflow:visible}
+/* Schwebende Knoepfe, Schnee und Figuren weichen offenen Fenstern */
+html.n-lock .xm-music,html.n-lock .xm-menbtn,html.n-lock .xm-flake,html.n-lock .xm-sleigh{display:none}html.n-lock #xm-men{opacity:0!important}
+body:has(#play) .xm-music,body:has(#play) .xm-menbtn,body:has(#play) #xm-men,body:has(#play) .xm-flake,body:has(#play) #xm-garland,body:has(#play) #xm-snow{display:none}
+.advm,.agiftv{font-family:Inter,"Segoe UI",system-ui,sans-serif}
+@media(max-width:760px){
+ body header{padding-top:20px}
+ .xm-music{left:12px;bottom:calc(98px + env(safe-area-inset-bottom));width:42px;height:42px}.xm-menbtn{left:62px;bottom:calc(98px + env(safe-area-inset-bottom));width:42px;height:42px}
+ .n-pre .advb{padding:18px;gap:14px 16px;border-radius:26px}.advb .adt h2{font-size:21px}.advb .btn.go{width:100%;justify-content:center}.advb .adt{min-width:0;flex:1 1 180px}
+ .adv{padding:18px 14px 20px;border-radius:26px}
+}
+.n-hin .logo .xm-hat{width:25px;height:22px;left:60px;top:-11px}
+.n-task .xp,.n-today h2 span,.n-serie .i{color:#f6c667}.n-chip{color:#fff}
+.n-bot .mid .i{background:linear-gradient(135deg,#f6c667,#e8505b)}
+@media(max-width:760px){.n-hin .logo .xm-hat{left:56px}.xmcd{gap:6px 4px;white-space:nowrap}.advb .xmcd,.adv>.xmcd{flex-wrap:wrap}.xmcd .cl{flex:0 0 100%}.xmcd b{min-width:27px;font-size:15px;padding:5px 4px}.xmcd i{margin-right:0;font-size:10.5px}}

@@ -374,7 +374,7 @@
   // ---------- Schnee, der auf Spielen und Fenstern liegen bleibt, plus kleine Spielereien ----------
   function play() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const SEL = ".tile,.modal .box,.advm .card,.agiftv .gcard,.advb,.rz-card", POPUP = ".modal .box,.advm .card,.agiftv .gcard,.rz-card", MAX = 14, PER = 2;
+    const SEL = ".tile,.modal .box,.advm .card,.agiftv .gcard,.advb,.rz-card,.n-today", POPUP = ".modal .box,.advm .card,.agiftv .gcard,.rz-card", MAX = 14, PER = 2;
     const rnd = (a, b) => a + Math.random() * (b - a);
     const busy = () => document.hidden || document.getElementById("player") || root.classList.contains("mi-on") || root.classList.contains("rz-on");
     const seen = el => { const r = el.getBoundingClientRect(); return r.width > 60 && r.top > 56 && r.top < innerHeight - 40 && r.right > 20 && r.left < innerWidth - 20; };
