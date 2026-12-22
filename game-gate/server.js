@@ -145,6 +145,10 @@ a{color:#9db4ff}
 .nav .t:hover{background:#ffffff10;color:var(--text)}.nav .t[aria-current=page]{background:#ffffff18;color:#fff;box-shadow:inset 0 -2px 0 var(--mint)}
 .nav .live{width:8px;height:8px;border-radius:50%;background:#34d399;animation:npu 2s infinite}
 @keyframes npu{0%{box-shadow:0 0 0 0 #34d39988}70%{box-shadow:0 0 0 7px #34d39900}100%{box-shadow:0 0 0 0 #34d39900}}
+.nvn{min-width:20px;padding:1px 6px;border-radius:99px;background:var(--bad);color:#2a0a0a;font-size:.75rem;text-align:center}.nvn[hidden]{display:none}
+.cr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}.cr h2{margin:0}.cr time{margin-left:auto}
+.ms{max-height:340px;overflow:auto;padding:12px;border-radius:14px;background:#0004;margin:10px 0 14px}.ms p{margin:0 0 8px;max-width:86%;width:fit-content;padding:8px 13px;border-radius:14px;background:#ffffff12;overflow-wrap:anywhere}.ms p.g{background:#ff6b6b26;margin-left:auto}.ms small{display:block;color:var(--mut);font-size:.72rem}
+.ca{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.ca form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.ca select{width:auto}
 .nav form{margin:0}.nav button{width:auto;padding:8px 14px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}.top form{display:none}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 18px}.chips a{padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:.85rem;font-weight:600;transition:background .15s,border-color .15s}.chips a:hover{background:#ffffff1a;border-color:#00e5a888}
@@ -184,11 +188,13 @@ a.btn:hover{filter:brightness(1.08)}a.btn.sec{background:#ffffff0d;color:var(--t
 .login button{width:100%;padding:12px}
 @media (max-width:640px){.nav{position:static}.nav .tabs{order:3;flex-basis:100%}h1{font-size:1.4rem}}
 `;
-const NAVTITLES = { "Zugangscodes": "/", "Moki-Spiele": "/moki", "Wer ist da?": "/moki/watch" };
+const NAVTITLES = { "Zugangscodes": "/", "Moki-Spiele": "/moki", "Wer ist da?": "/moki/watch", "Chat-Meldungen": "/moki/chat" };
 const navHtml = (title) => `<nav class="nav"><a class="brand" href="/">${LOGO}<span class="sub">Admin</span></a><div class="tabs">
   <a class="t" href="/"${NAVTITLES[title] === "/" ? ' aria-current="page"' : ""}>Zugangscodes</a>
   <a class="t" href="/moki"${NAVTITLES[title] === "/moki" ? ' aria-current="page"' : ""}>Moki</a>
-  <a class="t" href="/moki/watch"${NAVTITLES[title] === "/moki/watch" ? ' aria-current="page"' : ""}><i class="live"></i>Wer ist da?</a></div>
+  <a class="t" href="/moki/watch"${NAVTITLES[title] === "/moki/watch" ? ' aria-current="page"' : ""}><i class="live"></i>Wer ist da?</a>
+  <a class="t" href="/moki/chat"${NAVTITLES[title] === "/moki/chat" ? ' aria-current="page"' : ""}>Chat-Meldungen<b id="nv-chat" class="nvn" hidden></b></a></div>
+  <script>fetch("/moki/chat/count").then(function(r){return r.ok?r.json():null}).then(function(d){var e=document.getElementById("nv-chat");if(d&&d.n&&e){e.textContent=d.n;e.hidden=false}}).catch(function(){})</script>
   <form method="post" action="/logout"><button class="sec">Abmelden</button></form></nav>`;
 const shell = (title, body, extraHead = "") =>
   `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style>${extraHead}</head><body><main>${NAVTITLES[title] ? navHtml(title) : ""}${body}</main></body></html>`;
@@ -1000,6 +1006,28 @@ async function banSection() {
     <p class="mut">Gesperrt werden Konten, nicht Geräte. Anton und Dev-Konten lassen sich nicht sperren.</p></div>`;
 }
 
+// ---------- Chat-Meldungen (neues Moki-Design): gemeldete Chats und automatisch erkannte Verstoesse ----------
+const CHAT_KIND = { hass: "Hass", drohung: "Drohung", sex: "Sexuelle Inhalte", beleidigung: "Beleidigung", privat: "Private Daten", link: "Link", spam: "Spam" };
+async function chatPage(msg, err, all) {
+  let list; try { list = await rpc("moki_admin_reports", { p_admin: DB_SECRET }); } catch (e) { return shell("Chat-Meldungen", `<h1>Chat-Meldungen</h1><div class="err">Die Meldungen konnten nicht geladen werden. Bitte gleich nochmal versuchen.</div>`); }
+  list = Array.isArray(list) ? list : [];
+  const open = list.filter((r) => !r.done), show = all ? list : open;
+  const durs = [["3600", "1 Stunde"], ["86400", "1 Tag"], ["604800", "7 Tage"], ["2592000", "30 Tage"], ["perm", "Dauerhaft"]].map(([v, l]) => `<option value="${v}"${v === "86400" ? " selected" : ""}>${l}</option>`).join("");
+  const card = (r) => {
+    const h = `<input type="hidden" name="id" value="${esc(r.id)}">`, blocked = (r.msgs || []).some((m) => m.art);
+    return `<div class="card" id="r${esc(r.id)}"${r.done ? ' style="opacity:.7"' : r.auto ? ' style="border-color:#ffd23f88"' : ""}><div class="cr"><h2>${esc(r.ueber)}</h2><span class="tag${r.done ? " t-ok" : " t-bad"}">${r.done ? "erledigt" : "offen"}</span><span class="tag">${r.auto ? "automatisch erkannt" : "gemeldet von " + esc(r.von)}</span>${r.pause ? `<span class="tag t-bad">Chat-Pause bis ${esc(dtf.format(Date.parse(r.pause)))}</span>` : ""}<time class="mut">${esc(dtf.format(Date.parse(r.z)))}</time></div>
+      <div><b>Grund:</b> ${esc(r.warum || "Kein Grund angegeben")}</div>
+      ${blocked ? `<p class="mut" style="margin:8px 0 0">Diese Nachrichten wurden blockiert, der Empfänger hat sie nie gesehen.</p>` : ""}
+      <div class="ms">${(r.msgs || []).map((m) => `<p class="${m.von === "gemeldet" ? "g" : ""}"><small>${m.von === "gemeldet" ? esc(r.ueber) : r.auto ? "Gegenüber" : esc(r.von)} · ${esc(dtf.format(Date.parse(m.z)))}${m.art ? " · " + esc(CHAT_KIND[m.art] || m.art) : ""}</small>${m.g ? "Spiel geschickt: " + esc(m.g) : esc(m.t)}</p>`).join("") || `<span class="mut">Keine Nachrichten im Chat.</span>`}</div>
+      <div class="ca">${r.done ? "" : `<form method="post" action="/moki/chat">${h}<button name="act" value="done">Erledigt</button></form>`}${r.pause ? `<form method="post" action="/moki/chat">${h}<button class="sec" name="act" value="unlock">Chat-Pause aufheben</button></form>` : ""}
+      <form method="post" action="/moki/chat" onsubmit="return confirm('Dieses Konto wirklich komplett sperren?')">${h}<input type="hidden" name="name" value="${esc(r.ueber)}"><select name="secs" aria-label="Dauer der Sperre">${durs}</select><button class="bad" name="act" value="ban">Konto sperren</button></form></div></div>`;
+  };
+  return shell("Chat-Meldungen", `<h1>Chat-Meldungen</h1>${msg ? `<div class="okbox">${esc(msg)}</div>` : ""}${err ? `<div class="err">${esc(err)}</div>` : ""}
+    <p class="mut">Hier landen Chats, die jemand gemeldet hat, und Konten, die der Filter mehrmals erwischt hat. Rot hinterlegt ist, was die gemeldete Person geschrieben hat.</p>
+    <div class="chips"><a href="/moki/chat"${all ? "" : ' style="border-color:#00e5a888"'}>Offen (${open.length})</a><a href="/moki/chat?all=1"${all ? ' style="border-color:#00e5a888"' : ""}>Alle (${list.length})</a></div>
+    ${show.map(card).join("") || `<div class="card mut">${all ? "Noch keine Meldungen." : "Keine offenen Meldungen."}</div>`}`);
+}
+
 // ---------- Moki Premium: Kaufanfragen genehmigen oder ablehnen, Mitglieder, Spiele-Wuensche ----------
 async function premiumSection() {
   let d; try { d = await rpc("moki_admin_prem_list", { p_admin: DB_SECRET }); } catch (e) { return `<div class="card" id="prem"><h2>Premium</h2><p class="mut">Konnte nicht geladen werden.</p></div>`; }
@@ -1456,6 +1484,29 @@ const server = http.createServer(async (req, res) => {
     if (p === "/moki" && req.method === "GET") {
       if (!admin) return redirect(res, "/");
       return send(res, 200, await mokiPage(url.searchParams.get("msg"), url.searchParams.get("err"), url.searchParams.get("linux") === "1"));
+    }
+    if (p === "/moki/chat/count" && req.method === "GET") {
+      if (!admin) { res.writeHead(401); return res.end(); }
+      let n = 0; try { n = ((await rpc("moki_admin_reports", { p_admin: DB_SECRET })) || []).filter((r) => !r.done).length; } catch (e) {}
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" }); return res.end(JSON.stringify({ n }));
+    }
+    if (p === "/moki/chat" && req.method === "GET") {
+      if (!admin) return redirect(res, "/");
+      return send(res, 200, await chatPage(url.searchParams.get("msg"), url.searchParams.get("err"), url.searchParams.get("all") === "1"));
+    }
+    if (p === "/moki/chat" && req.method === "POST") {
+      if (!admin) return redirect(res, "/");
+      const f = await readForm(req), id = /^\d{1,15}$/.test(f.id || "") ? +f.id : 0; let msg = "", bad = "";
+      try {
+        if (!id) bad = "Diese Meldung gibt es nicht.";
+        else if (f.act === "done" || f.act === "unlock") { await rpc("moki_admin_report_done", { p_admin: DB_SECRET, p_id: id, p_unlock: f.act === "unlock" }); msg = f.act === "unlock" ? "Chat-Pause aufgehoben und Meldung erledigt." : "Meldung erledigt."; }
+        else if (f.act === "ban") {
+          const secs = f.secs === "perm" ? null : Math.max(60, Math.min(+f.secs || 0, 3 * 365 * 86400));
+          const r = await rpc("moki_admin_ban_acc", { p_admin: DB_SECRET, p_name: String(f.name || "").slice(0, 20), p_reason: "Verstoß im Chat", p_secs: secs, p_now: true });
+          if (r && r.ok) { await rpc("moki_admin_report_done", { p_admin: DB_SECRET, p_id: id, p_unlock: false }); msg = "Konto gesperrt und Meldung erledigt."; } else bad = r && r.err === "protected" ? "Dieses Konto lässt sich nicht sperren." : "Dieses Konto gibt es nicht mehr.";
+        }
+      } catch (e) { bad = "Das hat nicht geklappt. Bitte nochmal versuchen."; }
+      return redirect(res, "/moki/chat?" + (bad ? "err=" + encodeURIComponent(bad) : "msg=" + encodeURIComponent(msg)));
     }
     if (p === "/moki/watch" && req.method === "GET") {
       if (!admin) return redirect(res, "/");
