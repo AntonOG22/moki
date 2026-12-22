@@ -47,7 +47,17 @@
     tasks().forEach(t => { if (t.v >= t.m && !D.done.includes(t.k)) { const l = level(); D.done.push(t.k); D.xp += t.xp; ch = true; later(level() > l ? `Aufgabe geschafft. Du bist jetzt Level ${level()}` : `Aufgabe geschafft: ${t.xp} XP`); } });
     if (ch) { save(); ring(); if (!playing()) paintToday(); }
   }
-  function streak() { const s = new Set(D.days); let d = berlinDay(), n = 0; if (!s.has(d)) d--; while (s.has(d)) { n++; d--; } return n; }
+  // Streak: ein Tag zaehlt, sobald man Moki oeffnet. Mit Konto zaehlt der Server (Bestenliste), sonst nur dieses Geraet.
+  let SV = store.get("moki-streak", null); const srv = () => SV && A().name && SV.n === A().name && SV.days.length && SV.days[SV.days.length - 1] >= berlinDay() - 1 ? SV : null;
+  const dayset = () => new Set(srv() ? SV.days : D.days);
+  let dayT = 0;
+  async function checkin() {
+    roll(); const d = D.day, n = A().name; if (!D.days.includes(d)) { D.days.push(d); save(); if (!playing()) paintToday(); }
+    if (!n || document.hidden || Date.now() - dayT < 5000 || (SV && SV.n === n && SV.day === d)) return; dayT = Date.now();
+    try { const r = await A().call("moki_day"); if (r && r.ok && A().name === n) { SV = { n, day: d, cur: r.cur, best: r.best, days: r.days }; store.set("moki-streak", SV); if (!playing()) paintToday(); if (r.new && r.cur > 1) later(`${r.cur} Tage Streak`); } } catch (e) {}
+  }
+  window.MOKI_BOARD_EXTRA = [{ k: "streak", n: "Streak", ic: "flame", fn: "moki_streak_board", txt: v => v + (v === 1 ? " Tag" : " Tage"), sub: "Wer ist die meisten Tage in Folge auf Moki? Ein Tag zählt, sobald du Moki angemeldet öffnest." }];
+  function streak() { if (srv()) return SV.cur; const s = new Set(D.days); let d = berlinDay(), n = 0; if (!s.has(d)) d--; while (s.has(d)) { n++; d--; } return n; }
   let was = "", sess = 0, unsaved = 0;
   setInterval(() => {
     const m = /^#\/play\/([\w.-]+)/.exec(location.hash), id = playing() && m ? m[1].toLowerCase() : "";
@@ -58,7 +68,6 @@
     if (!id || document.hidden) return;
     roll(); sess++; D.s++; D.secs[id] = (D.secs[id] || 0) + 1; D.last[id] = Date.now();
     const td = gameOfTheDay(); if (td && td.id === id) D.o++;
-    if (D.s >= 60 && !D.days.includes(D.day)) D.days.push(D.day);
     if (sess === 30) { if (!D.g.includes(id)) D.g.push(id); if (!D.seen.includes(id)) { D.seen.push(id); D.n++; } }
     if (++unsaved >= 15) { unsaved = 0; save(); }
     check();
@@ -120,8 +129,8 @@
     return `<div class="n-hero${g.wide ? "" : " sq"}${ani ? " ani" : ""}" style="--c:${col(g)}"><img class="art" src="${g.image}" alt=""><div class="n-htx"><div class="n-hl"><span class="n-chip">${ic(h.i)}${h.l}</span>${h.ch ? `<span id="chal-left">${chLeft()}</span>` : heroN === 0 ? `<span>${esc(date)}</span>` : ""}</div><h1>${esc(g.title)}</h1><p>${esc(h.ch ? weekTask() + (s ? ` Du hast ${s} ${s === 1 ? "Woche" : "Wochen"} in Folge geschafft.` : "") : desc(g))}</p>${h.ch ? `<div class="n-cp">${$("#n-chal .cprog") ? $("#n-chal .cprog").innerHTML : ""}</div>` : ""}<div class="n-row">${h.ch ? `<button class="n-b go big" type="button" data-ch="start">${ic("play", "f")}Starten</button>` : `<a class="n-b go big" data-id="${g.id}" data-play href="${esc(g.url)}" aria-label="${esc(g.title)}">${ic("play", "f")}Spielen</a>`}<button class="n-b glass big" type="button" data-det="${g.id}">Mehr dazu</button></div></div><div class="n-tabs">${H.map((x, n) => `<button class="n-t3" type="button" data-h="${n}" aria-pressed="${x === h}"><img src="${x.g.image}" alt=""><span>${x.s}<b>${esc(x.g.title)}</b></span></button>`).join("")}</div></div>`;
   }
   function todayHtml() {
-    const T = tasks(), d = berlinDay(), wd = (d + 3) % 7, s = new Set(D.days), n = streak(), left = 100 - D.xp % 100;
-    return `<div class="n-today"><h2>Deine Aufgaben heute<span>Level ${level()}</span></h2><div class="n-week" role="img" aria-label="${n} Tage in Folge gespielt">${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((x, i) => { const ok = s.has(d - wd + i); return `<div class="${ok ? "d " : ""}${i === wd ? "now" : ""}"><i>${ok ? ic("check") : i === wd ? ic("flame") : ""}</i>${x}</div>`; }).join("")}</div><div class="n-ts">${T.map(t => { const ok = D.done.includes(t.k), v = Math.min(t.v, t.m), a = t.m >= 300 ? `${Math.floor(v / 60)} von ${t.m / 60} Min.` : t.m > 1 ? `${v} von ${t.m}` : ""; return `<div class="n-task${ok ? " done" : ""}"><div><span>${t.t}</span><span class="xp">${ok ? "Geschafft" : t.xp + " XP"}</span></div><div class="n-bar" role="progressbar" aria-label="${t.t}${a ? ", " + a : ""}" aria-valuemin="0" aria-valuenow="${v}" aria-valuemax="${t.m}"><i style="width:${ok ? 100 : v / t.m * 100}%"></i></div></div>`; }).join("")}</div><div class="n-serie">${ic("flame")}<span>${n ? `${n} ${n === 1 ? "Tag" : "Tage"} in Folge gespielt` : "Spiel eine Minute, dann startet deine Serie"}<br><span class="n-mut" style="font-weight:500">Noch ${left} XP bis Level ${level() + 1}</span></span></div></div>`;
+    const T = tasks(), d = berlinDay(), wd = (d + 3) % 7, s = dayset(), n = streak(), left = 100 - D.xp % 100;
+    return `<div class="n-today"><h2>Deine Aufgaben heute<span>Level ${level()}</span></h2><div class="n-week" role="img" aria-label="${n} ${n === 1 ? "Tag" : "Tage"} Streak">${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((x, i) => { const ok = s.has(d - wd + i); return `<div class="${ok ? "d " : ""}${i === wd ? "now" : ""}"><i>${ok ? ic("check") : i === wd ? ic("flame") : ""}</i>${x}</div>`; }).join("")}</div><div class="n-ts">${T.map(t => { const ok = D.done.includes(t.k), v = Math.min(t.v, t.m), a = t.m >= 300 ? `${Math.floor(v / 60)} von ${t.m / 60} Min.` : t.m > 1 ? `${v} von ${t.m}` : ""; return `<div class="n-task${ok ? " done" : ""}"><div><span>${t.t}</span><span class="xp">${ok ? "Geschafft" : t.xp + " XP"}</span></div><div class="n-bar" role="progressbar" aria-label="${t.t}${a ? ", " + a : ""}" aria-valuemin="0" aria-valuenow="${v}" aria-valuemax="${t.m}"><i style="width:${ok ? 100 : v / t.m * 100}%"></i></div></div>`; }).join("")}</div><div class="n-serie">${ic("flame")}<span>${n} ${n === 1 ? "Tag" : "Tage"} Streak${A().name ? "" : `<br><span class="n-mut" style="font-weight:500">Mit Konto kommst du damit in die Bestenliste</span>`}<br><span class="n-mut" style="font-weight:500">Noch ${left} XP bis Level ${level() + 1}</span></span></div></div>`;
   }
   function paintToday() { const e = $(".n-today"); if (e) e.outerHTML = todayHtml(); }
   function contHtml() {
@@ -169,7 +178,7 @@
     const call = f => { try { return window[f] ? window[f]() || "" : ""; } catch (e) { return ""; } }, pre = call("MOKI_NIK_CARD") + call("MOKI_XMAS_HOME"), apk = call("MOKI_APP_CARD"), cm = CRE.list;
     app.innerHTML = `${pre ? `<div class="n-pre">${pre}</div>` : ""}<section class="n-top" aria-label="Heute">${heroHtmlN(a)}${todayHtml()}</section>${contHtml()}${railHtml()}${main}
       <section><div class="n-sh"><div><h2>Kreationen</h2><p class="n-mut">Selbst gebaute Spiele aus dem Moki Studio</p></div>${cm.length > 5 ? `<button class="n-b" type="button" data-ncat="__cre">Alle ${cm.length} ansehen</button>` : ""}</div>${creGrid(cm.slice(0, 5), true)}</section>
-      ${sites.length ? `<section><div class="n-sh"><div><h2>Weitere Seiten</h2><p class="n-mut">Dort laufen nicht alle Spiele. Wenn eins nicht lädt, probier ein anderes.</p></div></div><div class="grid">${sites.map(s => nTile(s)).join("")}</div></section>` : ""}${apk ? `<div class="n-appc">${apk}</div>` : ""}`;
+      ${apk ? `<div class="n-appc">${apk}</div>` : ""}`;
     clean(); const r2 = $(".n-rail"); if (r2) r2.scrollLeft = rx;
   };
 
@@ -263,6 +272,12 @@
   const gname = id => (by(id) || {}).title || "ein Spiel";
   const lastTxt = p => p.last ? (p.last.me ? "Du: " : "") + (p.last.g ? gname(p.last.g) + " geschickt" : p.last.t) : "Noch keine Nachrichten";
   const ERR = { name: "Dieses Konto gibt es nicht. Prüfe die Schreibweise.", self: "Das bist du selbst.", already: "Ihr seid schon befreundet.", sent: "Deine Anfrage ist schon unterwegs.", limit: "Das war zu viel auf einmal. Versuch es später nochmal.", ban: "Dein Konto ist gerade gesperrt.", friend: "Ihr seid nicht mehr befreundet.", len: "Die Nachricht ist leer oder zu lang.", session: "Bitte melde dich neu an." };
+  const MOD = { hass: "Nicht gesendet: Das ist menschenverachtend.", drohung: "Nicht gesendet: Drohungen sind hier verboten.", sex: "Nicht gesendet: Sexuelle Inhalte sind hier verboten.", beleidigung: "Nicht gesendet: Bitte schreib das ohne Beleidigung.", privat: "Nicht gesendet: Telefonnummern, E-Mails und Adressen gehören nicht in den Chat.", link: "Nicht gesendet: Links zu anderen Seiten sind gesperrt.", spam: "Nicht gesendet: Das hast du gerade schon mehrmals geschickt." };
+  const WHY = ["Beleidigung oder Hass", "Drohung", "Sexuelle Inhalte", "Fragt nach Fotos oder Adresse", "Spam"];
+  let lockU = 0, lockT = 0; const lockTxt = () => { const d = new Date(lockU); return "Chat-Pause bis " + (d.toDateString() === new Date().toDateString() ? "" : "morgen, ") + d.toLocaleTimeString("de", { hour: "2-digit", minute: "2-digit" }) + " Uhr"; };
+  function setLock(u) { lockU = u && u > Date.now() ? u : 0; clearTimeout(lockT); if (lockU) lockT = setTimeout(() => setLock(0), Math.min(lockU - Date.now() + 500, 2e9)); const f = $("#n-cf"), l = $("#n-lock"); if (!f || !l) return; f.hidden = !!lockU; l.hidden = !lockU; if (lockU) { $("b", l).textContent = lockTxt(); const t = $("#n-tray"); if (t) t.hidden = true; } }
+  function modNote(t) { const e = $("#n-mod"); if (!e) return toast(t); e.innerHTML = `<span>${esc(t)}</span><button class="n-ib" type="button" data-a="modx" aria-label="Hinweis schließen">${ic("x")}</button>`; e.hidden = false; }
+  const helpHtml = () => `<div class="n-help"><b>Geht es dir nicht gut?</b><p>Du musst damit nicht allein sein. Hier hört dir jemand zu, kostenlos und ohne deinen Namen:</p><p><b>116 111</b> Nummer gegen Kummer, für Kinder und Jugendliche<br><b>0800 111 0 111</b> TelefonSeelsorge, Tag und Nacht</p><p>In Österreich und der Schweiz: <b>147</b>. In akuter Gefahr: <b>112</b>.</p></div>`;
   const NET = "Keine Verbindung. Versuch es nochmal.";
   const badge = () => { const n = S.friends.reduce((a, f) => a + (f.mute ? 0 : f.un), 0) + S.inn.length; $$(".n-dot").forEach(b => { b.dataset.n = n > 99 ? "99+" : n || ""; b.classList.toggle("has", n > 0); b.setAttribute("aria-label", "Freunde und Chats" + (n ? `, ${n} neu` : "")); }); };
   async function poll() {
@@ -278,10 +293,10 @@
       }
     } catch (e) {} busy = false;
   }
-  setInterval(() => { if (!document.hidden) poll(); }, 30000);
+  setInterval(() => { if (!document.hidden) { poll(); checkin(); } }, 30000);
   setInterval(() => { if (!document.hidden && mode === "chat" && cw) fetchMsgs(); }, 4000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
-  addEventListener("moki-acc", () => { ring(); setTimeout(poll, 300); if (mode) friends(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { poll(); checkin(); } });
+  addEventListener("moki-acc", () => { ring(); if (!playing()) paintToday(); dayT = 0; checkin(); setTimeout(poll, 300); if (mode) friends(); });
   function act(fn, a) { return A().call(fn, a).catch(() => ({ err: "net" })); }
   const etxt = r => r.err === "net" ? NET : ERR[r.err] || "Das hat nicht geklappt.";
 
@@ -302,7 +317,7 @@
   const msgHtml = m => m.g ? `<div class="n-ms${m.me ? " me" : ""}"><button class="n-gc" type="button" data-det="${esc(m.g)}">${by(m.g) ? `<img src="${by(m.g).image}" alt="">` : ""}<span><b>${esc(gname(m.g))}</b>${by(m.g) ? "Ansehen und spielen" : "Hier nicht verfügbar"}</span>${ic("play", "f")}</button><time>${clock(m.z)}</time></div>` : `<div class="n-ms${m.me ? " me" : ""}"><p>${esc(m.t)}</p><time>${clock(m.z)}</time></div>`;
   function chat(n) {
     const p = S.friends.find(f => f.name === n); if (!p) return friends(); p.un = 0; msgs = [];
-    show(`<div class="n-ct"><button class="n-ib" type="button" data-a="friends" aria-label="Alle Chats">${ic("back")}</button><button class="who" type="button" data-prof="${esc(n)}" aria-label="Profil von ${esc(n)}"></button><div class="n-pick"><button class="n-ib" type="button" data-a="menu" aria-haspopup="true" aria-expanded="false" aria-label="Mehr">${ic("more")}</button><div class="n-menu" hidden></div></div><button class="n-ib" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button></div><div class="n-cm" id="n-cm" role="log"><p class="n-mut" style="text-align:center;margin:auto">Lade Chat …</p></div><div class="n-tray" id="n-tray" hidden><label class="n-ts2">${ic("find")}<input id="n-tq" type="text" autocomplete="off" spellcheck="false" placeholder="Alle Spiele durchsuchen" aria-label="Spiel zum Schicken suchen"></label><div class="n-tg" id="n-tg"></div></div><form class="n-cf" id="n-cf"><button type="button" class="n-ib" data-a="tray" aria-label="Spiel schicken" aria-expanded="false">${ic("pad")}</button><input id="n-ci" type="text" maxlength="300" autocomplete="off" placeholder="Nachricht an ${esc(n)}" aria-label="Nachricht an ${esc(n)}"><button class="n-ib n-snd" aria-label="Senden">${ic("send")}</button></form>`, { cls: "n-drawer ch", label: "Chat mit " + n, close: () => { cw = null; mode = ""; } });
+    show(`<div class="n-ct"><button class="n-ib" type="button" data-a="friends" aria-label="Alle Chats">${ic("back")}</button><button class="who" type="button" data-prof="${esc(n)}" aria-label="Profil von ${esc(n)}"></button><div class="n-pick"><button class="n-ib" type="button" data-a="menu" aria-haspopup="true" aria-expanded="false" aria-label="Mehr">${ic("more")}</button><div class="n-menu" hidden></div></div><button class="n-ib" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button></div><div class="n-warn" id="n-warn" role="note" hidden><b>Pass auf dich auf</b><span>In diesem Chat gab es auffällige Fragen. Schick keine Fotos von dir und verrate nicht, wo du wohnst. Zeig den Chat einem Erwachsenen, wenn dir etwas komisch vorkommt.</span></div><div class="n-cm" id="n-cm" role="log"><p class="n-mut" style="text-align:center;margin:auto">Lade Chat …</p></div><div class="n-tray" id="n-tray" hidden><label class="n-ts2">${ic("find")}<input id="n-tq" type="text" autocomplete="off" spellcheck="false" placeholder="Alle Spiele durchsuchen" aria-label="Spiel zum Schicken suchen"></label><div class="n-tg" id="n-tg"></div></div><div class="n-mod" id="n-mod" role="alert" hidden></div><div class="n-paus" id="n-lock" role="status" hidden><b></b><span>Du hast mehrmals gegen die Chat-Regeln verstoßen. Lesen kannst du weiterhin.</span></div><form class="n-cf" id="n-cf"><button type="button" class="n-ib" data-a="tray" aria-label="Spiel schicken" aria-expanded="false">${ic("pad")}</button><input id="n-ci" type="text" maxlength="300" autocomplete="off" placeholder="Nachricht an ${esc(n)}" aria-label="Nachricht an ${esc(n)}"><button class="n-ib n-snd" aria-label="Senden">${ic("send")}</button></form>`, { cls: "n-drawer ch", label: "Chat mit " + n, close: () => { cw = null; mode = ""; } });
     cw = n; mode = "chat"; paintHead(); badge(); fetchMsgs(true); if (matchMedia("(hover:hover)").matches) $("#n-ci").focus();
   }
   function paintHead() {
@@ -318,8 +333,9 @@
       if (r.err === "friend") { fB = false; toast(ERR.friend); poll(); return friends(); }
       const c = $("#n-cm"); if (r.ok && c) {
         const nw = r.msgs.filter(m => !msgs.some(x => x.i === m.i)), end = c.scrollHeight - c.scrollTop - c.clientHeight < 80;
-        if (init || (!msgs.length && nw.length)) { msgs = nw; c.innerHTML = msgs.map(msgHtml).join("") || `<p class="n-mut" style="text-align:center;margin:auto">Schreib ${esc(n)} die erste Nachricht.</p>`; c.scrollTop = c.scrollHeight; }
-        else if (nw.length) { msgs.push(...nw); $$(".wait", c).forEach(e => { if (nw.some(m => m.me)) e.remove(); }); nw.forEach(m => { c.insertAdjacentHTML("beforeend", msgHtml(m)); c.lastElementChild.classList.add("nw"); }); if (end || nw.some(m => m.me)) c.scrollTop = c.scrollHeight; }
+        if (init || (!msgs.length && nw.length)) { msgs = nw; setLock(r.lock); $("#n-warn").hidden = !r.warn; c.innerHTML = msgs.length ? `<p class="n-rule">Nachrichten werden automatisch geprüft. Keine Beleidigungen, keine Adressen, keine Telefonnummern.</p>` + msgs.map(msgHtml).join("") : `<p class="n-mut" style="text-align:center;margin:auto">Schreib ${esc(n)} die erste Nachricht.<br><small>Nachrichten werden automatisch geprüft.</small></p>`; c.scrollTop = c.scrollHeight; }
+        else $("#n-warn").hidden = !r.warn;
+        if (!init && nw.length && msgs !== nw) { msgs.push(...nw); $$(".wait", c).forEach(e => { if (nw.some(m => m.me)) e.remove(); }); nw.forEach(m => { c.insertAdjacentHTML("beforeend", msgHtml(m)); c.lastElementChild.classList.add("nw"); }); if (end || nw.some(m => m.me)) c.scrollTop = c.scrollHeight; }
       }
     } catch (e) { const c = $("#n-cm"); if (init && c && cw === n) c.innerHTML = `<p class="n-mut" style="text-align:center;margin:auto">${NET}</p>`; } fB = false;
   }
@@ -327,8 +343,8 @@
     const c = $("#n-cm"), here = cw === to && c; let w;
     if (here) { if (!msgs.length) c.innerHTML = ""; c.insertAdjacentHTML("beforeend", msgHtml({ me: 1, t: m.t, g: m.g, z: Date.now() })); w = c.lastElementChild; w.classList.add("wait"); c.scrollTop = c.scrollHeight; }
     const r = await act("moki_chat_send", { p_name: to, p_txt: m.t || null, p_game: m.g || null });
-    if (!r.ok) { if (w) w.remove(); toast(etxt(r)); const i = $("#n-ci"); if (m.t && cw === to && i && !i.value) i.value = m.t; return false; }
-    if (cw === to) { await fetchMsgs(true && !msgs.length); if (w && w.isConnected) w.remove(); } return true;
+    if (!r.ok) { if (w) w.remove(); if (here && !msgs.length) c.innerHTML = ""; if (r.err === "mod") { if (cw === to) modNote(MOD[r.kind] || "Nicht gesendet."); else toast(MOD[r.kind] || "Nicht gesendet."); if (r.until) setLock(r.until); } else if (r.err === "lock") { setLock(r.until); if (cw !== to) toast(lockTxt()); } else toast(etxt(r)); const i = $("#n-ci"); if (m.t && cw === to && i && !i.value) i.value = m.t; return false; }
+    if (cw === to) { await fetchMsgs(true && !msgs.length); if (w && w.isConnected) w.remove(); const e = $("#n-mod"); if (e) e.hidden = true; $$(".n-help").forEach(x => x.remove()); if (r.help && $("#n-cm")) { $("#n-cm").insertAdjacentHTML("beforeend", helpHtml()); $("#n-cm").scrollTop = 1e6; } } return true;
   }
   function paintTray() {
     const v = $("#n-tq").value.trim(), r = v ? find(v, 200) : null, l = r ? r.l : [...new Set([...recent, ...favs, ...topGames().map(g => g.id), ...games.map(g => g.id)])].map(by).filter(g => g && g.image);
@@ -340,15 +356,16 @@
     if (e.target.id === "n-addf") { e.preventDefault(); const i = $("#n-addn"), n = i.value.trim(), o = $("#n-adde"); if (!n) return i.focus(); o.textContent = "Moment …"; const r = await act("moki_soc_add", { p_name: n }); o.textContent = r.ok ? (r.friend ? "Ihr seid jetzt befreundet." : "Anfrage an " + n + " geschickt.") : etxt(r); if (r.ok) { i.value = ""; busy = false; poll(); } }
   });
 
+/*PROFIL*/
   // ---------- Klicks ----------
   const menus = () => $$(".n-menu:not([hidden])").forEach(m => { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); });
   const ACT = {
-    close: hide, friends, rnd() { document.getElementById("rnd").click(); }, login() { hide(); A().auth("in"); }, signup() { hide(); A().auth("up"); }, invite() { hide(); document.getElementById("inv").click(); }, me() { document.getElementById("acc").click(); },
+    close: hide, friends, modx() { $("#n-mod").hidden = true; const i = $("#n-ci"); if (i) i.focus(); }, rnd() { document.getElementById("rnd").click(); }, login() { hide(); A().auth("in"); }, signup() { hide(); A().auth("up"); }, invite() { hide(); document.getElementById("inv").click(); }, me() { document.getElementById("acc").click(); },
     menu(b, e) { const m = b.nextElementSibling, o = m.hidden; menus(); m.hidden = !o; b.setAttribute("aria-expanded", o); if (o && e.detail === 0) $("button", m).focus(); },
     tray(b) { const t = $("#n-tray"); t.hidden = !t.hidden; b.setAttribute("aria-expanded", !t.hidden); if (!t.hidden) { $("#n-tq").value = ""; paintTray(); if (matchMedia("(hover:hover)").matches) $("#n-tq").focus(); } const c = $("#n-cm"); c.scrollTop = c.scrollHeight; },
     size(b) { D.sm = D.sm ? 0 : 1; save(); paintGrid(); b.innerHTML = ic(D.sm ? "grid" : "dense"); b.setAttribute("aria-label", (D.sm ? "Große" : "Kleine") + " Kacheln"); }
   };
-  const ASK = { report: ["Chat melden?", "Melden"], remove: ["Freund entfernen?", "Entfernen"], block: ["Wirklich blockieren?", "Blockieren"] };
+  const ASK = { remove: ["Freund entfernen?", "Entfernen"], block: ["Wirklich blockieren?", "Blockieren"] };
   // auf body (vor den Klick-Listenern in app.js, aber nach dem Tester-Modus, der in der Capture-Phase laeuft)
   document.body.addEventListener("click", async e => {
     if (!e.target.closest(".search")) hideHits(); if (!e.target.closest(".n-pick")) menus();
@@ -371,10 +388,10 @@
     if (d.chat) return chat(d.chat);
     if (d.prof) return window.MOKI_SOCIAL && MOKI_SOCIAL.profile(d.prof);
     if (d.ans) { b.disabled = true; const r = await act("moki_soc_answer", { p_name: d.n, p_ok: d.ans === "1" }); if (r.err) toast(etxt(r)); else if (d.ans === "1") toast("Du und " + d.n + " seid jetzt befreundet"); busy = false; return poll(); }
-    if (d.ask) { const a = ASK[d.ask], m = b.closest(".n-menu"); m.innerHTML = `<button type="button" disabled style="opacity:.8;cursor:default">${a[0]}</button><button type="button" data-soc="${d.ask}" data-n="${esc(cw)}">${a[1]}</button><button type="button" data-a="nomenu">Abbrechen</button>`; e.stopPropagation(); return; }
+    if (d.ask) { const a = ASK[d.ask], m = b.closest(".n-menu"); if (d.ask === "report") { m.innerHTML = `<p>Was ist passiert?</p>${WHY.map((w, i) => `<button type="button" data-soc="report" data-why="${i}" data-n="${esc(cw)}">${w}</button>`).join("")}<button type="button" data-a="nomenu">Abbrechen</button>`; e.stopPropagation(); $("button", m).focus(); return; } m.innerHTML = `<button type="button" disabled style="opacity:.8;cursor:default">${a[0]}</button><button type="button" data-soc="${d.ask}" data-n="${esc(cw)}">${a[1]}</button><button type="button" data-a="nomenu">Abbrechen</button>`; e.stopPropagation(); return; }
     if (d.a === "nomenu") { menus(); return paintHead(); }
     if (d.soc) {
-      const n = d.n; menus(); const r = d.soc === "report" ? await act("moki_soc_report", { p_name: n }) : await act("moki_soc_set", { p_name: n, p_act: d.soc });
+      const n = d.n; menus(); const r = d.soc === "report" ? await act("moki_soc_report", { p_name: n, p_why: WHY[+d.why] || null }) : await act("moki_soc_set", { p_name: n, p_act: d.soc });
       if (!r.ok) return toast(etxt(r)); toast({ report: "Gemeldet. Der Chat wurde zur Prüfung gespeichert.", mute: n + " ist stumm", unmute: n + " ist nicht mehr stumm", remove: n + " entfernt", block: n + " blockiert", unblock: n + " freigegeben" }[d.soc]);
       if ((d.soc === "remove" || d.soc === "block") && cw === n) friends(); busy = false; return poll();
     }
@@ -394,5 +411,5 @@
   noT(); new MutationObserver(noT).observe(hd, { subtree: true, childList: true, attributes: true, attributeFilter: ["title"] });
   search.placeholder = "Spiel suchen"; new MutationObserver(() => { if (search.placeholder !== "Spiel suchen") search.placeholder = "Spiel suchen"; }).observe(search, { attributes: true, attributeFilter: ["placeholder"] });
   addEventListener("storage", e => { if (e.key === KEY) D = Object.assign(blank(), store.get(KEY, {}) || {}); });
-  ring(); home(); setTimeout(poll, 1500);
+  ring(); checkin(); home(); setTimeout(poll, 1500);
 })();

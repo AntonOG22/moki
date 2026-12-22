@@ -251,6 +251,7 @@
 
   // ---------- Profil ansehen ----------
   async function openProfile(name) {
+    if (window.MOKI_PROFILE_UI) return MOKI_PROFILE_UI.view(String(name));   // neues Design
     if (!A.name) return needLogin();
     const o = modal('<div class="pbn"></div><div class="pbd"><p class="psub" style="padding-top:60px">Lade Profil …</p></div>');
     let r; try { r = await A.call("moki_profile_get", { p_name: name }); } catch (e) { r = null; }
@@ -273,6 +274,7 @@
 
   // ---------- Profil bearbeiten ----------
   function edit(opts) {
+    if (window.MOKI_PROFILE_UI) return MOKI_PROFILE_UI.edit(opts);
     const p = me(); if (!p) return A.auth("in");
     const st = { avatar: p.avatar, frame: p.frame, title: p.title, ncol: p.ncol }, prem = A.prem, dev = A.dev;
     if (opts && typeof opts.frame === "string" && (opts.frame !== "nikolaus" || A.nik) && (opts.frame !== "wichtel" || A.wicht)) st.frame = opts.frame;   // z. B. vom Nikolaus-Geschenk: Rahmen vorausgewaehlt
@@ -316,12 +318,12 @@
   }
 
   // ---------- Bestenlisten ----------
-  const KINDS = [{ k: "time", n: "Spielzeit", ic: "clock" }, { k: "flakes", n: "Glücksflocken", ic: "flake", xmas: 1 }, { k: "stars", n: "Quiz-Sterne", ic: "star", xmas: 1 }];
+  const KINDS = [{ k: "time", n: "Spielzeit", ic: "clock" }, { k: "flakes", n: "Glücksflocken", ic: "flake", xmas: 1 }, { k: "stars", n: "Quiz-Sterne", ic: "star", xmas: 1 }].concat(window.MOKI_BOARD_EXTRA || []);
   const cache = {}; let kind = "time", loading = false;
-  const valTxt = (k, v) => k === "time" ? fmtSecs(v) : String(v);
+  const valTxt = (k, v) => { const x = KINDS.find(y => y.k === k); if (x && x.txt) return x.txt(v); return k === "time" ? fmtSecs(v) : String(v); };
   async function load(k, force) {
     const c = cache[k]; if (c && !force && Date.now() - c.t < 45000) return c.d;
-    let r; try { r = await A.callAnon("moki_board", { p_token: A.token || null, p_kind: k }); } catch (e) { r = null; }
+    let r; try { const x = KINDS.find(y => y.k === k); r = x && x.fn ? await A.callAnon(x.fn, { p_token: A.token || null }) : await A.callAnon("moki_board", { p_token: A.token || null, p_kind: k }); } catch (e) { r = null; }
     if (r && r.ok) cache[k] = { t: Date.now(), d: r }; return r && r.ok ? r : (c ? c.d : null);
   }
   function boardView() {
@@ -330,7 +332,7 @@
     const paint = d => {
       if (!document.getElementById("app") || document.getElementById("app") !== app) return;
       const k = KINDS.find(x => x.k === kind), rows = d ? d.rows : null, meR = d && d.me;
-      app.innerHTML = `<section class="board"><h2>${icon("trophy")}Bestenliste</h2><p class="sub">Wer spielt am meisten? Nur angemeldete Konten tauchen hier auf. Tippe auf einen Eintrag, um das Profil zu sehen.</p>
+      app.innerHTML = `<section class="board"><h2>${icon("trophy")}Bestenliste</h2><p class="sub">${k.sub || "Wer spielt am meisten?"} Nur angemeldete Konten tauchen hier auf. Tippe auf einen Eintrag, um das Profil zu sehen.</p>
         <div class="btabs" role="tablist">${kinds.map(x => `<button type="button" role="tab" data-k="${x.k}" class="${x.k === kind ? "on" : ""}">${ico(x.ic, 16)} ${x.n}</button>`).join("")}</div>
         ${A.name ? (meR && meR.v > 0 ? `<div class="bme">${avatar(Object.assign({ name: A.name }, A.p), 44)}<div>Dein Platz: <b>#${meR.rank}</b> · ${esc(valTxt(kind, meR.v))}</div></div>` : `<div class="bme">${avatar(Object.assign({ name: A.name }, A.p), 44)}<div>${kind === "time" ? "Spiele ein bisschen, dann tauchst du hier auf." : "Du hast hier noch keinen Wert."}</div></div>`) : `<div class="bnote">Du bist nicht angemeldet. Nur Moki-Konten bekommen einen Platz in der Bestenliste. <button class="btn go" type="button" id="bl-in" style="margin-left:8px">Anmelden</button></div>`}
         <div class="brows">${rows === null ? '<p class="bempty">Die Bestenliste konnte gerade nicht geladen werden.</p>' : !rows.length ? '<p class="bempty">Noch niemand in dieser Liste. Sei der Erste!</p>' : rows.map((r, i) => `<button type="button" class="brow${A.name && r.name.toLowerCase() === A.name.toLowerCase() ? " me" : ""}" data-n="${esc(r.name)}"><span class="rk${i < 3 ? " m" + (i + 1) : ""}">${i + 1}</span>${avatar(r, 46)}<span class="nm">${nameHtml({ name: r.name, ncol: r.ncol, prem: r.prem, dev: r.dev })}${titleHtml(r.title, "margin:3px 0 0")}</span><span class="vl">${esc(valTxt(kind, r.v))}</span></button>`).join("")}</div></section>`;
@@ -377,5 +379,5 @@
   addEventListener("pagehide", () => flush(true));
   document.addEventListener("visibilitychange", () => { if (document.hidden) flush(true); });
 
-  window.MOKI_SOCIAL = { ico, IC, me: () => { if (A.name) openProfile(A.name); else A.auth("in"); }, profile: openProfile, edit, avatar, nameHtml, fmtSecs, FRAMES, TITLES, NCOLS, CROWN, PREMF, modal };
+  window.MOKI_SOCIAL = { ico, IC, me: () => { if (A.name) openProfile(A.name); else A.auth("in"); }, profile: openProfile, edit, avatar, nameHtml, fmtSecs, titleHtml, gameTitle, BANNER, AVATARS, FRAMES, TITLES, NCOLS, CROWN, PREMF, modal };
 })();

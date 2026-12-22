@@ -68,7 +68,7 @@ def _neu(h):
     h=h[:a]+hd+h[b:]
     bot='<nav class="n-bot" aria-label="Schnellleiste"><button type="button" data-ncat="Alle">'+ic("home")+'Start</button><button type="button" data-ncat="__fav">'+ic("star")+'Favoriten</button><button type="button" class="mid" data-a="rnd">'+ic("mix")+'Zufall</button><button type="button" class="n-dot" data-a="friends">'+ic("chat")+'Chats</button><button type="button" data-a="me">'+ic("user")+'Profil</button></nav>'
     ap="<script>\n"+r("app.js")+"\n</script>";assert ap in h
-    h=h.replace(ap,bot+"\n"+ap+"\n<script>\n"+r("neu/icons.js")+"window.MOKI_NCOL="+json.dumps(_ncol())+";\n"+r("neu/neu.js")+"\n</script>",1)
+    h=h.replace(ap,bot+"\n"+ap+"\n<script>\n"+r("neu/icons.js")+"window.MOKI_NCOL="+json.dumps(_ncol())+";\n"+r("neu/neu.js").replace("/*PROFIL*/",r("neu/profil.js"))+"\n</script>",1)
     css=r("neu/neu.css").replace("__FONT__",base64.b64encode(open("neu/inter.woff2","rb").read()).decode())
     # Bildschirme aelterer Updates raus: Wartung/Countdown, Update-Uebersicht, Kino-Einleitung, Konto-Update, Premium-Trailer, Nikolaus-Gewinner
     h,c=re.subn(r'<script>\n\(function \(\) \{\n  // Mega-Intro.*?</script>\n','',h,count=1,flags=re.S);assert c==1
