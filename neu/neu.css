@@ -225,6 +225,9 @@ html.n-kb .n-drawer{border-bottom-left-radius:0;box-shadow:0 25vh 0 0 var(--pane
 /* GIFs */
 .n-gb{font-size:13px;font-weight:850;letter-spacing:.02em}.n-gb[aria-expanded=true],.n-cf [data-a=tray][aria-expanded=true]{background:var(--accent);color:var(--on)}
 .n-gg>div{columns:3;column-gap:8px}.n-gg{height:min(300px,36vh);overflow-y:auto;overscroll-behavior:contain;padding:2px 16px 8px}.n-gg p{padding:20px 0;text-align:center}.n-gg button{display:block;width:100%;margin:0 0 8px;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--well);cursor:pointer;break-inside:avoid}.n-gg img{display:block;width:100%;height:auto}.n-gg button:hover{box-shadow:0 0 0 3px var(--accent)}
+.n-gg button{position:relative}.n-tg .tgi{position:relative;display:block;border-radius:14px;overflow:hidden;margin-bottom:5px}.n-tg .tgi img{margin:0}
+.n-gg.cool button::after,.n-gg button.cool::after,.n-tg.cool .tgi::after,.n-tg button.cool .tgi::after{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:calc(100% + 2px);pointer-events:none;-webkit-backdrop-filter:grayscale(1) brightness(.55);backdrop-filter:grayscale(1) brightness(.55);animation:n-fill var(--cd) linear var(--ce) both}
+@keyframes n-fill{to{height:0}}
 .n-gby{padding:4px 16px 8px;font-size:12px;color:var(--muted);text-align:right;letter-spacing:.02em}.n-gby b{color:#fff}
 .n-gpr{display:flex;align-items:center;gap:14px;padding:4px 16px 14px}.n-gpr>.i{flex:none;width:26px;height:26px;color:#ffd23f}.n-gpr>div{flex:1}.n-gpr b{display:block;font-size:15px}.n-gpr span{font-size:13.5px;color:var(--muted);line-height:1.4;display:block}
 .n-gif{position:relative;display:block;width:min(220px,58vw);border-radius:18px;overflow:hidden;background:var(--well)}.n-gif img{display:block;width:100%;height:100%;object-fit:cover}.n-gif small{position:absolute;left:8px;bottom:7px;padding:2px 7px;border-radius:7px;background:#000a;color:#fff;font-size:10px;font-weight:800;letter-spacing:.05em}

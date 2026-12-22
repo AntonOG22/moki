@@ -370,8 +370,11 @@
   let lastS = 0, coolT = 0;
   const same = m => (m.f ? "%" + m.f.i : m.g ? "#" + m.g : m.t || "").trim().toLowerCase();
   function coolLeft(to, m) { const my = (to === cw ? msgs : CH.c[to] || []).filter(x => x.me).concat(pend(to)).slice(-2), dbl = m && my.length === 2 && my.every(x => same(x) === same(m)); return Math.max(0, lastS + (dbl ? 8000 : 5000) - Date.now()); }
+  // GIFs und Spiele im Chat werden grau und laufen von unten wieder mit Farbe voll, bis man wieder senden darf
+  function grey(e, from, len) { const s = from + "/" + len; if (Date.now() >= from + len) { e.classList.remove("cool"); return; } if (e.dataset.s === s && e.classList.contains("cool")) return; e.dataset.s = s; e.classList.remove("cool"); void e.offsetWidth; e.style.setProperty("--cd", len + "ms"); e.style.setProperty("--ce", from - Date.now() + "ms"); e.classList.add("cool"); }
+  function greyOne(b, ms) { const g = b.closest(".n-gg,.n-tg"); if (g && !g.classList.contains("cool")) { const t = Date.now(); grey(b, t, ms); setTimeout(() => b.classList.remove("cool"), ms + 30); } if (b.animate) b.animate([{ transform: "scale(1)" }, { transform: "scale(.95)" }, { transform: "scale(1)" }], 200); coolUi(); }
   function coolUi() {
-    clearTimeout(coolT); const b = $(".n-snd"), i = $("#n-ci"); if (!b) return; const ms = coolLeft(cw, { t: i ? i.value : "" }), n = Math.ceil(ms / 1000);
+    clearTimeout(coolT); ["#n-gg", "#n-tg"].forEach(q => { const e = $(q); if (e) grey(e, lastS, 5000); }); const b = $(".n-snd"), i = $("#n-ci"); if (!b) return; const ms = coolLeft(cw, { t: i ? i.value : "" }), n = Math.ceil(ms / 1000);
     if (b.dataset.c !== String(n)) { b.dataset.c = n; b.innerHTML = n ? `<b>${n}</b>` : ic("send"); b.classList.toggle("cool", !!n); b.setAttribute("aria-label", n ? `Senden, noch ${n} Sekunden warten` : "Senden"); }
     if (n) coolT = setTimeout(coolUi, 200);
   }
@@ -430,7 +433,7 @@
   }
   function gifTray(b) {
     const t = $("#n-gifs"), o = $("#n-tray"); o.hidden = true; $('[data-a="tray"]').setAttribute("aria-expanded", "false"); t.hidden = !t.hidden; b.setAttribute("aria-expanded", !t.hidden); if (t.hidden) return;
-    if (A().prem) { t.innerHTML = `<label class="n-ts2">${ic("find")}<input id="n-gq" type="text" maxlength="50" autocomplete="off" spellcheck="false" placeholder="GIFs suchen" aria-label="GIFs suchen"></label><div class="n-gg" id="n-gg"></div><p class="n-gby">Powered By <b>GIPHY</b></p>`; gifs(); if (matchMedia("(hover:hover)").matches) $("#n-gq").focus(); }
+    if (A().prem) { t.innerHTML = `<label class="n-ts2">${ic("find")}<input id="n-gq" type="text" maxlength="50" autocomplete="off" spellcheck="false" placeholder="GIFs suchen" aria-label="GIFs suchen"></label><div class="n-gg" id="n-gg"></div><p class="n-gby">Powered By <b>GIPHY</b></p>`; gifs(); coolUi(); if (matchMedia("(hover:hover)").matches) $("#n-gq").focus(); }
     else t.innerHTML = `<div class="n-gpr">${ic("gem")}<div><b>GIFs gibt es mit Moki Premium</b><span>Damit kannst du allen deinen Freunden GIFs schicken. Ansehen kann sie jeder.</span></div><button class="n-b go sm" type="button" data-a="gprem">Ansehen</button></div>`;
     const c = $("#n-cm"); c.scrollTop = c.scrollHeight;
   }
@@ -438,7 +441,7 @@
   document.addEventListener("keydown", e => { if (e.target.id === "n-gq" && e.key === "Enter") { e.preventDefault(); clearTimeout(gT); gifs(); } });
   function paintTray() {
     const v = $("#n-tq").value.trim(), r = v ? find(v, 200) : null, l = r ? r.l : [...new Set([...recent, ...favs, ...topGames().map(g => g.id), ...games.map(g => g.id)])].map(by).filter(g => g && g.image);
-    $("#n-tg").innerHTML = (r && !l.length ? '<p class="n-mut">Kein Spiel gefunden.</p>' : "") + l.map(g => `<button type="button" data-send="${g.id}" aria-label="${esc(g.title)} schicken"><img src="${g.image}" alt="" loading="lazy"><span>${esc(g.title)}</span></button>`).join(""); $("#n-tg").scrollTop = 0;
+    $("#n-tg").innerHTML = (r && !l.length ? '<p class="n-mut">Kein Spiel gefunden.</p>' : "") + l.map(g => `<button type="button" data-send="${g.id}" aria-label="${esc(g.title)} schicken"><i class="tgi"><img src="${g.image}" alt="" loading="lazy"></i><span>${esc(g.title)}</span></button>`).join(""); $("#n-tg").scrollTop = 0; coolUi();
   }
   document.addEventListener("input", e => { if (e.target.id === "n-tq") paintTray(); });
   document.addEventListener("submit", async e => {
@@ -520,8 +523,8 @@
     if (d.rail) { const r = $(".n-rail"); return r.scrollBy({ left: d.rail * r.clientWidth * .8, behavior: "smooth" }); }
     if (d.fil != null) { fil = d.fil; $$(".n-tools [data-fil]").forEach(x => x.setAttribute("aria-pressed", x.dataset.fil === fil)); return paintGrid(true); }
     if (d.sort) { sort = d.sort; $(".n-tools .n-pick>.n-b span").textContent = sorts().find(x => x[0] === sort)[1]; $$("[data-sort]").forEach(x => x.setAttribute("aria-selected", x.dataset.sort === sort)); menus(); return paintGrid(true); }
-    if (d.gif) { const x = gHit[d.gif]; if (!x || !cw) return; const w = coolLeft(cw, { f: x }); if (w) { toast(`Noch ${Math.ceil(w / 1000)} Sekunden warten`); return coolHit(); } ACT.gif($('[data-a="gif"]')); send(cw, { f: { i: x.i, u: x.u, w: x.w, h: x.h } }); return; }
-    if (d.send) { const to = d.to || cw, w = coolLeft(to, { g: d.send }); if (w) { toast(`Noch ${Math.ceil(w / 1000)} Sekunden warten`); return coolHit(); } b.disabled = true; const ok = await send(to, { g: d.send }); if (d.to) { if (ok) { b.innerHTML = ic("check") + "Geschickt"; toast(ok === "wait" ? gname(d.send) + " wird gesendet, sobald du wieder Netz hast" : gname(d.send) + " an " + to + " geschickt"); } else b.disabled = false; } else { b.disabled = false; if (ok && $("#n-tray") && !$("#n-tray").hidden) ACT.tray($('[data-a="tray"]')); } return; }
+    if (d.gif) { const x = gHit[d.gif]; if (!x || !cw) return; const w = coolLeft(cw, { f: x }); if (w) return greyOne(b, w); send(cw, { f: { i: x.i, u: x.u, w: x.w, h: x.h } }); return; }
+    if (d.send) { const to = d.to || cw, w = coolLeft(to, { g: d.send }); if (w) { if (!d.to) return greyOne(b, w); const h = b.innerHTML; b.disabled = true; const z = Date.now() + w, f = () => { const n = Math.ceil((z - Date.now()) / 1000); if (!b.isConnected) return; if (n > 0) { b.textContent = "Gleich, " + n; setTimeout(f, 200); } else { b.innerHTML = h; b.disabled = false; } }; f(); return; } b.disabled = true; const ok = await send(to, { g: d.send }); if (d.to) { if (ok) { b.innerHTML = ic("check") + "Geschickt"; toast(ok === "wait" ? gname(d.send) + " wird gesendet, sobald du wieder Netz hast" : gname(d.send) + " an " + to + " geschickt"); } else b.disabled = false; } else { b.disabled = false; if (ok && $("#n-tray") && !$("#n-tray").hidden) ACT.tray($('[data-a="tray"]')); } return; }
     if (d.chat) return chat(d.chat);
     if (d.prof) return window.MOKI_SOCIAL && MOKI_SOCIAL.profile(d.prof);
     if (d.ans) { b.disabled = true; const r = await act("moki_soc_answer", { p_name: d.n, p_ok: d.ans === "1" }); if (r.err) toast(etxt(r)); else if (d.ans === "1") toast("Du und " + d.n + " seid jetzt befreundet"); busy = false; return poll(); }
