@@ -278,6 +278,9 @@
   function setLock(u) { lockU = u && u > Date.now() ? u : 0; clearTimeout(lockT); if (lockU) lockT = setTimeout(() => setLock(0), Math.min(lockU - Date.now() + 500, 2e9)); const f = $("#n-cf"), l = $("#n-lock"); if (!f || !l) return; f.hidden = !!lockU; l.hidden = !lockU; if (lockU) { $("b", l).textContent = lockTxt(); const t = $("#n-tray"); if (t) t.hidden = true; } }
   function modNote(t) { const e = $("#n-mod"); if (!e) return toast(t); e.innerHTML = `<span>${esc(t)}</span><button class="n-ib" type="button" data-a="modx" aria-label="Hinweis schließen">${ic("x")}</button>`; e.hidden = false; }
   const helpHtml = () => `<div class="n-help"><b>Geht es dir nicht gut?</b><p>Du musst damit nicht allein sein. Hier hört dir jemand zu, kostenlos und ohne deinen Namen:</p><p><b>116 111</b> Nummer gegen Kummer, für Kinder und Jugendliche<br><b>0800 111 0 111</b> TelefonSeelsorge, Tag und Nacht</p><p>In Österreich und der Schweiz: <b>147</b>. In akuter Gefahr: <b>112</b>.</p></div>`;
+  // Warnung nur beim Empfaenger, direkt unter der Frage (je Art nur unter der neuesten)
+  const ASKW = { nummer: ["Gib deine Nummer nicht weiter", "Jemand fragt nach deiner Nummer. Behalte sie für dich, auch wenn die Person nett wirkt."], ort: ["Verrate nicht, wo du wohnst", "Auch Straße, Stadt und Schule gehören nicht in den Chat. Du musst auf so eine Frage nicht antworten."] };
+  const askHtml = k => `<div class="n-ask" role="alert"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6z"/><path d="M12 8v5M12 16v.5"/></svg><div><b>${ASKW[k][0]}</b><p>${ASKW[k][1]}</p><button class="n-b sm" type="button" data-a="rep">Chat melden</button></div></div>`;
   const NET = "Keine Verbindung. Versuch es nochmal.";
   const badge = () => { const n = S.friends.reduce((a, f) => a + (f.mute ? 0 : f.un), 0) + S.inn.length; $$(".n-dot").forEach(b => { b.dataset.n = n > 99 ? "99+" : n || ""; b.classList.toggle("has", n > 0); b.setAttribute("aria-label", "Freunde und Chats" + (n ? `, ${n} neu` : "")); }); barSync(); };
   function cached() { const n = A().name; if (n && first && !S.friends.length && cAcc().f) { S = CH.f; badge(); if (mode === "list") paintList(); } }
@@ -339,7 +342,7 @@
   function netState(ok) { bad = ok ? 0 : bad + 1; const e = $("#n-net"); if (e) { e.hidden = bad < 2; e.textContent = pend(cw).some(m => !m.i) ? "Schlechtes Netz. Deine Nachricht wird automatisch gesendet, sobald es geht." : "Schlechtes Netz. Neue Nachrichten kommen, sobald es geht."; } }
   function paintMsgs(jump) {
     const c = $("#n-cm"); if (!c || !cw) return; const q = pend(cw), end = c.scrollHeight - c.scrollTop - c.clientHeight < 90, n = +c.dataset.n || 0, last = msgs.length ? msgs[msgs.length - 1].i : 0;
-    c.innerHTML = msgs.length || q.length ? `<p class="n-rule">Nachrichten werden automatisch geprüft. Keine Beleidigungen, keine Adressen, keine Telefonnummern.</p>` + msgs.map(msgHtml).join("") + q.map(m => msgHtml({ me: 1, t: m.t, g: m.g, z: m.z, w: m.i ? 0 : m.tr || qN ? 2 : 1 })).join("") + (help ? helpHtml() : "") : `<p class="n-mut" style="text-align:center;margin:auto">${loaded ? `Schreib ${esc(cw)} die erste Nachricht.<br><small>Nachrichten werden automatisch geprüft.</small>` : "Lade Chat …"}</p>`;
+    c.innerHTML = msgs.length || q.length ? `<p class="n-rule">Nachrichten werden automatisch geprüft. Keine Beleidigungen, keine Adressen, keine Telefonnummern.</p>` + msgs.map((m, k) => msgHtml(m) + (ASKW[m.a] && !msgs.slice(k + 1).some(x => x.a === m.a) ? askHtml(m.a) : "")).join("") + q.map(m => msgHtml({ me: 1, t: m.t, g: m.g, z: m.z, w: m.i ? 0 : m.tr || qN ? 2 : 1 })).join("") + (help ? helpHtml() : "") : `<p class="n-mut" style="text-align:center;margin:auto">${loaded ? `Schreib ${esc(cw)} die erste Nachricht.<br><small>Nachrichten werden automatisch geprüft.</small>` : "Lade Chat …"}</p>`;
     c.dataset.n = last; if (!jump && n && last > n && c.querySelector(".n-ms:last-of-type")) { const e = [...c.querySelectorAll(".n-ms")].pop(); e.classList.add("nw"); }
     if (jump || end) c.scrollTop = c.scrollHeight;
   }
@@ -353,7 +356,7 @@
         const nw = r.msgs.filter(m => !msgs.some(x => x.i === m.i)), was = loaded; loaded = true; netState(true); nextGet = 0;
         if (nw.length) {
           msgs = msgs.concat(nw).sort((a, b) => a.i - b.i); const got = new Set(nw.map(m => m.c).filter(Boolean)); CH.q = CH.q.filter(m => !got.has(m.id) && !(m.i && nw.some(x => x.i === m.i)));
-          CH.c[n] = msgs.map(m => ({ i: m.i, me: m.me, t: m.t, g: m.g, z: m.z })); cSave();
+          CH.c[n] = msgs.map(m => ({ i: m.i, me: m.me, t: m.t, g: m.g, z: m.z, a: m.a || undefined })); cSave();
         }
         if (nw.length || !was) paintMsgs(!was || nw.some(m => m.me));
         $("#n-warn").hidden = !r.warn; if (init || (r.lock || 0) !== lockU) setLock(r.lock);   // Pause kann im Admin-Panel beendet werden
@@ -460,11 +463,12 @@
   // ---------- Klicks ----------
   const menus = () => $$(".n-menu:not([hidden])").forEach(m => { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); });
   const ACT = {
-    close: hide, friends, modx() { $("#n-mod").hidden = true; const i = $("#n-ci"); if (i) i.focus(); }, rnd() { document.getElementById("rnd").click(); }, login() { hide(); A().auth("in"); }, signup() { hide(); A().auth("up"); }, invite() { hide(); document.getElementById("inv").click(); }, me() { document.getElementById("acc").click(); },
+    close: hide, friends, rep(b, e) { const m = $(".n-ct .n-menu"); if (m) repMenu(m); e.stopPropagation(); }, modx() { $("#n-mod").hidden = true; const i = $("#n-ci"); if (i) i.focus(); }, rnd() { document.getElementById("rnd").click(); }, login() { hide(); A().auth("in"); }, signup() { hide(); A().auth("up"); }, invite() { hide(); document.getElementById("inv").click(); }, me() { document.getElementById("acc").click(); },
     menu(b, e) { const m = b.nextElementSibling, o = m.hidden; menus(); m.hidden = !o; b.setAttribute("aria-expanded", o); if (o && e.detail === 0) $("button", m).focus(); },
     tray(b) { const t = $("#n-tray"); t.hidden = !t.hidden; b.setAttribute("aria-expanded", !t.hidden); if (!t.hidden) { $("#n-tq").value = ""; paintTray(); if (matchMedia("(hover:hover)").matches) $("#n-tq").focus(); } const c = $("#n-cm"); c.scrollTop = c.scrollHeight; },
     size(b) { D.sm = D.sm ? 0 : 1; save(); paintGrid(); b.innerHTML = ic(D.sm ? "grid" : "dense"); b.setAttribute("aria-label", (D.sm ? "Große" : "Kleine") + " Kacheln"); }
   };
+  function repMenu(m) { m.innerHTML = `<p>Was ist passiert?</p>${WHY.map((w, i) => `<button type="button" data-soc="report" data-why="${i}" data-n="${esc(cw)}">${w}</button>`).join("")}<button type="button" data-a="nomenu">Abbrechen</button>`; m.hidden = false; m.previousElementSibling.setAttribute("aria-expanded", "true"); $("button", m).focus({ preventScroll: true }); }
   const ASK = { remove: ["Freund entfernen?", "Entfernen"], block: ["Wirklich blockieren?", "Blockieren"] };
   // auf body (vor den Klick-Listenern in app.js, aber nach dem Tester-Modus, der in der Capture-Phase laeuft)
   document.body.addEventListener("click", async e => {
@@ -488,7 +492,7 @@
     if (d.chat) return chat(d.chat);
     if (d.prof) return window.MOKI_SOCIAL && MOKI_SOCIAL.profile(d.prof);
     if (d.ans) { b.disabled = true; const r = await act("moki_soc_answer", { p_name: d.n, p_ok: d.ans === "1" }); if (r.err) toast(etxt(r)); else if (d.ans === "1") toast("Du und " + d.n + " seid jetzt befreundet"); busy = false; return poll(); }
-    if (d.ask) { const a = ASK[d.ask], m = b.closest(".n-menu"); if (d.ask === "report") { m.innerHTML = `<p>Was ist passiert?</p>${WHY.map((w, i) => `<button type="button" data-soc="report" data-why="${i}" data-n="${esc(cw)}">${w}</button>`).join("")}<button type="button" data-a="nomenu">Abbrechen</button>`; e.stopPropagation(); $("button", m).focus(); return; } m.innerHTML = `<button type="button" disabled style="opacity:.8;cursor:default">${a[0]}</button><button type="button" data-soc="${d.ask}" data-n="${esc(cw)}">${a[1]}</button><button type="button" data-a="nomenu">Abbrechen</button>`; e.stopPropagation(); return; }
+    if (d.ask) { const a = ASK[d.ask], m = b.closest(".n-menu"); if (d.ask === "report") { repMenu(m); e.stopPropagation(); return; } m.innerHTML = `<button type="button" disabled style="opacity:.8;cursor:default">${a[0]}</button><button type="button" data-soc="${d.ask}" data-n="${esc(cw)}">${a[1]}</button><button type="button" data-a="nomenu">Abbrechen</button>`; e.stopPropagation(); return; }
     if (d.a === "nomenu") { menus(); return paintHead(); }
     if (d.soc) {
       const n = d.n; menus(); const r = d.soc === "report" ? await act("moki_soc_report", { p_name: n, p_why: WHY[+d.why] || null }) : await act("moki_soc_set", { p_name: n, p_act: d.soc });
