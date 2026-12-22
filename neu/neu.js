@@ -271,11 +271,11 @@
   const clock = z => { const d = new Date(z), n = new Date(), t = d.toLocaleTimeString("de", { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === n.toDateString() ? t : d.toLocaleDateString("de", { day: "numeric", month: "numeric" }) + " " + t; };
   const gname = id => (by(id) || {}).title || "ein Spiel";
   const lastTxt = p => p.last ? (p.last.me ? "Du: " : "") + (p.last.g ? gname(p.last.g) + " geschickt" : p.last.t) : "Noch keine Nachrichten";
-  const ERR = { name: "Dieses Konto gibt es nicht. Prüfe die Schreibweise.", self: "Das bist du selbst.", already: "Ihr seid schon befreundet.", sent: "Deine Anfrage ist schon unterwegs.", limit: "Das war zu viel auf einmal. Versuch es später nochmal.", ban: "Dein Konto ist gerade gesperrt.", friend: "Ihr seid nicht mehr befreundet.", len: "Die Nachricht ist leer oder zu lang.", session: "Bitte melde dich neu an." };
+  const ERR = { prem: "GIFs gibt es nur mit Moki Premium.", gif: "Dieses GIF ist hier nicht erlaubt.", off: "GIFs sind gerade nicht verfügbar. Bitte versuch es später erneut.", name: "Dieses Konto gibt es nicht. Prüfe die Schreibweise.", self: "Das bist du selbst.", already: "Ihr seid schon befreundet.", sent: "Deine Anfrage ist schon unterwegs.", limit: "Das war zu viel auf einmal. Versuch es später nochmal.", ban: "Dein Konto ist gerade gesperrt.", friend: "Ihr seid nicht mehr befreundet.", len: "Die Nachricht ist leer oder zu lang.", session: "Bitte melde dich neu an." };
   const MOD = { hass: "Nicht gesendet: Das ist menschenverachtend.", drohung: "Nicht gesendet: Drohungen sind hier verboten.", sex: "Nicht gesendet: Sexuelle Inhalte sind hier verboten.", beleidigung: "Nicht gesendet: Bitte schreib das ohne Beleidigung.", privat: "Nicht gesendet: Telefonnummern, E-Mails und Adressen gehören nicht in den Chat.", link: "Nicht gesendet: Links zu anderen Seiten sind gesperrt.", spam: "Nicht gesendet: Das hast du gerade schon mehrmals geschickt." };
   const WHY = ["Beleidigung oder Hass", "Drohung", "Sexuelle Inhalte", "Fragt nach Fotos oder Adresse", "Spam"];
   let lockU = 0, lockT = 0; const lockTxt = () => { const d = new Date(lockU); return "Chat-Pause bis " + (d.toDateString() === new Date().toDateString() ? "" : "morgen, ") + d.toLocaleTimeString("de", { hour: "2-digit", minute: "2-digit" }) + " Uhr"; };
-  function setLock(u) { lockU = u && u > Date.now() ? u : 0; clearTimeout(lockT); if (lockU) lockT = setTimeout(() => setLock(0), Math.min(lockU - Date.now() + 500, 2e9)); const f = $("#n-cf"), l = $("#n-lock"); if (!f || !l) return; f.hidden = !!lockU; l.hidden = !lockU; if (lockU) { $("b", l).textContent = lockTxt(); const t = $("#n-tray"); if (t) t.hidden = true; } }
+  function setLock(u) { lockU = u && u > Date.now() ? u : 0; clearTimeout(lockT); if (lockU) lockT = setTimeout(() => setLock(0), Math.min(lockU - Date.now() + 500, 2e9)); const f = $("#n-cf"), l = $("#n-lock"); if (!f || !l) return; f.hidden = !!lockU; l.hidden = !lockU; if (lockU) { $("b", l).textContent = lockTxt(); const t = $("#n-tray"); if (t) t.hidden = true; const u = $("#n-gifs"); if (u) u.hidden = true; } }
   function modNote(t) { const e = $("#n-mod"); if (!e) return toast(t); e.innerHTML = `<span>${esc(t)}</span><button class="n-ib" type="button" data-a="modx" aria-label="Hinweis schließen">${ic("x")}</button>`; e.hidden = false; }
   const helpHtml = () => `<div class="n-help"><b>Geht es dir nicht gut?</b><p>Du musst damit nicht allein sein. Hier hört dir jemand zu, kostenlos und ohne deinen Namen:</p><p><b>116 111</b> Nummer gegen Kummer, für Kinder und Jugendliche<br><b>0800 111 0 111</b> TelefonSeelsorge, Tag und Nacht</p><p>In Österreich und der Schweiz: <b>147</b>. In akuter Gefahr: <b>112</b>.</p></div>`;
   // Warnung nur beim Empfaenger, direkt unter der Frage (je Art nur unter der neuesten)
@@ -320,10 +320,11 @@
       + `<button class="n-b" type="button" style="width:100%;margin-top:22px" data-a="invite">${ic("share")}Moki-Link teilen</button>`;
   }
   const mtime = m => m.w === 2 ? "Wartet auf Netz" : m.w ? "Wird gesendet" : clock(m.z);
-  const msgHtml = m => m.g ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}"><button class="n-gc" type="button" data-det="${esc(m.g)}">${by(m.g) ? `<img src="${by(m.g).image}" alt="">` : ""}<span><b>${esc(gname(m.g))}</b>${by(m.g) ? "Ansehen und spielen" : "Hier nicht verfügbar"}</span>${ic("play", "f")}</button><time>${mtime(m)}</time></div>` : `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}"><p>${esc(m.t)}</p><time>${mtime(m)}</time></div>`;
+  const gifHtml = f => `<span class="n-gif" style="aspect-ratio:${+f.w || 1}/${+f.h || 1}"><img src="${esc(f.u)}" alt="GIF"><small>GIPHY</small></span>`;
+  const msgHtml = m => m.f && gUrl(m.f.u) ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}">${gifHtml(m.f)}<time>${mtime(m)}</time></div>` : m.g ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}"><button class="n-gc" type="button" data-det="${esc(m.g)}">${by(m.g) ? `<img src="${by(m.g).image}" alt="">` : ""}<span><b>${esc(gname(m.g))}</b>${by(m.g) ? "Ansehen und spielen" : "Hier nicht verfügbar"}</span>${ic("play", "f")}</button><time>${mtime(m)}</time></div>` : `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}"><p>${esc(m.t)}</p><time>${mtime(m)}</time></div>`;
   function chat(n) {
     const p = S.friends.find(f => f.name === n); if (!p) return friends(); p.un = 0; msgs = (cAcc().c[n] || []).slice(); loaded = false; help = false; nextGet = 0; fB = "";
-    show(`<div class="n-ct"><button class="n-ib" type="button" data-a="friends" aria-label="Alle Chats">${ic("back")}</button><button class="who" type="button" data-prof="${esc(n)}" aria-label="Profil von ${esc(n)}"></button><div class="n-pick"><button class="n-ib" type="button" data-a="menu" aria-haspopup="true" aria-expanded="false" aria-label="Mehr">${ic("more")}</button><div class="n-menu" hidden></div></div><button class="n-ib" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button></div><div class="n-net" id="n-net" role="status" hidden></div><div class="n-warn" id="n-warn" role="note" hidden><b>Pass auf dich auf</b><span>In diesem Chat gab es auffällige Fragen. Schick keine Fotos von dir und verrate nicht, wo du wohnst. Zeig den Chat einem Erwachsenen, wenn dir etwas komisch vorkommt.</span></div><div class="n-cm" id="n-cm" role="log"><p class="n-mut" style="text-align:center;margin:auto">Lade Chat …</p></div><div class="n-tray" id="n-tray" hidden><label class="n-ts2">${ic("find")}<input id="n-tq" type="text" autocomplete="off" spellcheck="false" placeholder="Alle Spiele durchsuchen" aria-label="Spiel zum Schicken suchen"></label><div class="n-tg" id="n-tg"></div></div><div class="n-mod" id="n-mod" role="alert" hidden></div><div class="n-paus" id="n-lock" role="status" hidden><b></b><span>Du hast mehrmals gegen die Chat-Regeln verstoßen. Lesen kannst du weiterhin.</span></div><form class="n-cf" id="n-cf"><button type="button" class="n-ib" data-a="tray" aria-label="Spiel schicken" aria-expanded="false">${ic("pad")}</button><input id="n-ci" type="text" maxlength="300" autocomplete="off" placeholder="Nachricht an ${esc(n)}" aria-label="Nachricht an ${esc(n)}"><button class="n-ib n-snd" aria-label="Senden">${ic("send")}</button></form>`, { cls: "n-drawer ch", label: "Chat mit " + n, close: () => { cw = null; mode = ""; } });
+    show(`<div class="n-ct"><button class="n-ib" type="button" data-a="friends" aria-label="Alle Chats">${ic("back")}</button><button class="who" type="button" data-prof="${esc(n)}" aria-label="Profil von ${esc(n)}"></button><div class="n-pick"><button class="n-ib" type="button" data-a="menu" aria-haspopup="true" aria-expanded="false" aria-label="Mehr">${ic("more")}</button><div class="n-menu" hidden></div></div><button class="n-ib" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button></div><div class="n-net" id="n-net" role="status" hidden></div><div class="n-warn" id="n-warn" role="note" hidden><b>Pass auf dich auf</b><span>In diesem Chat gab es auffällige Fragen. Schick keine Fotos von dir und verrate nicht, wo du wohnst. Zeig den Chat einem Erwachsenen, wenn dir etwas komisch vorkommt.</span></div><div class="n-cm" id="n-cm" role="log"><p class="n-mut" style="text-align:center;margin:auto">Lade Chat …</p></div><div class="n-tray" id="n-tray" hidden><label class="n-ts2">${ic("find")}<input id="n-tq" type="text" autocomplete="off" spellcheck="false" placeholder="Alle Spiele durchsuchen" aria-label="Spiel zum Schicken suchen"></label><div class="n-tg" id="n-tg"></div></div><div class="n-mod" id="n-mod" role="alert" hidden></div><div class="n-paus" id="n-lock" role="status" hidden><b></b><span>Du hast mehrmals gegen die Chat-Regeln verstoßen. Lesen kannst du weiterhin.</span></div><div class="n-tray" id="n-gifs" hidden></div><form class="n-cf" id="n-cf"><button type="button" class="n-ib" data-a="tray" aria-label="Spiel schicken" aria-expanded="false">${ic("pad")}</button><button type="button" class="n-ib n-gb" data-a="gif" aria-label="GIF schicken" aria-expanded="false">GIF</button><input id="n-ci" type="text" maxlength="300" autocomplete="off" placeholder="Nachricht an ${esc(n)}" aria-label="Nachricht an ${esc(n)}"><button class="n-ib n-snd" aria-label="Senden">${ic("send")}</button></form>`, { cls: "n-drawer ch", label: "Chat mit " + n, close: () => { cw = null; mode = ""; } });
     cw = n; mode = "chat"; paintHead(); badge(); coolUi(); if (msgs.length || pend(n).length) paintMsgs(true); fetchMsgs(true); flush(); if (matchMedia("(hover:hover)").matches) $("#n-ci").focus();
   }
   function paintHead() {
@@ -342,7 +343,7 @@
   function netState(ok) { bad = ok ? 0 : bad + 1; const e = $("#n-net"); if (e) { e.hidden = bad < 2; e.textContent = pend(cw).some(m => !m.i) ? "Schlechtes Netz. Deine Nachricht wird automatisch gesendet, sobald es geht." : "Schlechtes Netz. Neue Nachrichten kommen, sobald es geht."; } }
   function paintMsgs(jump) {
     const c = $("#n-cm"); if (!c || !cw) return; const q = pend(cw), end = c.scrollHeight - c.scrollTop - c.clientHeight < 90, n = +c.dataset.n || 0, last = msgs.length ? msgs[msgs.length - 1].i : 0;
-    c.innerHTML = msgs.length || q.length ? `<p class="n-rule">Nachrichten werden automatisch geprüft. Keine Beleidigungen, keine Adressen, keine Telefonnummern.</p>` + msgs.map((m, k) => msgHtml(m) + (ASKW[m.a] && !msgs.slice(k + 1).some(x => x.a === m.a) ? askHtml(m.a) : "")).join("") + q.map(m => msgHtml({ me: 1, t: m.t, g: m.g, z: m.z, w: m.i ? 0 : m.tr || qN ? 2 : 1 })).join("") + (help ? helpHtml() : "") : `<p class="n-mut" style="text-align:center;margin:auto">${loaded ? `Schreib ${esc(cw)} die erste Nachricht.<br><small>Nachrichten werden automatisch geprüft.</small>` : "Lade Chat …"}</p>`;
+    c.innerHTML = msgs.length || q.length ? `<p class="n-rule">Nachrichten werden automatisch geprüft. Keine Beleidigungen, keine Adressen, keine Telefonnummern.</p>` + msgs.map((m, k) => msgHtml(m) + (ASKW[m.a] && !msgs.slice(k + 1).some(x => x.a === m.a) ? askHtml(m.a) : "")).join("") + q.map(m => msgHtml({ me: 1, t: m.t, g: m.g, f: m.f, z: m.z, w: m.i ? 0 : m.tr || qN ? 2 : 1 })).join("") + (help ? helpHtml() : "") : `<p class="n-mut" style="text-align:center;margin:auto">${loaded ? `Schreib ${esc(cw)} die erste Nachricht.<br><small>Nachrichten werden automatisch geprüft.</small>` : "Lade Chat …"}</p>`;
     c.dataset.n = last; if (!jump && n && last > n && c.querySelector(".n-ms:last-of-type")) { const e = [...c.querySelectorAll(".n-ms")].pop(); e.classList.add("nw"); }
     if (jump || end) c.scrollTop = c.scrollHeight;
   }
@@ -356,7 +357,7 @@
         const nw = r.msgs.filter(m => !msgs.some(x => x.i === m.i)), was = loaded; loaded = true; netState(true); nextGet = 0;
         if (nw.length) {
           msgs = msgs.concat(nw).sort((a, b) => a.i - b.i); const got = new Set(nw.map(m => m.c).filter(Boolean)); CH.q = CH.q.filter(m => !got.has(m.id) && !(m.i && nw.some(x => x.i === m.i)));
-          CH.c[n] = msgs.map(m => ({ i: m.i, me: m.me, t: m.t, g: m.g, z: m.z, a: m.a || undefined })); cSave();
+          CH.c[n] = msgs.map(m => ({ i: m.i, me: m.me, t: m.t, g: m.g, f: m.f || undefined, z: m.z, a: m.a || undefined })); cSave();
         }
         if (nw.length || !was) paintMsgs(!was || nw.some(m => m.me));
         $("#n-warn").hidden = !r.warn; if (init || (r.lock || 0) !== lockU) setLock(r.lock);   // Pause kann im Admin-Panel beendet werden
@@ -367,7 +368,7 @@
   let qB = false, qT = 0, qN = 0; const waiting = {};
   // Spam-Schutz (der Server prueft dasselbe): alle 5 Sekunden eine Nachricht, nach zweimal demselben Text 3 Sekunden mehr
   let lastS = 0, coolT = 0;
-  const same = m => (m.g ? "#" + m.g : m.t || "").trim().toLowerCase();
+  const same = m => (m.f ? "%" + m.f.i : m.g ? "#" + m.g : m.t || "").trim().toLowerCase();
   function coolLeft(to, m) { const my = (to === cw ? msgs : CH.c[to] || []).filter(x => x.me).concat(pend(to)).slice(-2), dbl = m && my.length === 2 && my.every(x => same(x) === same(m)); return Math.max(0, lastS + (dbl ? 8000 : 5000) - Date.now()); }
   function coolUi() {
     clearTimeout(coolT); const b = $(".n-snd"), i = $("#n-ci"); if (!b) return; const ms = coolLeft(cw, { t: i ? i.value : "" }), n = Math.ceil(ms / 1000);
@@ -379,7 +380,7 @@
   // Ergebnis: true = angekommen, "wait" = wartet auf Netz, false = abgelehnt
   function send(to, m) {
     cAcc(); if (CH.q.filter(x => !x.i).length >= 40) { toast("Es warten schon viele Nachrichten. Versuch es gleich nochmal."); return Promise.resolve(false); }
-    lastS = Date.now(); const x = { id: newId(), to, t: m.t || null, g: m.g || null, z: Date.now() }; CH.q.push(x); cSave(); if (cw === to) { help = false; const e = $("#n-mod"); if (e) e.hidden = true; paintMsgs(true); } coolUi();
+    lastS = Date.now(); const x = { id: newId(), to, t: m.t || null, g: m.g || null, f: m.f || undefined, z: Date.now() }; CH.q.push(x); cSave(); if (cw === to) { help = false; const e = $("#n-mod"); if (e) e.hidden = true; paintMsgs(true); } coolUi();
     const p = new Promise(r => { waiting[x.id] = r; }); flush(); return p;
   }
   const settle = (id, v) => { if (waiting[id]) { waiting[id](v); delete waiting[id]; } };
@@ -388,7 +389,10 @@
     try {
       for (;;) {
         const x = CH.q.find(m => !m.i); if (!x || A().name !== who) break;
-        let r; try { r = await slow(A().call("moki_chat_send", { p_name: x.to, p_txt: x.t, p_game: x.g, p_cid: x.id })); } catch (e) { r = null; }
+        let r; try {
+          if (x.f && !x.fv) { r = await gifFn({ act: "check", id: x.f.i }); if (r.ok) { x.fv = 1; cSave(); } }
+          if (!x.f || x.fv) r = await slow(A().call("moki_chat_send", x.f ? { p_name: x.to, p_gif: x.f.i, p_cid: x.id } : { p_name: x.to, p_txt: x.t, p_game: x.g, p_cid: x.id }));
+        } catch (e) { r = null; }
         if (A().name !== who || CH.n !== who) break;
         if (!r) { x.tr = (x.tr || 0) + 1; cSave(); settle(x.id, "wait"); qN++; if (cw === x.to) { netState(false); paintMsgs(); } qT = setTimeout(flush, Math.min(30000, 1500 * Math.pow(2, Math.min(qN, 5) - 1))); break; }
         qN = 0; const drop = () => { CH.q = CH.q.filter(m => m !== x); cSave(); };
@@ -405,6 +409,29 @@
   addEventListener("online", () => { qN = 0; nextGet = 0; flush(); poll(); if (cw) fetchMsgs(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { nextGet = 0; flush(); } });
   window.MOKI_SOFT_OFFLINE = () => !!(ov && cw);   // im Chat kein Vollbild-Hinweis, Nachrichten warten einfach
+  // ---------- GIFs (Premium): der Browser sucht direkt bei Giphy, in Moki wird nur der Link gespeichert ----------
+  let gKey = "", gT = 0, gN = 0, gTop = null; const gHit = {}, GOFF = "GIFs sind gerade nicht verfügbar. Bitte versuch es später erneut.";
+  async function gifFn(b) { const C = window.MOKI_CFG || {}, r = await slow(fetch(C.sbUrl + "/functions/v1/moki-gif", { method: "POST", headers: { "Content-Type": "application/json", apikey: C.sbKey, Authorization: "Bearer " + C.sbKey }, body: JSON.stringify(Object.assign({ token: A().token }, b)) }), 15000); if (!r.ok) throw new Error("http " + r.status); return r.json(); }
+  const gUrl = u => /^https:\/\/media\d*\.giphy\.com\/[\w\-./?=&%]+$/.test(u || "");
+  async function gifs() {
+    const g = $("#n-gg"), q = $("#n-gq").value.trim().slice(0, 50), n = ++gN; if (!g) return; const say = t => { if (n === gN && g.isConnected) g.innerHTML = `<p class="n-mut">${t}</p>`; };
+    const paint = l => { if (n !== gN || !g.isConnected) return; l.forEach(x => { gHit[x.i] = x; }); g.innerHTML = l.length ? "<div>" + l.map(x => `<button type="button" data-gif="${esc(x.i)}" aria-label="${esc(x.t || "GIF")} schicken"><img src="${esc(x.u)}" alt="" style="aspect-ratio:${x.w}/${x.h}"></button>`).join("") + "</div>" : '<p class="n-mut">Kein GIF gefunden.</p>'; g.scrollTop = 0; };
+    if (!q && gTop && Date.now() - gTop.z < 600000) return paint(gTop.l); if (q.length === 1) return; say("Lade GIFs …");
+    try {
+      if (!gKey) { const r = await gifFn({ act: "key" }); if (!r.ok) return say(r.err === "prem" ? "GIFs gibt es nur mit Moki Premium." : GOFF); gKey = r.key; } if (n !== gN) return;
+      const r = await slow(fetch(`https://api.giphy.com/v1/gifs/${q ? "search" : "trending"}?api_key=${encodeURIComponent(gKey)}&limit=24&rating=g&bundle=messaging_non_clips${q ? "&lang=de&q=" + encodeURIComponent(q) : ""}`)); if (!r.ok) { if (r.status === 401 || r.status === 403) gKey = ""; return say(GOFF); }
+      const l = ((await r.json()).data || []).map(d => { const f = (d.images || {}).fixed_width || {}; return { i: d.id, t: d.title, u: f.webp || f.url, w: +f.width || 200, h: +f.height || 200 }; }).filter(x => /^[A-Za-z0-9]{4,40}$/.test(x.i) && gUrl(x.u));
+      if (!q) gTop = { z: Date.now(), l }; paint(l);
+    } catch (e) { say(GOFF); }
+  }
+  function gifTray(b) {
+    const t = $("#n-gifs"), o = $("#n-tray"); o.hidden = true; $('[data-a="tray"]').setAttribute("aria-expanded", "false"); t.hidden = !t.hidden; b.setAttribute("aria-expanded", !t.hidden); if (t.hidden) return;
+    if (A().prem) { t.innerHTML = `<label class="n-ts2">${ic("find")}<input id="n-gq" type="text" maxlength="50" autocomplete="off" spellcheck="false" placeholder="GIFs suchen" aria-label="GIFs suchen"></label><div class="n-gg" id="n-gg"></div><p class="n-gby">Powered By <b>GIPHY</b></p>`; gifs(); if (matchMedia("(hover:hover)").matches) $("#n-gq").focus(); }
+    else t.innerHTML = `<div class="n-gpr">${ic("gem")}<div><b>GIFs gibt es mit Moki Premium</b><span>Damit kannst du allen deinen Freunden GIFs schicken. Ansehen kann sie jeder.</span></div><button class="n-b go sm" type="button" data-a="gprem">Ansehen</button></div>`;
+    const c = $("#n-cm"); c.scrollTop = c.scrollHeight;
+  }
+  document.addEventListener("input", e => { if (e.target.id === "n-gq") { clearTimeout(gT); gT = setTimeout(gifs, 700); } });
+  document.addEventListener("keydown", e => { if (e.target.id === "n-gq" && e.key === "Enter") { e.preventDefault(); clearTimeout(gT); gifs(); } });
   function paintTray() {
     const v = $("#n-tq").value.trim(), r = v ? find(v, 200) : null, l = r ? r.l : [...new Set([...recent, ...favs, ...topGames().map(g => g.id), ...games.map(g => g.id)])].map(by).filter(g => g && g.image);
     $("#n-tg").innerHTML = (r && !l.length ? '<p class="n-mut">Kein Spiel gefunden.</p>' : "") + l.map(g => `<button type="button" data-send="${g.id}" aria-label="${esc(g.title)} schicken"><img src="${g.image}" alt="" loading="lazy"><span>${esc(g.title)}</span></button>`).join(""); $("#n-tg").scrollTop = 0;
@@ -465,7 +492,8 @@
   const ACT = {
     close: hide, friends, rep(b, e) { const m = $(".n-ct .n-menu"); if (m) repMenu(m); e.stopPropagation(); }, modx() { $("#n-mod").hidden = true; const i = $("#n-ci"); if (i) i.focus(); }, rnd() { document.getElementById("rnd").click(); }, login() { hide(); A().auth("in"); }, signup() { hide(); A().auth("up"); }, invite() { hide(); document.getElementById("inv").click(); }, me() { document.getElementById("acc").click(); },
     menu(b, e) { const m = b.nextElementSibling, o = m.hidden; menus(); m.hidden = !o; b.setAttribute("aria-expanded", o); if (o && e.detail === 0) $("button", m).focus(); },
-    tray(b) { const t = $("#n-tray"); t.hidden = !t.hidden; b.setAttribute("aria-expanded", !t.hidden); if (!t.hidden) { $("#n-tq").value = ""; paintTray(); if (matchMedia("(hover:hover)").matches) $("#n-tq").focus(); } const c = $("#n-cm"); c.scrollTop = c.scrollHeight; },
+    gif(b) { gifTray(b); }, gprem() { hide(); if (window.MOKI_PREMIUM) MOKI_PREMIUM.open(); },
+    tray(b) { $("#n-gifs").hidden = true; $('[data-a="gif"]').setAttribute("aria-expanded", "false"); const t = $("#n-tray"); t.hidden = !t.hidden; b.setAttribute("aria-expanded", !t.hidden); if (!t.hidden) { $("#n-tq").value = ""; paintTray(); if (matchMedia("(hover:hover)").matches) $("#n-tq").focus(); } const c = $("#n-cm"); c.scrollTop = c.scrollHeight; },
     size(b) { D.sm = D.sm ? 0 : 1; save(); paintGrid(); b.innerHTML = ic(D.sm ? "grid" : "dense"); b.setAttribute("aria-label", (D.sm ? "Große" : "Kleine") + " Kacheln"); }
   };
   function repMenu(m) { m.innerHTML = `<p>Was ist passiert?</p>${WHY.map((w, i) => `<button type="button" data-soc="report" data-why="${i}" data-n="${esc(cw)}">${w}</button>`).join("")}<button type="button" data-a="nomenu">Abbrechen</button>`; m.hidden = false; m.previousElementSibling.setAttribute("aria-expanded", "true"); $("button", m).focus({ preventScroll: true }); }
@@ -488,6 +516,7 @@
     if (d.rail) { const r = $(".n-rail"); return r.scrollBy({ left: d.rail * r.clientWidth * .8, behavior: "smooth" }); }
     if (d.fil != null) { fil = d.fil; $$(".n-tools [data-fil]").forEach(x => x.setAttribute("aria-pressed", x.dataset.fil === fil)); return paintGrid(true); }
     if (d.sort) { sort = d.sort; $(".n-tools .n-pick>.n-b span").textContent = sorts().find(x => x[0] === sort)[1]; $$("[data-sort]").forEach(x => x.setAttribute("aria-selected", x.dataset.sort === sort)); menus(); return paintGrid(true); }
+    if (d.gif) { const x = gHit[d.gif]; if (!x || !cw) return; const w = coolLeft(cw, { f: x }); if (w) { toast(`Noch ${Math.ceil(w / 1000)} Sekunden warten`); return coolHit(); } ACT.gif($('[data-a="gif"]')); send(cw, { f: { i: x.i, u: x.u, w: x.w, h: x.h } }); return; }
     if (d.send) { const to = d.to || cw, w = coolLeft(to, { g: d.send }); if (w) { toast(`Noch ${Math.ceil(w / 1000)} Sekunden warten`); return coolHit(); } b.disabled = true; const ok = await send(to, { g: d.send }); if (d.to) { if (ok) { b.innerHTML = ic("check") + "Geschickt"; toast(ok === "wait" ? gname(d.send) + " wird gesendet, sobald du wieder Netz hast" : gname(d.send) + " an " + to + " geschickt"); } else b.disabled = false; } else { b.disabled = false; if (ok && $("#n-tray") && !$("#n-tray").hidden) ACT.tray($('[data-a="tray"]')); } return; }
     if (d.chat) return chat(d.chat);
     if (d.prof) return window.MOKI_SOCIAL && MOKI_SOCIAL.profile(d.prof);
@@ -522,19 +551,28 @@
     const mt = $('meta[name="viewport"]'), vv = window.visualViewport, root = document.documentElement; if (!vv || !(navigator.maxTouchPoints > 0 || matchMedia("(any-pointer:coarse)").matches)) return;   // auch iPad mit Tastatur oder Trackpad
     if (mt && !/interactive-widget/.test(mt.content)) mt.content += ",interactive-widget=resizes-content";   // Android: Seite wird kleiner statt zu verrutschen
     const field = e => e && /^(INPUT|TEXTAREA)$/.test(e.tagName) && !/^(checkbox|radio|range|button|submit|file)$/.test(e.type), boxed = e => e.closest && e.closest(".n-ov,.modal,.advm,#moki-terms");
-    let full = innerHeight, y = 0, on = false, w = innerWidth, raf = 0;
+    const ios = /iP(ad|hone|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1); root.classList.toggle("n-ios", ios);
+    // Damit nichts springt: Beim Antippen wird sofort die zuletzt gemessene Tastaturhoehe benutzt, und beim Schliessen bleibt das Schreibfeld
+    // stehen, bis die Tastatur wirklich weg ist.
+    let full = innerHeight, y = 0, on = false, w = innerWidth, raf = 0, open = false, shut = 0, till = 0, sT = 0; const KH = "moki-ss-kb"; let kh = store.get(KH, null) || {};
     const lay = () => {
-      raf = 0; if (innerWidth !== w) { w = innerWidth; full = innerHeight; } const act = field(document.activeElement); if (!act) full = Math.max(full, innerHeight);
-      const kb = act && vv.scale < 1.05 && (full - vv.height > 30 || vv.offsetTop > 2);   // auch die schmale Leiste am iPad mit externer Tastatur
+      raf = 0; if (innerWidth !== w) { w = innerWidth; full = innerHeight; till = 0; } const act = field(document.activeElement), now = Date.now(); if (!act && !open) full = Math.max(full, innerHeight);
+      const real = full - vv.height > 30 || vv.offsetTop > 2, guess = act && now < till && !real, kb = vv.scale < 1.05 && ((act && (real || guess)) || (!act && open && real && now - shut < 1200));
+      if (kb) { const h = Math.round(guess ? kh[w] : vv.height); root.style.setProperty("--vvh", h + "px"); root.style.setProperty("--vvt", Math.round(guess ? 0 : Math.max(0, vv.offsetTop)) + "px"); } else { root.style.removeProperty("--vvh"); root.style.removeProperty("--vvt"); }
       root.classList.toggle("n-kb", kb);
-      if (kb) { root.style.setProperty("--vvh", Math.round(vv.height) + "px"); root.style.setProperty("--vvt", Math.round(Math.max(0, vv.offsetTop)) + "px"); } else { root.style.removeProperty("--vvh"); root.style.removeProperty("--vvt"); }
+      if (act && real) { clearTimeout(sT); sT = setTimeout(() => { const h = Math.round(vv.height); if (field(document.activeElement) && full - vv.height > 30 && kh[w] !== h) { kh[w] = h; store.set(KH, kh); } }, 700); }
       if (on && Math.abs(scrollY - y) > 1) scrollTo(0, y);
-      if (kb && !root.classList.contains("n-kb0")) { root.classList.add("n-kb0"); const c = $("#n-cm"); if (c && document.activeElement.closest(".ch")) c.scrollTop = c.scrollHeight; const e = document.activeElement, sc = e.closest(".modal,.n-box,.n-drawer:not(.ch),.p-pan"); if (sc) { const r = e.getBoundingClientRect(), v = sc.getBoundingClientRect(); if (r.bottom > v.bottom - 12 || r.top < v.top + 12) sc.scrollTop += r.top - v.top - v.height / 3; } }
-      if (!kb) root.classList.remove("n-kb0"); badgePad();
+      if (kb && !open && act) { const c = $("#n-cm"); if (c && document.activeElement.closest(".ch")) c.scrollTop = c.scrollHeight; const e = document.activeElement, sc = e.closest(".modal,.n-box,.n-drawer:not(.ch),.p-pan"); if (sc) { const r = e.getBoundingClientRect(), v = sc.getBoundingClientRect(); if (r.bottom > v.bottom - 12 || r.top < v.top + 12) sc.scrollTop += r.top - v.top - v.height / 3; } }
+      open = kb; badgePad();
     };
     const go = () => { if (!raf) raf = requestAnimationFrame(lay); };
-    document.addEventListener("focusin", e => { if (field(e.target)) { if (!on && boxed(e.target)) { y = scrollY; on = true; } go(); } });
-    document.addEventListener("focusout", () => setTimeout(() => { if (field(document.activeElement)) return; go(); setTimeout(() => { if (on && !field(document.activeElement)) { if (Math.abs(scrollY - y) > 1) scrollTo(0, y); on = false; } go(); }, 350); }, 0));
+    document.addEventListener("focusin", e => {
+      const f = e.target; if (!field(f)) return; const bx = boxed(f); if (!on && bx) { y = scrollY; on = true; }
+      if (bx && ios) { f.style.opacity = "0"; setTimeout(() => { f.style.opacity = ""; }, 0); if (!open && kh[w] && kh[w] < full - 30) { till = Date.now() + 700; lay(); setTimeout(go, 720); } }   // unsichtbare Felder schiebt iOS nicht nach oben
+      go();
+    });
+    document.addEventListener("focusout", () => { shut = Date.now(); setTimeout(() => { if (field(document.activeElement)) return; till = 0; setTimeout(() => { if (on && !field(document.activeElement)) { if (Math.abs(scrollY - y) > 1) scrollTo(0, y); on = false; } go(); }, 350); setTimeout(go, 1250); }, 0); });
+    document.addEventListener("mousedown", e => { const b = e.target.closest && e.target.closest(".n-cf button,.n-tray button"); if (b && field(document.activeElement)) e.preventDefault(); });   // Knoepfe neben dem Feld schliessen die Tastatur nicht
     vv.addEventListener("resize", go); vv.addEventListener("scroll", go); addEventListener("resize", go); addEventListener("scroll", () => { if (on) go(); }, { passive: true });
   })();
 

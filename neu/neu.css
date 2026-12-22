@@ -222,6 +222,13 @@ html.n-kb .n-ov,html.n-kb body .modal{top:var(--vvt,0px);bottom:auto;height:var(
 /* Nie ein Spalt unter dem Fenster, egal wie weit der Browser die Ansicht verschiebt: Verdunklung und Flaeche laufen ueber den Rand hinaus */
 .n-ov,body .modal{background:none}.n-ov::before,body .modal::before{content:"";position:fixed;inset:-100vh -50vw;background:#05071acc;z-index:-1}body .modal::before{background:#000b}.n-ov.ig::before{background:#05071a80}.n-ov{isolation:isolate}
 html.n-kb .n-drawer{border-bottom-left-radius:0;box-shadow:0 25vh 0 0 var(--panel),0 50vh 0 0 var(--panel),0 75vh 0 0 var(--panel),-20px 0 70px #000a}
+/* GIFs */
+.n-gb{font-size:13px;font-weight:850;letter-spacing:.02em}.n-gb[aria-expanded=true],.n-cf [data-a=tray][aria-expanded=true]{background:var(--accent);color:var(--on)}
+.n-gg>div{columns:3;column-gap:8px}.n-gg{height:min(300px,36vh);overflow-y:auto;overscroll-behavior:contain;padding:2px 16px 8px}.n-gg p{padding:20px 0;text-align:center}.n-gg button{display:block;width:100%;margin:0 0 8px;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--well);cursor:pointer;break-inside:avoid}.n-gg img{display:block;width:100%;height:auto}.n-gg button:hover{box-shadow:0 0 0 3px var(--accent)}
+.n-gby{padding:4px 16px 8px;font-size:12px;color:var(--muted);text-align:right;letter-spacing:.02em}.n-gby b{color:#fff}
+.n-gpr{display:flex;align-items:center;gap:14px;padding:4px 16px 14px}.n-gpr>.i{flex:none;width:26px;height:26px;color:#ffd23f}.n-gpr>div{flex:1}.n-gpr b{display:block;font-size:15px}.n-gpr span{font-size:13.5px;color:var(--muted);line-height:1.4;display:block}
+.n-gif{position:relative;display:block;width:min(220px,58vw);border-radius:18px;overflow:hidden;background:var(--well)}.n-gif img{display:block;width:100%;height:100%;object-fit:cover}.n-gif small{position:absolute;left:8px;bottom:7px;padding:2px 7px;border-radius:7px;background:#000a;color:#fff;font-size:10px;font-weight:800;letter-spacing:.05em}
+.n-ios.n-kb .n-ov .n-drawer{transition:height .2s ease-out}
 /* Eigenes Profilbild */
 .p-own{display:flex;align-items:center;gap:16px;padding:16px;border-radius:24px;background:var(--well)}.p-own>div{flex:1;min-width:0}.p-own b.x,.p-own>div>b{display:block;font-size:16px}.p-own span span,.p-own>div>span{color:var(--muted);font-size:13.5px;line-height:1.4;display:block}
 .p-fh{display:flex;align-items:center;gap:12px;margin-bottom:16px}.p-pan .p-fh h3{margin:0;font-size:19px}

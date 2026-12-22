@@ -82,7 +82,7 @@
     ["13. Moki Premium", [
       "Moki Premium ist ein einmaliger Kauf für dein Moki-Konto. Der Preis zum Zeitpunkt der Anfrage ist 0,50 €. Es gibt kein Abo und keine automatische Verlängerung.",
       "In Moki gibt es keine Zahlungsart: kein PayPal, keine Karte, keine Eingabe von Zahlungsdaten. Mit „Jetzt kaufen“ sendest du nur eine Anfrage an den Betreiber. Der Betreiber prüft sie und genehmigt oder lehnt sie ab. Ein Anspruch auf Genehmigung besteht nicht. Wird deine Anfrage genehmigt, bekommt dein Konto sofort Premium. Wird sie abgelehnt, kannst du nach 24 Stunden eine neue Anfrage senden.",
-      "Premium gilt für das Konto, nicht für ein Gerät, und kann nicht übertragen werden. Zu Premium gehören zum Beispiel zusätzliche Designs und Hintergründe, animierte Profilrahmen, Statistik, exklusive Spiele, Frühzugriff, mehr Cloud-Speicher und Spiele-Wünsche. Welche Funktionen genau dabei sind, kann sich ändern. Der Betreiber kann Funktionen verbessern, austauschen oder ergänzen.",
+      "Premium gilt für das Konto, nicht für ein Gerät, und kann nicht übertragen werden. Zu Premium gehören zum Beispiel GIFs im Chat, zusätzliche Designs und Hintergründe, animierte Profilrahmen, Statistik, exklusive Spiele, Frühzugriff, mehr Cloud-Speicher und Spiele-Wünsche. Welche Funktionen genau dabei sind, kann sich ändern. Der Betreiber kann Funktionen verbessern, austauschen oder ergänzen.",
       "Der Betreiber kann Premium entziehen, zum Beispiel bei Verstößen gegen diese Bedingungen. In diesem Fall besteht kein Anspruch auf Rückerstattung. Wird Moki eingestellt, endet auch Premium.",
       "„Kein Offline-Bildschirm“ heißt nur, dass Moki dich ohne Internet nicht mit einem Sperrbildschirm unterbricht, sondern dir einen kleinen Hinweis zeigt. Es heißt nicht, dass Spiele offline funktionieren. Die meisten Spiele laden ihre Dateien aus dem Internet und brauchen eine Verbindung, damit sie starten und weiterlaufen. Auch Cloud-Speicher, Profile und Bestenlisten gehen nur mit Internet."
     ]],
@@ -93,7 +93,8 @@
     ["15. Freunde und Chats", [
       "Mit einem Moki-Konto kannst du Freunde hinzufügen und mit ihnen schreiben. Schreibe so, dass es niemanden verletzt: keine Beleidigungen, keine Drohungen, kein Hass, keine sexuellen Inhalte, kein Spam, keine Links zu fremden Seiten und keine persönlichen Daten.",
       "<b>Nachrichten werden automatisch geprüft und können blockiert werden.</b> Bei mehreren Verstößen bekommst du eine Chat-Pause. Blockierte Nachrichten werden bis zu 90 Tage gespeichert. Wird ein Chat gemeldet oder fällt er auf, kann der Betreiber die letzten Nachrichten daraus lesen und das Konto sperren.",
-      "Je Chat werden höchstens etwa 200 Nachrichten gespeichert, ältere werden gelöscht. Auf deinem Gerät liegt eine Kopie, damit der Chat auch bei schlechtem Netz funktioniert. Beim Abmelden wird sie gelöscht."
+      "Je Chat werden höchstens etwa 200 Nachrichten gespeichert, ältere werden gelöscht. Auf deinem Gerät liegt eine Kopie, damit der Chat auch bei schlechtem Netz funktioniert. Beim Abmelden wird sie gelöscht.",
+      "Mit Premium kannst du GIFs von GIPHY schicken. Moki speichert nur den Link. Dein Browser lädt GIFs direkt von GIPHY (USA), dabei erfährt GIPHY deine IP-Adresse. Das gilt auch, wenn dir jemand ein GIF schickt."
     ]],
     ["16. Eigene Profilbilder", [
       "Du kannst ein eigenes Bild als Profilbild hochladen. <b>Verboten sind Fotos von Personen (auch von dir selbst)</b>, Nacktheit, Gewalt, Waffen, Hass, Drogen, beleidigender Text, persönliche Daten, QR-Codes sowie bekannte Marken und Figuren, die dir nicht gehören. Benutze nur Bilder, die du selbst gemacht hast oder nutzen darfst.",

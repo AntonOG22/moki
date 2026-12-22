@@ -13,6 +13,7 @@
   const PRICE = "0,50 €";
 
   const BEN = [
+    ["smile", "Neu: GIFs im Chat", "Schick GIFs an alle deine Freunde."],
     ["pal", "15 Farbwelten", "Eigene Akzentfarbe, drei Kachelgrößen."],
     ["wave", "10 animierte Hintergründe", "Sterne, Polarlicht, Regen und mehr."],
     ["img", "Animierte Profilrahmen", "10 Rahmen, Namensfarben, Titel."],
