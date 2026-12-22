@@ -189,6 +189,19 @@
     const b = ov.firstChild; if (o.focus !== false) b.focus({ preventScroll: true }); return b;
   }
   function hide() { if (!ov) return; const o = ov; ov = null; if (o._x) o._x(); o.remove(); document.documentElement.classList.remove("n-lock"); if (back && back.isConnected) back.focus({ preventScroll: true }); }
+  // Top 10 mit der Maus ziehen (am Handy scrollt der Finger von allein)
+  let dr = null, drEnd = 0;
+  document.addEventListener("pointerdown", e => { const r = e.pointerType === "mouse" && e.button === 0 && e.target.closest(".n-rail"); if (r) dr = { r, x: e.clientX, l: r.scrollLeft, on: false }; });
+  addEventListener("pointermove", e => {
+    if (!dr) return; if (!e.buttons) return stopDrag(); const dx = e.clientX - dr.x;
+    if (!dr.on && Math.abs(dx) > 6) { dr.on = true; dr.r.classList.add("drag"); }
+    if (dr.on) dr.r.scrollLeft = dr.l - dx;
+  });
+  const stopDrag = () => { if (dr && dr.on) { drEnd = Date.now(); dr.r.classList.remove("drag"); } dr = null; };
+  addEventListener("pointerup", stopDrag); addEventListener("pointercancel", stopDrag); addEventListener("blur", stopDrag);
+  document.addEventListener("dragstart", e => { if (e.target.closest && e.target.closest(".n-rail")) e.preventDefault(); }, true);
+  addEventListener("click", e => { if (Date.now() - drEnd < 80) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+
   const X = `<button class="n-ib n-x" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button>`;
   addEventListener("hashchange", () => { if (/^#\/(play|spiel)\//.test(location.hash)) hide(); });
 
