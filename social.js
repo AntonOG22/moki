@@ -72,6 +72,7 @@
   const CSS = `
 .pav{--s:64px;--rw:calc(var(--s)*.085);position:relative;display:inline-grid;place-items:center;width:var(--s);height:var(--s);flex:none;vertical-align:middle;font-style:normal}
 .pav .pim{position:relative;z-index:3;width:calc(100% - var(--rw)*2 - 3px);height:calc(100% - var(--rw)*2 - 3px);border-radius:50%;display:grid;place-items:center;font-size:calc(var(--s)*.44);font-weight:800;color:#fff;background:linear-gradient(135deg,var(--c1,#3b4cc0),var(--c2,#0fb98f));overflow:hidden;line-height:1;font-style:normal;text-shadow:0 1px 4px #0006}
+.pav .pim .pph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .pav .pim svg{display:block;filter:drop-shadow(0 1px 3px #0006)}
 .pav .rg,.pav .gl,.pav .p1,.pav .p2,.pav .p3,.pav .p4{position:absolute;pointer-events:none;display:none}
 .pav[data-f] .rg{display:block;inset:0;border-radius:50%;z-index:2;padding:var(--rw);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
@@ -232,7 +233,7 @@
   const hue = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; };
   function avatar(o, size) {
     o = o || {}; const nm = String(o.name || "?"), h = hue(nm), f = o.frame || "";
-    const ai = /^i:(\w+)$/.exec(o.avatar || ""), dv = !!ai && ai[1] === "dev", inner = dv ? ico("code", Math.round((size || 64) * .5)) : ai && IC[ai[1]] ? ico(ai[1], Math.round((size || 64) * .5)) : esc(nm.trim().charAt(0).toUpperCase() || "?");
+    const ph = /^p:([a-f0-9]{32})$/.exec(o.avatar || ""), ai = /^i:(\w+)$/.exec(o.avatar || ""), dv = !!ai && ai[1] === "dev", inner = ph ? `<img class="pph" src="${(window.MOKI_CFG || {}).sbUrl}/storage/v1/object/public/moki-photos/${ph[1]}.jpg" alt="" draggable="false" onerror="this.remove()">` + esc(nm.trim().charAt(0).toUpperCase() || "?") : dv ? ico("code", Math.round((size || 64) * .5)) : ai && IC[ai[1]] ? ico(ai[1], Math.round((size || 64) * .5)) : esc(nm.trim().charAt(0).toUpperCase() || "?");
     return `<span class="pav" ${f ? `data-f="${esc(f)}"` : ""} style="--s:${size || 64}px"><i class="gl"></i><i class="rg"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i><i class="p4"></i><b class="pim${dv ? " dv" : ""}" style="--c1:hsl(${h} 62% 46%);--c2:hsl(${(h + 50) % 360} 70% 36%)">${inner}</b></span>`;
   }
   const DEVB = '<span class="pdev" title="Moki Entwickler" aria-label="Entwickler"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>DEV</span>';

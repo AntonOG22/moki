@@ -2,7 +2,7 @@
 // Die Zustimmung wird je Geraet im Browser gemerkt (Version unten). Wird der Text geaendert, TERMS_V erhoehen: dann muss jeder erneut zustimmen.
 (function () {
   "use strict";
-  var TERMS_V = "2026-12-04";
+  var TERMS_V = "2026-12-22";
   var KEY = "moki-terms";
   var ID = "moki-terms";
   function ok() {
@@ -87,12 +87,22 @@
       "„Kein Offline-Bildschirm“ heißt nur, dass Moki dich ohne Internet nicht mit einem Sperrbildschirm unterbricht, sondern dir einen kleinen Hinweis zeigt. Es heißt nicht, dass Spiele offline funktionieren. Die meisten Spiele laden ihre Dateien aus dem Internet und brauchen eine Verbindung, damit sie starten und weiterlaufen. Auch Cloud-Speicher, Profile und Bestenlisten gehen nur mit Internet."
     ]],
     ["14. Profile und Bestenlisten", [
-      "Mit einem Moki-Konto bekommst du ein Profil mit Name, Avatar, Beschreibung, Rahmen und Titel. Dein Name, deine Spielzeit und, in der Weihnachts-Ausgabe, deine Glücksflocken und Quiz-Sterne erscheinen in den Bestenlisten. Andere angemeldete Nutzer können dein Profil über die Bestenliste ansehen. Es gibt keine privaten Nachrichten zwischen Nutzern. Nicht angemeldete Besucher stehen nicht in den Listen.",
+      "Mit einem Moki-Konto bekommst du ein Profil mit Name, Avatar, Beschreibung, Rahmen und Titel. Dein Name, deine Spielzeit und, in der Weihnachts-Ausgabe, deine Glücksflocken und Quiz-Sterne erscheinen in den Bestenlisten. Andere angemeldete Nutzer können dein Profil über die Bestenliste ansehen. Nicht angemeldete Besucher stehen nicht in den Listen.",
       "Wähle keinen Namen und keine Beschreibung, die beleidigen, andere bloßstellen oder persönliche Daten (zum Beispiel Adresse, Telefonnummer, Schule) enthalten. Der Betreiber kann Namen und Texte ändern oder löschen und Konten sperren. Spielzeit wird nur gezählt, solange du ein Spiel offen hast; Manipulationsversuche führen zum Ausschluss aus den Listen."
     ]],
-    ["15. Änderungen und Zustimmung", [
+    ["15. Freunde und Chats", [
+      "Mit einem Moki-Konto kannst du Freunde hinzufügen und mit ihnen schreiben. Schreibe so, dass es niemanden verletzt: keine Beleidigungen, keine Drohungen, kein Hass, keine sexuellen Inhalte, kein Spam, keine Links zu fremden Seiten und keine persönlichen Daten.",
+      "<b>Nachrichten werden automatisch geprüft und können blockiert werden.</b> Bei mehreren Verstößen bekommst du eine Chat-Pause. Blockierte Nachrichten werden bis zu 90 Tage gespeichert. Wird ein Chat gemeldet oder fällt er auf, kann der Betreiber die letzten Nachrichten daraus lesen und das Konto sperren.",
+      "Je Chat werden höchstens etwa 200 Nachrichten gespeichert, ältere werden gelöscht. Auf deinem Gerät liegt eine Kopie, damit der Chat auch bei schlechtem Netz funktioniert. Beim Abmelden wird sie gelöscht."
+    ]],
+    ["16. Eigene Profilbilder", [
+      "Du kannst ein eigenes Bild als Profilbild hochladen. <b>Verboten sind Fotos von Personen (auch von dir selbst)</b>, Nacktheit, Gewalt, Waffen, Hass, Drogen, beleidigender Text, persönliche Daten, QR-Codes sowie bekannte Marken und Figuren, die dir nicht gehören. Benutze nur Bilder, die du selbst gemacht hast oder nutzen darfst.",
+      "<b>Jedes Bild wird vor dem Speichern automatisch geprüft. Dafür wird es an den Dienst Groq in den USA geschickt.</b> Abgelehnte Bilder werden nicht gespeichert, nur der Grund und eine kurze Beschreibung für höchstens etwa 30 Tage. Erlaubte Bilder kann jeder sehen, der dein Profil sieht oder die Adresse des Bildes kennt.",
+      "Wechselst du dein Profilbild oder löschst du dein Konto, wird das alte Bild gelöscht. Kopien in Zwischenspeichern können noch kurze Zeit sichtbar sein. Der Betreiber kann Bilder jederzeit löschen und das Hochladen sperren."
+    ]],
+    ["17. Änderungen und Zustimmung", [
       "Der Betreiber kann diese Bedingungen ändern, zum Beispiel wenn neue Funktionen dazukommen. Bei wesentlichen Änderungen musst du erneut zustimmen, bevor du Moki weiter nutzen kannst.",
-      "Deine Zustimmung wird in deinem Browser gespeichert (mit Version dieser Bedingungen). Löschst du die Browser-Daten oder nutzt ein anderes Gerät oder einen anderen Browser, wirst du erneut gefragt. Stand dieser Bedingungen: 4. Dezember 2026."
+      "Deine Zustimmung wird in deinem Browser gespeichert (mit Version dieser Bedingungen). Löschst du die Browser-Daten oder nutzt ein anderes Gerät oder einen anderen Browser, wirst du erneut gefragt. Stand dieser Bedingungen: 22. Dezember 2026."
     ]]
   ];
 
@@ -100,7 +110,7 @@
   function body() {
     var h = "";
     S.forEach(function (sec) {
-      h += "<h3" + (/Moki Premium/.test(sec[0]) ? ' data-sec="prem"' : "") + ">" + sec[0] + "</h3>";
+      h += "<h3" + ' data-sec="' + (/Moki Premium/.test(sec[0]) ? "prem" : parseInt(sec[0], 10)) + '"' + ">" + sec[0] + "</h3>";
       sec[1].forEach(function (p) {
         if (Array.isArray(p)) h += "<ul>" + p.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
         else h += "<p>" + esc(p) + "</p>";

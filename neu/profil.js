@@ -35,6 +35,7 @@
   function myProfile(opts) {
     const a = A(); if (!a.name) return a.auth("in"); const s = SO(); opts = opts || {};
     const name = a.name, sv = Object.assign({ avatar: "", frame: "", title: "", ncol: "", bio: "" }, a.p), st = Object.assign({}, sv), prem = () => a.prem;
+    let agreed = false; act("moki_photo_state").then(r => { if (r && r.ok) agreed = r.agreed; });
     let tab = opts.frame ? "frame" : opts.tab || "avatar", R = null, tm = 0, chain = Promise.resolve(), dirty = false;
     const free = { frame: v => { const f = s.FRAMES.find(x => x.id === v) || {}; return f.free || (f.nik && a.nik) || (f.wicht && a.wicht) || (f.dev && a.dev) || (!f.nik && !f.wicht && !f.dev && prem()); }, title: v => { const t = s.TITLES.find(x => x.n === v) || {}; return t.free || (t.dev ? a.dev : prem()); }, ncol: v => { const c = s.NCOLS.find(x => x.id === v) || {}; return c.free || (c.dev ? a.dev : prem()); }, avatar: () => true };
     const b = show(`${X}<aside class="p-card" aria-label="Vorschau"></aside><section class="p-ed"><h2>Dein Profil</h2><div class="p-tabs" role="group" aria-label="Bereiche">${PT.map(t => `<button type="button" data-pt="${t[0]}" aria-pressed="false">${ic(t[2])}${t[1]}</button>`).join("")}</div><div class="p-pan"></div><p class="p-foot" role="status"></p></section>`, { cls: "n-box p-box", label: "Dein Profil", close: () => { if (tm) { clearTimeout(tm); save1(); } chain.then(() => { if (dirty) a.refresh(); }); } });
@@ -49,7 +50,7 @@
       status("Speichere …");
       chain = chain.then(async () => {
         const r = await act("moki_profile_set", { p_bio: w.bio, p_avatar: w.avatar, p_frame: w.frame, p_title: w.title, p_ncol: w.ncol });
-        if (r.ok) { Object.assign(sv, w); if (A().name === name && A().p) Object.assign(A().p, w); dirty = true; }
+        if (r.ok) { const old = /^p:/.test(sv.avatar) && sv.avatar !== w.avatar; Object.assign(sv, w); if (old) { photoSweep(); if (tab === "avatar" && pan.isConnected && !pan.onclick) paintTab(); } if (A().name === name && A().p) Object.assign(A().p, w); dirty = true; }
         status(r.ok ? "Gespeichert." : r.err === "prem" ? "Dieses Aussehen gibt es nur mit Premium." : r.err === "bio" ? "Die Beschreibung ist zu lang." : etxt(r));
       });
     }
@@ -57,7 +58,7 @@
     const opt = (k, v, inner, cls, lab) => `<button type="button" class="${cls || ""}${free[k](v) ? "" : " lk"}" data-pk="${k}" data-v="${esc(v)}" aria-pressed="${st[k] === v}"${lab ? ` aria-label="${esc(lab)}"` : ""}>${inner}${free[k](v) ? "" : lockI()}</button>`;
     const fr = l => `<div class="p-frs">${l.map(f => opt("frame", f.id, `${s.avatar(obj({ frame: f.id }), 62)}<span>${esc(f.n)}</span>`)).join("")}</div>`;
     const PAN = {
-      avatar: () => `<p class="n-mut">Dein Bild in Chats und Bestenlisten.</p><div class="p-avs">${["", ...(a.dev ? ["i:dev"] : []), ...s.AVATARS.map(x => "i:" + x)].map((v, i) => opt("avatar", v, s.avatar({ name, avatar: v }, 68), "", v ? "Symbol " + i : "Anfangsbuchstabe")).join("")}</div>`,
+      avatar: () => { const own = /^p:/.test(st.avatar); return `<div class="p-own">${s.avatar(obj(own ? { frame: "" } : { avatar: "", frame: "" }), 64)}<div><b>Eigenes Bild</b><span>${own ? "Dein Bild ist aktiv. Wählst du unten etwas anderes, wird es gelöscht." : "Lade ein eigenes Bild hoch. Es wird vorher geprüft."}</span></div><button class="n-b${own ? "" : " go"}" type="button" data-pu>${own ? "Ändern" : "Hochladen"}</button></div><h3>Symbole</h3><div class="p-avs">${["", ...(a.dev ? ["i:dev"] : []), ...s.AVATARS.map(x => "i:" + x)].map((v, i) => opt("avatar", v, s.avatar({ name, avatar: v }, 68), "", v ? "Symbol " + i : "Anfangsbuchstabe")).join("")}</div>`; },
       frame: () => { const F = s.FRAMES, gift = F.filter(f => (f.nik && a.nik) || (f.wicht && a.wicht) || (f.dev && a.dev)); return `<h3>Für alle</h3>${fr(F.filter(f => f.free))}${gift.length ? `<h3>Nur für dich</h3>${fr(gift)}` : ""}<h3>Premium, animiert</h3>${fr(F.filter(f => !f.free && !f.nik && !f.wicht && !f.dev))}${a.nik && window.MOKI_NIK ? `<h3>Moki-Design</h3><div class="p-chips"><button type="button" data-pth="" aria-pressed="${!MOKI_NIK.theme()}">Standard</button><button type="button" data-pth="nik" aria-pressed="${!!MOKI_NIK.theme()}">Nikolaus</button></div>` : ""}`; },
       name: () => `<h3>Namensfarbe</h3><div class="p-cols">${s.NCOLS.filter(c => !c.dev || a.dev).map(c => opt("ncol", c.id, `<b class="pn${c.id ? " nc-" + c.id : ""}">${esc(name)}</b><small>${esc(c.n)}</small>`)).join("")}</div><h3>Titel</h3><div class="p-chips">${s.TITLES.filter(t => !t.dev || a.dev).map(t => opt("title", t.n, esc(t.n || "Kein Titel"))).join("")}</div>`,
       bio: () => `<label class="p-lab" for="p-bio">Das sehen andere, wenn sie dein Profil öffnen.</label><textarea id="p-bio" maxlength="140" placeholder="Zum Beispiel: Ich mag Rennspiele und suche Leute für Kart Bros.">${esc(st.bio)}</textarea><p class="p-cnt"><span>Schreib keine Adresse und keine Telefonnummer hinein.</span><span id="p-n">${st.bio.length} / 140</span></p>`,
@@ -66,7 +67,8 @@
     const paintTab = () => { $$("[data-pt]", b).forEach(x => { const on = x.dataset.pt === tab; x.setAttribute("aria-pressed", on); }); pan.innerHTML = PAN[tab](); pan.scrollTop = 0; };
     b.addEventListener("click", e => {
       const x = e.target.closest("button"); if (!x) return; const d = x.dataset;
-      if (d.pt) { tab = d.pt; return paintTab(); }
+      if (d.pt) { tab = d.pt; pan.onclick = null; return paintTab(); }
+      if (d.pu != null) { photoFlow(pan, agreed, paintTab, id => { sv.avatar = st.avatar = "p:" + id; if (A().name === name && A().p) A().p.avatar = st.avatar; dirty = true; agreed = true; toast("Dein neues Profilbild ist da."); if (!b.isConnected) return a.refresh(); pan.onclick = null; paintCard(); paintTab(); status("Gespeichert."); }); return; }
       if (d.pk) { st[d.pk] = d.v; $$(`[data-pk="${d.pk}"]`, pan).forEach(y => y.setAttribute("aria-pressed", y === x)); paintCard(); status(); return save(); }
       if (d.pp != null) { hide(); return MOKI_PREMIUM.open(); }
       if (d.pm != null) { hide(); return a.menu(); }
@@ -76,5 +78,57 @@
     if (typeof opts.frame === "string" && free.frame(opts.frame)) { st.frame = opts.frame; save(); }
     paintCard(); paintTab(); status();
     getProf(name).then(r => { if (b.isConnected && r && r.ok) { R = r; paintCard(); } });
+  }
+
+  // ---------- Eigenes Profilbild: Regeln bestaetigen, zuschneiden, pruefen lassen ----------
+  const PWHY = { person: "Echte Personen sind nicht erlaubt, auch keine Selfies.", nackt: "Nackte oder sexuelle Bilder sind verboten.", gewalt: "Das Bild zeigt Gewalt, Waffen oder etwas sehr Erschreckendes.", hass: "Das Bild zeigt verbotene oder hasserfüllte Zeichen.", drogen: "Drogen, Alkohol und Rauchen sind nicht erlaubt.", text: "Der Text im Bild ist nicht erlaubt, zum Beispiel Beleidigungen, Nummern oder Links.", marke: "Bekannte Marken und Figuren sind nicht erlaubt.", unklar: "Auf dem Bild ist nicht sicher zu erkennen, was es zeigt." };
+  const PERR = { groq: "Bilderkennung gerade nicht verfügbar. Bitte versuch es später erneut.", session: "Bitte melde dich neu an.", ban: "Dein Konto ist gerade gesperrt.", blocked: "Für dein Konto sind eigene Bilder gesperrt.", busy: "Dein letztes Bild wird noch geprüft. Warte einen Moment.", limit: "Du hast heute schon viele Bilder hochgeladen. Morgen geht es wieder.", toomany: "Heute wurden schon mehrere Bilder abgelehnt. Morgen kannst du es wieder versuchen.", img: "Dieses Bild kann nicht verwendet werden. Nimm ein anderes." };
+  async function photoFn(body, ms) {
+    const C = window.MOKI_CFG || {}, r = await slow(fetch(C.sbUrl + "/functions/v1/moki-photo", { method: "POST", headers: { "Content-Type": "application/json", apikey: C.sbKey, Authorization: "Bearer " + C.sbKey }, body: JSON.stringify(body) }), ms || 45000);
+    if (!r.ok) throw new Error("http " + r.status); return r.json();
+  }
+  const photoSweep = () => { photoFn({ act: "sweep" }, 15000).catch(() => {}); };   // Datei des alten Bildes wegwerfen
+  { let had = false; addEventListener("moki-acc", () => { const p = A().p; if (A().name) had = /^p:/.test((p && p.avatar) || ""); else if (had) { had = false; photoSweep(); } }); }
+  // host = Bereich im Profil, back() = zurueck zur Auswahl, done(id) = Bild ist gesetzt
+  function photoFlow(host, agreed, back, done) {
+    let yes = false, im = null, z = 1, x = 0, y = 0, drag = null, pts = new Map(), pd = 0; const V = 280;
+    const pick = document.createElement("input"); pick.type = "file"; pick.accept = "image/*"; pick.style.display = "none";
+    const head = t => `<div class="p-fh"><button class="n-ib" type="button" data-f="back" aria-label="Zurück">${ic("back")}</button><h3>${t}</h3></div>`;
+    const wrap = h => { host.innerHTML = h; host.appendChild(pick); host.scrollTop = 0; };
+    function rules() {
+      wrap(`${head("Eigenes Bild")}<div class="p-rules"><p><b>Lies das bitte, bevor du ein Bild hochlädst.</b> Es gelten die Nutzungsbedingungen von Moki.</p><ul><li>Keine Fotos von Personen, auch nicht von dir selbst</li><li>Nichts Nacktes, keine Gewalt, keine Waffen, keine Drogen, kein Hass</li><li>Keine Beleidigungen, Namen, Nummern, Adressen oder QR-Codes im Bild</li><li>Keine bekannten Marken und Figuren, die dir nicht gehören</li></ul><p>Jedes Bild wird vorher automatisch geprüft. Dafür wird es an den Dienst Groq in den USA geschickt. Andere sehen dein Bild erst, wenn es erlaubt wurde.</p><button class="p-link" type="button" data-f="terms">Nutzungsbedingungen lesen</button><button class="p-ck" type="button" role="checkbox" aria-checked="${yes}" data-f="yes"><i>${ic("check")}</i><span>Ich habe die Regeln gelesen und halte mich daran. Das Bild darf ich benutzen.</span></button></div><button class="n-b go big" type="button" data-f="next"${yes ? "" : " disabled"}>Bild auswählen</button>`);
+    }
+    const lim = () => { const s = V / Math.min(im.naturalWidth, im.naturalHeight) * z, w = im.naturalWidth * s, h = im.naturalHeight * s; x = Math.min(0, Math.max(V - w, x)); y = Math.min(0, Math.max(V - h, y)); return { s, w, h }; };
+    function draw() { const c = host.querySelector("canvas"); if (!c) return; const r = c.width / V, g = c.getContext("2d"), q = lim(); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; g.drawImage(im, x * r, y * r, q.w * r, q.h * r); }
+    const zoom = (f, cx, cy) => { cx = cx == null ? V / 2 : cx; cy = cy == null ? V / 2 : cy; const n = Math.min(5, Math.max(1, z * f)), k = n / z; x = cx - (cx - x) * k; y = cy - (cy - y) * k; z = n; draw(); };
+    function crop() {
+      wrap(`${head("Ausschnitt wählen")}<div class="p-crop"><canvas width="560" height="560" aria-label="Bildausschnitt, mit dem Finger oder der Maus verschieben"></canvas><i></i></div><div class="p-zoom"><button class="n-ib" type="button" data-f="minus" aria-label="Kleiner"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><span>Verschieben und zoomen</span><button class="n-ib" type="button" data-f="plus" aria-label="Größer">${ic("plus")}</button></div><p class="p-msg" role="alert"></p><div class="n-row"><button class="n-b go big" type="button" data-f="send">Prüfen und speichern</button><button class="n-b big" type="button" data-f="other">Anderes Bild</button></div>`);
+      const c = host.querySelector("canvas"), at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * V / r.width, (e.clientY - r.top) * V / r.height]; };
+      c.onpointerdown = e => { c.setPointerCapture(e.pointerId); pts.set(e.pointerId, at(e)); pd = 0; };
+      c.onpointermove = e => { const o = pts.get(e.pointerId); if (!o) return; const n = at(e); if (pts.size === 1) { x += n[0] - o[0]; y += n[1] - o[1]; draw(); } pts.set(e.pointerId, n); if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) zoom(d / pd, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pd = d; } };
+      c.onpointerup = c.onpointercancel = e => { pts.delete(e.pointerId); pd = 0; };
+      c.onwheel = e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.12 : .89, ...at(e)); }; draw();
+    }
+    const msg = t => { const m = host.querySelector(".p-msg"); if (m) { m.textContent = t; m.scrollIntoView({ block: "nearest" }); } else toast(t); };
+    pick.onchange = () => {
+      const f = pick.files[0]; pick.value = ""; if (!f) return; if (f.size > 40e6) return toast("Das Bild ist zu groß.");
+      const u = URL.createObjectURL(f), n = new Image(); n.onload = () => { if (!n.naturalWidth) return; im = n; z = 1; x = y = 0; const q = lim(); x = (V - q.w) / 2; y = (V - q.h) / 2; crop(); setTimeout(() => URL.revokeObjectURL(u), 60000); }; n.onerror = () => { URL.revokeObjectURL(u); toast("Dieses Bild kann nicht geöffnet werden. Nimm ein anderes."); }; n.src = u;
+    };
+    async function up(b) {
+      const o = document.createElement("canvas"); o.width = o.height = 256; const g = o.getContext("2d"), q = lim(), r = 256 / V; g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256); g.imageSmoothingQuality = "high"; g.drawImage(im, x * r, y * r, q.w * r, q.h * r);
+      const img = o.toDataURL("image/jpeg", .86).split(",")[1]; $$("button", host).forEach(e => { e.disabled = true; }); b.innerHTML = '<span class="p-spin"></span>Bild wird geprüft'; msg(""); host.querySelector(".p-crop").classList.add("busy");
+      let j; try { j = await photoFn({ token: A().token, img, agree: yes || undefined }); } catch (e) { j = { err: navigator.onLine === false ? "net" : "groq" }; }
+      if (!host.isConnected || !host.contains(b)) { if (j.ok) done(j.id); return; }
+      if (j.ok) { agreed = true; return done(j.id); }
+      if (j.err === "agree") { agreed = false; return rules(); }
+      $$("button", host).forEach(e => { e.disabled = false; }); b.textContent = "Prüfen und speichern"; host.querySelector(".p-crop").classList.remove("busy");
+      msg(j.err === "no" ? "Abgelehnt: " + (PWHY[j.why] || PWHY.unklar) : j.err === "net" ? NET : PERR[j.err] || PERR.groq);
+    }
+    host.onclick = e => {
+      const b = e.target.closest("[data-f]"); if (!b) return; e.stopPropagation(); const f = b.dataset.f;
+      if (f === "back") { host.onclick = null; back(); } else if (f === "terms") { if (window.MOKI_TERMS_VIEW) MOKI_TERMS_VIEW("16"); } else if (f === "yes") { yes = !yes; b.setAttribute("aria-checked", yes); host.querySelector('[data-f="next"]').disabled = !yes; }
+      else if (f === "next" || f === "other") pick.click(); else if (f === "plus") zoom(1.2); else if (f === "minus") zoom(1 / 1.2); else if (f === "send") up(b);
+    };
+    if (agreed) { host.innerHTML = ""; host.appendChild(pick); wrap(`${head("Eigenes Bild")}<div class="p-rules"><p>Denk dran: keine Personen, keine persönlichen Daten, nichts Verbotenes. Jedes Bild wird vor dem Speichern geprüft.</p></div><button class="n-b go big" type="button" data-f="next">Bild auswählen</button>`); } else rules();
   }
   window.MOKI_PROFILE_UI = { view: viewProfile, edit: myProfile };
