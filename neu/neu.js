@@ -274,10 +274,10 @@
   const ERR = { prem: "GIFs gibt es nur mit Moki Premium.", gif: "Dieses GIF ist hier nicht erlaubt.", off: "GIFs sind gerade nicht verfügbar. Bitte versuch es später erneut.", name: "Dieses Konto gibt es nicht. Prüfe die Schreibweise.", self: "Das bist du selbst.", already: "Ihr seid schon befreundet.", sent: "Deine Anfrage ist schon unterwegs.", limit: "Das war zu viel auf einmal. Versuch es später nochmal.", ban: "Dein Konto ist gerade gesperrt.", friend: "Ihr seid nicht mehr befreundet.", len: "Die Nachricht ist leer oder zu lang.", session: "Bitte melde dich neu an." };
   const MOD = { hass: "Nicht gesendet: Das ist menschenverachtend.", drohung: "Nicht gesendet: Drohungen sind hier verboten.", sex: "Nicht gesendet: Sexuelle Inhalte sind hier verboten.", beleidigung: "Nicht gesendet: Bitte schreib das ohne Beleidigung.", gewalt: "Nicht gesendet: Bitte droh niemandem.", grob: "Nicht gesendet: Bitte schreib das freundlicher.", privat: "Nicht gesendet: Telefonnummern, E-Mails und Adressen gehören nicht in den Chat.", link: "Nicht gesendet: Links zu anderen Seiten sind gesperrt.", spam: "Nicht gesendet: Das hast du gerade schon mehrmals geschickt." };
   const WHY = ["Beleidigung oder Hass", "Drohung", "Sexuelle Inhalte", "Fragt nach Fotos oder Adresse", "Spam"];
-  let lockU = 0, lockT = 0; const lockTxt = () => { const d = new Date(lockU); return "Chat-Pause bis " + (d.toDateString() === new Date().toDateString() ? "" : "morgen, ") + d.toLocaleTimeString("de", { hour: "2-digit", minute: "2-digit" }) + " Uhr"; };
+  let lockU = 0, lockT = 0; const lockTxt = u => { const d = new Date(u || lockU); return "Chat-Pause bis " + (d.toDateString() === new Date().toDateString() ? "" : "morgen, ") + d.toLocaleTimeString("de", { hour: "2-digit", minute: "2-digit" }) + " Uhr"; };
   // Systemzeile, solange der andere eine Chat-Pause hat (kommt vom Server, verschwindet von allein oder wenn sie im Panel beendet wird)
   let pLock = 0;
-  const pauseHtml = () => { if (pLock <= Date.now()) return ""; const d = new Date(pLock), t = (d.toDateString() === new Date().toDateString() ? "" : "morgen, ") + d.toLocaleTimeString("de", { hour: "2-digit", minute: "2-digit" }) + " Uhr"; return `<div class="n-sys" role="status"><b>${esc(cw)} hat eine Chat-Pause bis ${t}</b><span>Grund: mehrere Verstöße gegen die Chat-Regeln. ${esc(cw)} kann gerade nicht schreiben, aber deine Nachrichten weiter lesen.</span></div>`; };
+  const pauseHtml = (u = pLock, who = cw) => { if (u <= Date.now()) return ""; const d = new Date(u), t = (d.toDateString() === new Date().toDateString() ? "" : "morgen, ") + d.toLocaleTimeString("de", { hour: "2-digit", minute: "2-digit" }) + " Uhr"; return `<div class="n-sys" role="status"><b>${esc(who)} hat eine Chat-Pause bis ${t}</b><span>Grund: mehrere Verstöße gegen die Chat-Regeln. ${esc(who)} kann gerade nicht schreiben, aber deine Nachrichten weiter lesen.</span></div>`; };
   function setLock(u) { lockU = u && u > Date.now() ? u : 0; clearTimeout(lockT); if (lockU) lockT = setTimeout(() => setLock(0), Math.min(lockU - Date.now() + 500, 2e9)); const f = $("#n-cf"), l = $("#n-lock"); if (!f || !l) return; f.hidden = !!lockU; l.hidden = !lockU; if (lockU) { $("b", l).textContent = lockTxt(); const t = $("#n-tray"); if (t) t.hidden = true; const u = $("#n-gifs"); if (u) u.hidden = true; } }
   function modNote(t) { const e = $("#n-mod"); if (!e) return toast(t); e.innerHTML = `<span>${esc(t)}</span><button class="n-ib" type="button" data-a="modx" aria-label="Hinweis schließen">${ic("x")}</button>`; e.hidden = false; }
   const helpHtml = () => `<div class="n-help"><b>Geht es dir nicht gut?</b><p>Du musst damit nicht allein sein. Hier hört dir jemand zu, kostenlos und ohne deinen Namen:</p><p><b>116 111</b> Nummer gegen Kummer, für Kinder und Jugendliche<br><b>0800 111 0 111</b> TelefonSeelsorge, Tag und Nacht</p><p>In Österreich und der Schweiz: <b>147</b>. In akuter Gefahr: <b>112</b>.</p></div>`;
@@ -286,7 +286,7 @@
   const askHtml = k => `<div class="n-ask" role="alert"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6z"/><path d="M12 8v5M12 16v.5"/></svg><div><b>${ASKW[k][0]}</b><p>${ASKW[k][1]}</p><button class="n-b sm" type="button" data-a="rep">Chat melden</button></div></div>`;
   const NET = "Keine Verbindung. Versuch es nochmal.";
   const badge = () => { const n = S.friends.reduce((a, f) => a + (f.mute ? 0 : f.un), 0) + S.inn.length; $$(".n-dot").forEach(b => { b.dataset.n = n > 99 ? "99+" : n || ""; b.classList.toggle("has", n > 0); b.setAttribute("aria-label", "Freunde und Chats" + (n ? `, ${n} neu` : "")); }); barSync(); };
-  function cached() { const n = A().name; if (n && first && !S.friends.length && cAcc().f) { S = CH.f; badge(); if (mode === "list") paintList(); } }
+  function cached() { const n = A().name; if (n && first && !S.friends.length && cAcc().f) { S = CH.f; labIn(); badge(); if (mode === "list") paintList(); } }
   async function poll() {
     if (!A().name && CH.n) cAcc(); cached();
     if (!A().name) { if (S.friends.length || S.inn.length) { S = { friends: [], inn: [], out: [], blocked: [] }; badge(); } first = true; return; }
@@ -294,7 +294,7 @@
     try {
       const m = playing() && /^#\/play\/([\w-]+)/.exec(location.hash), r = await slow(A().call("moki_soc_state", { p_game: m ? m[1].toLowerCase() : null }));
       if (r && r.ok && A().name === who) {
-        const same = forN === who && !first, old = same ? S : null; S = r; first = false; forN = who; cAcc().f = { friends: r.friends.map(f => Object.assign({}, f, { on: false, game: null })), inn: r.inn, out: r.out, blocked: r.blocked }; cSave();
+        const same = forN === who && !first, old = same ? S : null; S = r; first = false; forN = who; cAcc().f = { friends: r.friends.map(f => Object.assign({}, f, { on: false, game: null })), inn: r.inn, out: r.out, blocked: r.blocked }; cSave(); labIn();
         if (cw) { const f = S.friends.find(x => x.name === cw); if (f) f.un = 0; }
         if (old) { S.friends.forEach(f => { const o = old.friends.find(x => x.name === f.name); if (f.un > (o ? o.un : 0) && !f.mute && f.last && !f.last.me && mode !== "list") later(`${f.name}: ${f.last.g ? gname(f.last.g) : f.last.t.slice(0, 60)}`); }); S.inn.forEach(i => { if (!old.inn.some(x => x.name === i.name) && mode !== "list") later(i.name + " möchte dein Freund sein"); }); }
         badge(); if (mode === "list") paintList(); else if (mode === "chat") paintHead();
@@ -326,8 +326,9 @@
   const gifHtml = f => `<span class="n-gif" style="aspect-ratio:${+f.w || 1}/${+f.h || 1}"><img src="${esc(f.u)}" alt="GIF"><small>GIPHY</small></span>`;
   const msgHtml = m => m.f && gUrl(m.f.u) ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}">${gifHtml(m.f)}<time>${mtime(m)}</time></div>` : m.g ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}"><button class="n-gc" type="button" data-det="${esc(m.g)}">${by(m.g) ? `<img src="${by(m.g).image}" alt="">` : ""}<span><b>${esc(gname(m.g))}</b>${by(m.g) ? "Ansehen und spielen" : "Hier nicht verfügbar"}</span>${ic("play", "f")}</button><time>${mtime(m)}</time></div>` : `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}"><p>${esc(m.t)}</p><time>${mtime(m)}</time></div>`;
   function chat(n) {
-    const p = S.friends.find(f => f.name === n); if (!p) return friends(); p.un = 0; msgs = (cAcc().c[n] || []).slice(); loaded = false; help = false; nextGet = 0; fB = "";
-    show(`<div class="n-ct"><button class="n-ib" type="button" data-a="friends" aria-label="Alle Chats">${ic("back")}</button><button class="who" type="button" data-prof="${esc(n)}" aria-label="Profil von ${esc(n)}"></button><div class="n-pick"><button class="n-ib" type="button" data-a="menu" aria-haspopup="true" aria-expanded="false" aria-label="Mehr">${ic("more")}</button><div class="n-menu" hidden></div></div><button class="n-ib" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button></div><div class="n-net" id="n-net" role="status" hidden></div><div class="n-warn" id="n-warn" role="note" hidden><b>Pass auf dich auf</b><span>In diesem Chat gab es auffällige Fragen. Schick keine Fotos von dir und verrate nicht, wo du wohnst. Zeig den Chat einem Erwachsenen, wenn dir etwas komisch vorkommt.</span></div><div class="n-cm" id="n-cm" role="log"><p class="n-mut" style="text-align:center;margin:auto">Lade Chat …</p></div><div class="n-tray" id="n-tray" hidden><label class="n-ts2">${ic("find")}<input id="n-tq" type="text" autocomplete="off" spellcheck="false" placeholder="Alle Spiele durchsuchen" aria-label="Spiel zum Schicken suchen"></label><div class="n-tg" id="n-tg"></div></div><div class="n-mod" id="n-mod" role="alert" hidden></div><div class="n-paus" id="n-lock" role="status" hidden><b></b><span>Du hast mehrmals gegen die Chat-Regeln verstoßen. Lesen kannst du weiterhin.</span></div><div class="n-tray" id="n-gifs" hidden></div><form class="n-cf" id="n-cf"><button type="button" class="n-ib" data-a="tray" aria-label="Spiel schicken" aria-expanded="false">${ic("pad")}</button><button type="button" class="n-ib n-gb" data-a="gif" aria-label="GIF schicken" aria-expanded="false">GIF</button><input id="n-ci" type="text" maxlength="300" autocomplete="off" placeholder="Nachricht an ${esc(n)}" aria-label="Nachricht an ${esc(n)}"><button class="n-ib n-snd" aria-label="Senden">${ic("send")}</button></form>`, { cls: "n-drawer ch", label: "Chat mit " + n, close: () => { cw = null; mode = ""; } });
+    const p = S.friends.find(f => f.name === n); if (!p) return friends(); p.un = 0; msgs = n === LAB ? [] : (cAcc().c[n] || []).slice(); loaded = false; help = false; nextGet = 0; fB = "";
+    show(`<div class="n-ct"><button class="n-ib" type="button" data-a="friends" aria-label="Alle Chats">${ic("back")}</button><button class="who" type="button" data-prof="${esc(n)}" aria-label="Profil von ${esc(n)}"></button><div class="n-pick"><button class="n-ib" type="button" data-a="menu" aria-haspopup="true" aria-expanded="false" aria-label="Mehr">${ic("more")}</button><div class="n-menu" hidden></div></div><button class="n-ib" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button></div><div class="n-net" id="n-net" role="status" hidden></div><div class="n-warn" id="n-warn" role="note" hidden><b>Pass auf dich auf</b><span>In diesem Chat gab es auffällige Fragen. Schick keine Fotos von dir und verrate nicht, wo du wohnst. Zeig den Chat einem Erwachsenen, wenn dir etwas komisch vorkommt.</span></div><div class="n-cm" id="n-cm" role="log"><p class="n-mut" style="text-align:center;margin:auto">Lade Chat …</p></div><div class="n-tray" id="n-tray" hidden><label class="n-ts2">${ic("find")}<input id="n-tq" type="text" autocomplete="off" spellcheck="false" placeholder="Alle Spiele durchsuchen" aria-label="Spiel zum Schicken suchen"></label><div class="n-tg" id="n-tg"></div></div><div class="n-mod" id="n-mod" role="alert" hidden></div><div class="n-paus" id="n-lock" role="status" hidden><b></b><span>Du hast mehrmals gegen die Chat-Regeln verstoßen. Lesen kannst du weiterhin.</span></div><div class="n-tray" id="n-gifs" hidden></div><form class="n-cf" id="n-cf"><button type="button" class="n-ib" data-a="tray" aria-label="Spiel schicken" aria-expanded="false">${ic("pad")}</button><button type="button" class="n-ib n-gb" data-a="gif" aria-label="GIF schicken" aria-expanded="false">GIF</button><input id="n-ci" type="text" maxlength="300" autocomplete="off" placeholder="Nachricht an ${esc(n)}" aria-label="Nachricht an ${esc(n)}"><button class="n-ib n-snd" aria-label="Senden">${ic("send")}</button></form>`, { cls: "n-drawer ch" + (n === LAB ? " labr" : ""), label: "Chat mit " + n, close: () => { cw = null; mode = ""; } });
+    if (n === LAB) { if (labP === null) labP = lockU; labOpen(); } else if (labP !== null) { setLock(labP); labP = null; }
     cw = n; pLock = 0; mode = "chat"; paintHead(); badge(); coolUi(); if (msgs.length || pend(n).length) paintMsgs(true); fetchMsgs(true); flush(); if (matchMedia("(hover:hover)").matches) $("#n-ci").focus();
   }
   function paintHead() {
@@ -352,7 +353,7 @@
   }
   let fB = "", loaded = false, help = false;
   async function fetchMsgs(init) {
-    const n = cw; if (!n || (fB === n && !init) || (!init && Date.now() < nextGet)) return; fB = n; const from = msgs.length ? msgs[msgs.length - 1].i : 0;
+    const n = cw; if (n === LAB) return labTick(init); if (!n || (fB === n && !init) || (!init && Date.now() < nextGet)) return; fB = n; const from = msgs.length ? msgs[msgs.length - 1].i : 0;
     try {
       const r = await slow(A().call("moki_chat_get", { p_name: n, p_after: from })); if (cw !== n) return;
       if (r.err === "friend") { delete CH.c[n]; cSave(); toast(ERR.friend); poll(); return friends(); }
@@ -386,6 +387,7 @@
   function coolHit() { const b = $(".n-snd"); if (b && b.animate) b.animate([{ transform: "scale(1)" }, { transform: "scale(1.18)" }, { transform: "scale(1)" }], 260); coolUi(); }
   // Ergebnis: true = angekommen, "wait" = wartet auf Netz, false = abgelehnt
   function send(to, m) {
+    if (to === LAB) { lastS = Date.now(); const ok = labSend("me", m); coolUi(); return Promise.resolve(ok); }
     cAcc(); if (CH.q.filter(x => !x.i).length >= 40) { toast("Es warten schon viele Nachrichten. Versuch es gleich nochmal."); return Promise.resolve(false); }
     lastS = Date.now(); const x = { id: newId(), to, t: m.t || null, g: m.g || null, f: m.f || undefined, z: Date.now() }; CH.q.push(x); cSave(); if (cw === to) { help = false; const e = $("#n-mod"); if (e) e.hidden = true; paintMsgs(true); } coolUi();
     const p = new Promise(r => { waiting[x.id] = r; }); flush(); return p;
@@ -416,6 +418,64 @@
   addEventListener("online", () => { qN = 0; nextGet = 0; flush(); poll(); if (cw) fetchMsgs(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { nextGet = 0; flush(); } });
   window.MOKI_SOFT_OFFLINE = () => !!(ov && cw);   // im Chat kein Vollbild-Hinweis, Nachrichten warten einfach
+  // ---------- Testchat (nur Entwickler): laeuft ganz im Browser. Nichts geht an den Server, nichts wird gespeichert, beim Neuladen ist alles weg ----------
+  // Der Name hat hinten ein unsichtbares Zeichen, damit er nie mit einem echten Konto "Test" verwechselt wird.
+  const LAB = "Test\u200b"; let labP = null, labT = 0, lab = { m: [], i: 0, lt: 0, lm: 0, z: 0, h: {} };
+  function labIn() {
+    const l = S.friends.filter(f => f.name !== LAB), x = lab.m[lab.m.length - 1];
+    if (A().name && A().dev) l.unshift({ name: LAB, on: true, ago: 0, un: 0, avatar: "", frame: "", mute: !!lab.mute, last: x ? { me: x.by === "me", t: x.t || "GIF", g: x.g } : null });
+    S = Object.assign({}, S, { friends: l });
+  }
+  const labFor = me => lab.m.filter(m => !m.w || m.by === me).map(m => ({ i: m.i, me: m.by === me, t: m.t, g: m.g, f: m.f, z: m.z, w: m.w, a: m.by === me ? null : m.a }));
+  function labKind(t) {   // dieselben Fragen wie auf dem Server (moki_mod_ask, moki_mod_help), leicht gekuerzt
+    const f = " " + t.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z]+/g, " ") + " ";
+    return { a: /\b(deine?|eure|your|ur) (echte |richtige |private |neue )?(handy|telefon|tel|mobil|whatsapp|phone)? ?(nummer|numma|numer|nr|num|number)\b|\bnummern? (aus)?tauschen\b|\b(gib|schick|sag)\b.{0,20}\bnummer\b|\b(hast|benutzt|nutzt) du (auch |eigentlich |schon )?(whatsapp|wa|ne nummer|eine nummer)\b/.test(f) ? "nummer" : /\bwo (wohnst|wonst|wohnt|lebst|lebt) ?(du|ihr|u)?\b|\bwoher (kommst|kommt) (du|ihr)\b|\b(in|aus|auf|an) welche[rnms]? (stadt|ort|dorf|strasse|gegend|viertel|schule)\b|\bwelche schule\b|\bdeine? (adresse|anschrift|strasse|hausnummer|plz|wohnort)\b|\bwhere (do )?(you|u) live\b/.test(f) ? "ort" : null,
+      h: /\bich (will|moechte|mag|kann) (einfach )?(nicht mehr leben|sterben|tot sein)|\b(ich|mich)\b.{0,20}\b(umbringen|umzubringen)|\bich ritze? mich|\b(selbstmord|suizid)(gedanken)?\b/.test(f) };
+  }
+  function labSend(by, m) {
+    if (lab.blk) { lab.blk = false; const i = by === "me" ? $("#n-ci") : $(".n-lab .li"); if (i && m.t && !i.value) i.value = m.t; if (by === "me") modNote(MOD.beleidigung); else lab.note = MOD.beleidigung; labPaint(); return false; }
+    const k = m.t ? labKind(m.t) : {}; if (by === "t") lab.note = ""; lab.h[by] = !!k.h;
+    lab.m.push({ i: ++lab.i, by, t: m.t, g: m.g, f: m.f, z: Date.now(), a: k.a, w: lab.net ? 2 : 0 }); lab.m = lab.m.slice(-200); labIn(); labSync(); return true;
+  }
+  function labClear() { lab = { m: [], i: lab.i, lt: 0, lm: 0, z: 0, h: {}, mute: lab.mute }; labIn(); }
+  function labTick(init) { const n = Date.now(); let c = init; ["lt", "lm"].forEach(k => { if (lab[k] && lab[k] <= n) { lab[k] = 0; c = true; } }); if (c) labSync(); }
+  function labSync() {   // rechte Seite: das echte Chatfenster mit den Daten aus dem Test
+    if (cw !== LAB) return; msgs = labFor("me"); loaded = true; help = !!lab.h.me; pLock = lab.lt; $("#n-warn").hidden = !lab.warn; setLock(lab.lm);
+    const e = $("#n-net"); e.hidden = !lab.net; e.textContent = "Schlechtes Netz. Deine Nachricht wird automatisch gesendet, sobald es geht."; paintMsgs(true); labPaint();
+  }
+  const LABB = [["lt", "Test pausieren"], ["lm", "Mich pausieren"], ["blk", "Nächste Nachricht sperren"], ["warn", "Auffällige Fragen"], ["net", "Schlechtes Netz"], ["clr", "Leeren"]];
+  const labFree = k => `<button class="n-b sm" type="button" data-lab="${k}">Entsperren</button>`;
+  function labOpen() {   // linke Seite: dieselben Bausteine, aber aus Sicht von Test
+    $("#n-lock").insertAdjacentHTML("beforeend", labFree("lm"));
+    const me = A().name; ov.insertAdjacentHTML("beforeend", `<section class="n-lab" aria-label="Ansicht von Test"><div class="n-ct">${av(Object.assign({ name: me, on: true }, labMe()), 42)}<span class="lw"><b>${esc(me)}</b><small>Das sieht Test</small></span></div><div class="lt">${LABB.map(([k, t]) => `<button type="button" data-lab="${k}">${t}</button>`).join("")}</div><div class="n-net" hidden>Schlechtes Netz. Deine Nachricht wird automatisch gesendet, sobald es geht.</div><div class="n-warn" hidden>${$("#n-warn").innerHTML}</div><div class="n-cm" role="log"></div><div class="n-tray" hidden></div><div class="n-mod" role="alert" hidden><span></span><button class="n-ib" type="button" data-lab="modx" aria-label="Hinweis schließen">${ic("x")}</button></div><div class="n-paus" hidden><b></b><span>Du hast mehrmals gegen die Chat-Regeln verstoßen. Lesen kannst du weiterhin.</span>${labFree("lt")}</div><form class="n-cf"><button type="button" class="n-ib" data-lab="tray" data-v="g" aria-label="Spiel als Test schicken">${ic("pad")}</button><button type="button" class="n-ib n-gb" data-lab="tray" data-v="f" aria-label="GIF als Test schicken">GIF</button><input class="li" type="text" maxlength="300" autocomplete="off" placeholder="Als Test schreiben" aria-label="Als Test schreiben"><button class="n-ib ls" aria-label="Als Test senden">${ic("send")}</button></form></section>`);
+  }
+  const labMe = () => { const p = A().p || {}; return { avatar: p.avatar || "", frame: p.frame || "" }; };
+  function labPaint() {
+    const L = $(".n-lab"); if (!L) return; const q = x => $(x, L), l = labFor("t"), me = A().name, c = q(".n-cm");
+    c.innerHTML = (l.length ? `<p class="n-rule">Nachrichten werden automatisch geprüft. Keine Beleidigungen, keine Adressen, keine Telefonnummern.</p>` + l.map((m, k) => msgHtml(m) + (ASKW[m.a] && !l.slice(k + 1).some(x => x.a === m.a) ? askHtml(m.a).replace('data-a="rep"', 'data-lab="rep"') : "")).join("") : `<p class="n-mut" style="text-align:center;margin:auto">Schreib ${esc(me)} die erste Nachricht.<br><small>Nachrichten werden automatisch geprüft.</small></p>`) + pauseHtml(lab.lm, me) + (lab.h.t ? helpHtml() : ""); c.scrollTop = c.scrollHeight;
+    q(".n-warn").hidden = !lab.warn; q(".n-net").hidden = !lab.net; q(".n-mod").hidden = !lab.note; q(".n-mod span").textContent = lab.note || "";
+    const p = lab.lt > Date.now(); q(".n-cf").hidden = p; q(".n-paus").hidden = !p; if (p) { q(".n-paus b").textContent = lockTxt(lab.lt); q(".n-tray").hidden = true; }
+    $$(".lt [data-lab]", L).forEach(b => { const k = b.dataset.lab, on = !!lab[k]; b.setAttribute("aria-pressed", on); if (k === "lt") b.textContent = on ? "Test entsperren" : "Test pausieren"; if (k === "lm") b.textContent = on ? "Mich entsperren" : "Mich pausieren"; }); labCool();
+  }
+  const labLeft = m => { const my = lab.m.filter(x => x.by === "t").slice(-2), dbl = m && my.length === 2 && my.every(x => same(x) === same(m)); return Math.max(0, lab.z + (dbl ? 8000 : 5000) - Date.now()); };
+  function labCool() { clearTimeout(labT); const b = $(".n-lab .ls"), i = $(".n-lab .li"); if (!b) return; const n = Math.ceil(labLeft({ t: i.value }) / 1000); b.innerHTML = n ? `<b>${n}</b>` : ic("send"); b.classList.toggle("cool", !!n); $(".n-lab .n-tray").classList.toggle("wait", !!n); if (n) labT = setTimeout(labCool, 200); }
+  function labT2(m) { if (labLeft(m)) return false; lab.z = Date.now(); return labSend("t", m); }
+  function labAct(k, v, b) {
+    const t = $(".n-lab .n-tray");
+    if (k === "rep") return toast("Gemeldet (nur ein Test, es wurde nichts gespeichert).");
+    if (k === "modx") { lab.note = ""; return labPaint(); }
+    if (k === "tray") {
+      if (!t.hidden && t.dataset.v === v) { t.hidden = true; return; } t.dataset.v = v; t.hidden = false;
+      const l = v === "g" ? [...new Set([...recent, ...topGames().map(g => g.id), ...games.map(g => g.id)])].map(by).filter(g => g && g.image).slice(0, 12).map(g => `<button type="button" data-lab="g" data-v="${g.id}" aria-label="${esc(g.title)} als Test schicken"><img src="${g.image}" alt=""><span>${esc(g.title)}</span></button>`) : Object.values(gHit).slice(0, 12).map(x => `<button type="button" data-lab="f" data-v="${esc(x.i)}" aria-label="GIF als Test schicken"><img src="${esc(x.u)}" alt=""></button>`);
+      t.innerHTML = `<div class="n-tg">${l.join("") || '<p class="n-mut">Öffne rechts einmal die GIF-Auswahl, dann stehen die GIFs auch hier.</p>'}</div>`; return;
+    }
+    if (k === "g" || k === "f") { const x = gHit[v]; if (labT2(k === "g" ? { g: v } : { f: { i: x.i, u: x.u, w: x.w, h: x.h } })) t.hidden = true; return; }
+    if (k === "clr") labClear(); else if (k === "lt" || k === "lm") lab[k] = lab[k] ? 0 : Date.now() + 600000; else lab[k] = !lab[k];
+    if (k === "net" && !lab.net) lab.m.forEach(m => { m.w = 0; });
+    labSync();
+  }
+  document.addEventListener("submit", e => { if (!e.target.closest(".n-lab")) return; e.preventDefault(); const i = $(".n-lab .li"), t = i.value.trim(); if (t && !labLeft({ t })) { i.value = ""; labT2({ t }); } i.focus(); });
+  document.addEventListener("input", e => { if (e.target.classList.contains("li")) labCool(); });
   // ---------- GIFs (Premium): der Browser sucht direkt bei Giphy, in Moki wird nur der Link gespeichert ----------
   let gKey = [], gT = 0, gN = 0, gTop = null; const gHit = {}, GOFF = "GIFs sind gerade nicht verfügbar. Bitte versuch es später erneut.";
   async function gifFn(b) { const C = window.MOKI_CFG || {}, r = await slow(fetch(C.sbUrl + "/functions/v1/moki-gif", { method: "POST", headers: { "Content-Type": "application/json", apikey: C.sbKey, Authorization: "Bearer " + C.sbKey }, body: JSON.stringify(Object.assign({ token: A().token }, b)) }), 15000); if (!r.ok) throw new Error("http " + r.status); return r.json(); }
@@ -530,10 +590,13 @@
     if (d.gif) { const x = gHit[d.gif]; if (!x || !cw) return; const w = coolLeft(cw, { f: x }); if (w) return greyOne(b, w); send(cw, { f: { i: x.i, u: x.u, w: x.w, h: x.h } }); return; }
     if (d.send) { const to = d.to || cw, w = coolLeft(to, { g: d.send }); if (w) { if (!d.to) return greyOne(b, w); const h = b.innerHTML; b.disabled = true; const z = Date.now() + w, f = () => { const n = Math.ceil((z - Date.now()) / 1000); if (!b.isConnected) return; if (n > 0) { b.textContent = "Gleich, " + n; setTimeout(f, 200); } else { b.innerHTML = h; b.disabled = false; } }; f(); return; } b.disabled = true; const ok = await send(to, { g: d.send }); if (d.to) { if (ok) { b.innerHTML = ic("check") + "Geschickt"; toast(ok === "wait" ? gname(d.send) + " wird gesendet, sobald du wieder Netz hast" : gname(d.send) + " an " + to + " geschickt"); } else b.disabled = false; } else { b.disabled = false; if (ok && $("#n-tray") && !$("#n-tray").hidden) ACT.tray($('[data-a="tray"]')); } return; }
     if (d.chat) return chat(d.chat);
+    if (d.lab) return labAct(d.lab, d.v, b);
+    if (d.prof === LAB) return toast("Test hat kein Profil.");
     if (d.prof) return window.MOKI_SOCIAL && MOKI_SOCIAL.profile(d.prof);
     if (d.ans) { b.disabled = true; const r = await act("moki_soc_answer", { p_name: d.n, p_ok: d.ans === "1" }); if (r.err) toast(etxt(r)); else if (d.ans === "1") toast("Du und " + d.n + " seid jetzt befreundet"); busy = false; return poll(); }
     if (d.ask) { const a = ASK[d.ask], m = b.closest(".n-menu"); if (d.ask === "report") { repMenu(m); e.stopPropagation(); return; } m.innerHTML = `<button type="button" disabled style="opacity:.8;cursor:default">${a[0]}</button><button type="button" data-soc="${d.ask}" data-n="${esc(cw)}">${a[1]}</button><button type="button" data-a="nomenu">Abbrechen</button>`; e.stopPropagation(); return; }
     if (d.a === "nomenu") { menus(); return paintHead(); }
+    if (d.soc && d.n === LAB) { menus(); if (/mute/.test(d.soc)) { lab.mute = d.soc === "mute"; labIn(); if (mode === "chat") paintHead(); return toast("Test ist " + (lab.mute ? "stumm" : "nicht mehr stumm")); } if (d.soc === "report") return toast("Gemeldet (nur ein Test, es wurde nichts gespeichert)."); labClear(); toast("Chat geleert. Test bleibt in deiner Liste."); return friends(); }
     if (d.soc) {
       const n = d.n; menus(); const r = d.soc === "report" ? await act("moki_soc_report", { p_name: n, p_why: WHY[+d.why] || null }) : await act("moki_soc_set", { p_name: n, p_act: d.soc });
       if (!r.ok) return toast(etxt(r)); toast({ report: "Gemeldet. Der Chat wurde zur Prüfung gespeichert.", mute: n + " ist stumm", unmute: n + " ist nicht mehr stumm", remove: n + " entfernt", block: n + " blockiert", unblock: n + " freigegeben" }[d.soc]);

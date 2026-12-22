@@ -384,7 +384,7 @@
   // ---------- Mauszeiger, Packen und Werfen ----------
   const mouse = { x: -999, y: -999, in: false, vx: 0, vy: 0, lx: 0, ly: 0, lt: 0 };
   let drag = null, supp = 0, setCur = false;
-  const popup = () => document.querySelector(".advm,.modal,.agiftv,#player");
+  const popup = () => document.querySelector(".advm,.modal,.agiftv,.n-ov,#player");
   function near(m, x, y, pad) {
     pad = pad || 0; if (m.hidden) return false;
     if (m.state === "limp" && m.nodes) { return Object.values(m.nodes).some(p => Math.hypot(p.x - x, p.y - y) < 17 + pad); }
