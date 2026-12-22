@@ -210,13 +210,16 @@ html.n-lock body{overflow:hidden}
 .p-act{padding:0 24px 24px}.p-act .n-b{width:100%}
 body .p-mod .box{width:min(400px,100%);max-width:none;max-height:calc(var(--vvh,100dvh) - 32px);padding:0;border:0;border-radius:30px;background:var(--well)}
 /* Im Spiel: Fenster liegen ueber dem Spiel, Kreationen bekommen dieselbe Leiste */
-html.player-open .n-ov,.n-ov.ig{z-index:900001}html.player-open .modal,.n-ov.ig~.modal{z-index:900002}.n-ov.ig{background:#05071a80}
+html.player-open .n-ov,.n-ov.ig{z-index:900001}html.player-open .modal,.n-ov.ig~.modal{z-index:900002}
 #play .pbar{height:auto;padding:8px 14px;gap:9px;background:var(--hdr,var(--bg));border-bottom:1px solid var(--line)}#play .pinfo{flex:1;display:block;padding-left:6px;font-size:16px;line-height:1.2;text-overflow:ellipsis}#play .pinfo span{display:block}
 #play .pback{order:-1;display:flex;align-items:center;gap:10px;height:42px;padding:0 19px 0 15px;background:var(--panel2);color:#fff;font:700 15px Inter,"Segoe UI",system-ui,sans-serif}#play .pbar .n-ib{width:42px;height:42px}
 @media(max-width:620px){#play .pbar{padding:6px 10px}#play .pback{width:40px;height:40px;padding:0;justify-content:center}#play .pback span{display:none}#play .pbar .n-ib{width:40px;height:40px}}
 /* Tastatur offen */
 html.n-kb .n-ov,html.n-kb body .modal{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100dvh)}html.n-kb .n-bot,html.n-kb #moki-chat-fab,html.n-kb .xm-music,html.n-kb .xm-menbtn{display:none}html.n-kb #n-toast{bottom:auto;top:calc(var(--vvt,0px) + 14px)}html.n-kb .n-cf{padding-bottom:12px}html.n-kb .n-drawer{animation:none}html.n-kb .p-foot{display:none}html.n-kb .p-pan textarea{min-height:104px}html.n-kb .p-box .p-cb{padding-block:8px}html.n-kb .p-box .p-who .pav{--s:46px!important}html.n-kb .p-tabs{padding-block:4px;margin-bottom:8px}
 .n-ov,.modal{overscroll-behavior:contain}
+/* Nie ein Spalt unter dem Fenster, egal wie weit der Browser die Ansicht verschiebt: Verdunklung und Flaeche laufen ueber den Rand hinaus */
+.n-ov,body .modal{background:none}.n-ov::before,body .modal::before{content:"";position:fixed;inset:-100vh -50vw;background:#05071acc;z-index:-1}body .modal::before{background:#000b}.n-ov.ig::before{background:#05071a80}.n-ov{isolation:isolate}
+html.n-kb .n-drawer{border-bottom-left-radius:0;box-shadow:0 25vh 0 0 var(--panel),0 50vh 0 0 var(--panel),0 75vh 0 0 var(--panel),-20px 0 70px #000a}
 /* Zufall */
 .n-box.rnd{width:min(720px,calc(100vw - 32px));padding:28px 0;overflow:hidden;text-align:center}
 .n-reel{position:relative;height:196px;margin:20px 0;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
