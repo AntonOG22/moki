@@ -334,7 +334,7 @@
       const c = $("#n-cm"); if (r.ok && c) {
         const nw = r.msgs.filter(m => !msgs.some(x => x.i === m.i)), end = c.scrollHeight - c.scrollTop - c.clientHeight < 80;
         if (init || (!msgs.length && nw.length)) { msgs = nw; setLock(r.lock); $("#n-warn").hidden = !r.warn; c.innerHTML = msgs.length ? `<p class="n-rule">Nachrichten werden automatisch geprüft. Keine Beleidigungen, keine Adressen, keine Telefonnummern.</p>` + msgs.map(msgHtml).join("") : `<p class="n-mut" style="text-align:center;margin:auto">Schreib ${esc(n)} die erste Nachricht.<br><small>Nachrichten werden automatisch geprüft.</small></p>`; c.scrollTop = c.scrollHeight; }
-        else $("#n-warn").hidden = !r.warn;
+        else { $("#n-warn").hidden = !r.warn; if ((r.lock || 0) !== lockU) setLock(r.lock); }   // Pause kann im Admin-Panel beendet werden
         if (!init && nw.length && msgs !== nw) { msgs.push(...nw); $$(".wait", c).forEach(e => { if (nw.some(m => m.me)) e.remove(); }); nw.forEach(m => { c.insertAdjacentHTML("beforeend", msgHtml(m)); c.lastElementChild.classList.add("nw"); }); if (end || nw.some(m => m.me)) c.scrollTop = c.scrollHeight; }
       }
     } catch (e) { const c = $("#n-cm"); if (init && c && cw === n) c.innerHTML = `<p class="n-mut" style="text-align:center;margin:auto">${NET}</p>`; } fB = false;

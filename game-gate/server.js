@@ -148,6 +148,7 @@ a{color:#9db4ff}
 .nvn{min-width:20px;padding:1px 6px;border-radius:99px;background:var(--bad);color:#2a0a0a;font-size:.75rem;text-align:center}.nvn[hidden]{display:none}
 .cr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}.cr h2{margin:0}.cr time{margin-left:auto}
 .ms{max-height:340px;overflow:auto;padding:12px;border-radius:14px;background:#0004;margin:10px 0 14px}.ms p{margin:0 0 8px;max-width:86%;width:fit-content;padding:8px 13px;border-radius:14px;background:#ffffff12;overflow-wrap:anywhere}.ms p.g{background:#ff6b6b26;margin-left:auto}.ms small{display:block;color:var(--mut);font-size:.72rem}
+.lk{padding:12px 0;border-top:1px solid var(--line)}.lk .cr{margin:0}.lk:first-of-type{border:0;padding-top:0}
 .ca{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.ca form{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.ca select{width:auto}
 .nav form{margin:0}.nav button{width:auto;padding:8px 14px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}.top form{display:none}
@@ -1011,6 +1012,10 @@ const CHAT_KIND = { hass: "Hass", drohung: "Drohung", sex: "Sexuelle Inhalte", b
 async function chatPage(msg, err, all) {
   let list; try { list = await rpc("moki_admin_reports", { p_admin: DB_SECRET }); } catch (e) { return shell("Chat-Meldungen", `<h1>Chat-Meldungen</h1><div class="err">Die Meldungen konnten nicht geladen werden. Bitte gleich nochmal versuchen.</div>`); }
   list = Array.isArray(list) ? list : [];
+  let locks = null; try { locks = await rpc("moki_admin_locks", { p_admin: DB_SECRET }); } catch (e) {}
+  const left = (t) => { const m = Math.max(1, Math.ceil((Date.parse(t) - Date.now()) / 60000)); return m < 60 ? m + " Min" : Math.floor(m / 60) + " Std " + (m % 60) + " Min"; };
+  const lockCard = `<div class="card" id="pausen"><h2>Gerade in Chat-Pause${Array.isArray(locks) ? " (" + locks.length + ")" : ""}</h2>${!Array.isArray(locks) ? '<p class="mut">Konnte nicht geladen werden.</p>' : !locks.length ? '<p class="mut" style="margin:0">Niemand hat gerade eine Chat-Pause.</p>' : locks.map((l) => `<div class="lk"><div class="cr"><b>${esc(l.name)}</b><span class="tag t-bad">noch ${left(l.bis)}</span><span class="mut">bis ${esc(dtf.format(Date.parse(l.bis)))} · ${l.warum === "meldungen" ? "von mehreren Leuten gemeldet" : esc(CHAT_KIND[l.warum] || l.warum || "")}</span>
+      <form method="post" action="/moki/chat" style="margin-left:auto"><input type="hidden" name="name" value="${esc(l.name)}"><button name="act" value="endpause">Pause beenden</button></form></div>${(l.msgs || []).length ? `<details><summary class="mut">Blockierte Nachrichten (${l.msgs.length})</summary><div class="ms">${l.msgs.map((m) => `<p><small>${esc(dtf.format(Date.parse(m.z)))} · ${esc(CHAT_KIND[m.art] || m.art)}</small>${esc(m.t)}</p>`).join("")}</div></details>` : ""}</div>`).join("")}</div>`;
   const open = list.filter((r) => !r.done), show = all ? list : open;
   const durs = [["3600", "1 Stunde"], ["86400", "1 Tag"], ["604800", "7 Tage"], ["2592000", "30 Tage"], ["perm", "Dauerhaft"]].map(([v, l]) => `<option value="${v}"${v === "86400" ? " selected" : ""}>${l}</option>`).join("");
   const card = (r) => {
@@ -1024,6 +1029,7 @@ async function chatPage(msg, err, all) {
   };
   return shell("Chat-Meldungen", `<h1>Chat-Meldungen</h1>${msg ? `<div class="okbox">${esc(msg)}</div>` : ""}${err ? `<div class="err">${esc(err)}</div>` : ""}
     <p class="mut">Hier landen Chats, die jemand gemeldet hat, und Konten, die der Filter mehrmals erwischt hat. Rot hinterlegt ist, was die gemeldete Person geschrieben hat.</p>
+    ${lockCard}
     <div class="chips"><a href="/moki/chat"${all ? "" : ' style="border-color:#00e5a888"'}>Offen (${open.length})</a><a href="/moki/chat?all=1"${all ? ' style="border-color:#00e5a888"' : ""}>Alle (${list.length})</a></div>
     ${show.map(card).join("") || `<div class="card mut">${all ? "Noch keine Meldungen." : "Keine offenen Meldungen."}</div>`}`);
 }
@@ -1498,7 +1504,8 @@ const server = http.createServer(async (req, res) => {
       if (!admin) return redirect(res, "/");
       const f = await readForm(req), id = /^\d{1,15}$/.test(f.id || "") ? +f.id : 0; let msg = "", bad = "";
       try {
-        if (!id) bad = "Diese Meldung gibt es nicht.";
+        if (f.act === "endpause") { const r = await rpc("moki_admin_unlock", { p_admin: DB_SECRET, p_name: String(f.name || "").slice(0, 20) }); msg = r && r.ok ? "Chat-Pause beendet. " + String(f.name).slice(0, 20) + " kann wieder schreiben." : "Die Chat-Pause war schon vorbei."; }
+        else if (!id) bad = "Diese Meldung gibt es nicht.";
         else if (f.act === "done" || f.act === "unlock") { await rpc("moki_admin_report_done", { p_admin: DB_SECRET, p_id: id, p_unlock: f.act === "unlock" }); msg = f.act === "unlock" ? "Chat-Pause aufgehoben und Meldung erledigt." : "Meldung erledigt."; }
         else if (f.act === "ban") {
           const secs = f.secs === "perm" ? null : Math.max(60, Math.min(+f.secs || 0, 3 * 365 * 86400));
