@@ -296,7 +296,7 @@
   setInterval(() => { if (!document.hidden) { poll(); checkin(); } }, 30000);
   setInterval(() => { if (!document.hidden && mode === "chat" && cw) fetchMsgs(); }, 4000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { poll(); checkin(); } });
-  addEventListener("moki-acc", () => { ring(); if (!playing()) paintToday(); dayT = 0; checkin(); setTimeout(poll, 300); if (mode) friends(); });
+  addEventListener("moki-acc", () => { ring(); if (!playing()) paintToday(); dayT = 0; checkin(); setTimeout(poll, 300); if (mode && forN && forN !== A().name) friends(); });   // nur bei anderem Konto neu aufbauen, sonst schliesst sich beim Tippen die Tastatur
   function act(fn, a) { return A().call(fn, a).catch(() => ({ err: "net" })); }
   const etxt = r => r.err === "net" ? NET : ERR[r.err] || "Das hat nicht geklappt.";
 
@@ -398,7 +398,7 @@
     if (e.key !== "Escape" || !inGame()) return; const m = $$(".modal").pop(); if (!m && !ov) return;
     e.stopImmediatePropagation(); e.preventDefault(); if (m) (m.close || m.remove).call(m); else hide();
   }, true);
-  const gameFocus = () => { try { let w = $("#player iframe,#play iframe").contentWindow; w.focus(); for (let d = 0; d < 3; d++) { const f = w.document.querySelector("iframe#game, iframe"); if (!f || !f.contentWindow) break; w = f.contentWindow; w.focus(); } } catch (e) {} };
+  const gameFocus = () => mokiGameFocus($("#player iframe,#play iframe"));
 
 /*PROFIL*/
   // ---------- Klicks ----------
@@ -448,6 +448,28 @@
     if (e.key === "Tab" && ov && !$(".modal")) { const l = $$('button:not(:disabled),a[href],input,[tabindex="0"]', ov).filter(x => x.offsetParent), a = l[0], z = l[l.length - 1]; if (!ov.contains(document.activeElement)) { e.preventDefault(); a.focus(); } else if (e.shiftKey && (document.activeElement === a || document.activeElement === ov.firstChild)) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
     if (e.key === "/" && !ov && !$(".modal,#play") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); search.focus(); }
   });
+
+  // ---------- Handy-Tastatur ----------
+  // Fenster liegen genau im sichtbaren Bereich ueber der Tastatur, und die Seite dahinter bleibt stehen, wo sie war.
+  (function () {
+    const mt = $('meta[name="viewport"]'), vv = window.visualViewport, root = document.documentElement; if (!vv || !matchMedia("(pointer:coarse)").matches) return;
+    if (mt && !/interactive-widget/.test(mt.content)) mt.content += ",interactive-widget=resizes-content";   // Android: Seite wird kleiner statt zu verrutschen
+    const field = e => e && /^(INPUT|TEXTAREA)$/.test(e.tagName) && !/^(checkbox|radio|range|button|submit|file)$/.test(e.type), boxed = e => e.closest && e.closest(".n-ov,.modal,.advm,#moki-terms");
+    let full = innerHeight, y = 0, on = false, w = innerWidth, raf = 0;
+    const lay = () => {
+      raf = 0; if (innerWidth !== w) { w = innerWidth; full = innerHeight; } const act = field(document.activeElement); if (!act) full = Math.max(full, innerHeight);
+      const kb = act && vv.scale < 1.05 && full - vv.height > 120;
+      root.classList.toggle("n-kb", kb);
+      if (kb) { root.style.setProperty("--vvh", Math.round(vv.height) + "px"); root.style.setProperty("--vvt", Math.round(Math.max(0, vv.offsetTop)) + "px"); } else { root.style.removeProperty("--vvh"); root.style.removeProperty("--vvt"); }
+      if (on && Math.abs(scrollY - y) > 1) scrollTo(0, y);
+      if (kb && !root.classList.contains("n-kb0")) { root.classList.add("n-kb0"); const c = $("#n-cm"); if (c && document.activeElement.closest(".ch")) c.scrollTop = c.scrollHeight; const e = document.activeElement, sc = e.closest(".modal,.n-box,.n-drawer:not(.ch),.p-pan"); if (sc) { const r = e.getBoundingClientRect(), v = sc.getBoundingClientRect(); if (r.bottom > v.bottom - 12 || r.top < v.top + 12) sc.scrollTop += r.top - v.top - v.height / 3; } }
+      if (!kb) root.classList.remove("n-kb0");
+    };
+    const go = () => { if (!raf) raf = requestAnimationFrame(lay); };
+    document.addEventListener("focusin", e => { if (field(e.target)) { if (!on && boxed(e.target)) { y = scrollY; on = true; } go(); } });
+    document.addEventListener("focusout", () => setTimeout(() => { if (field(document.activeElement)) return; go(); setTimeout(() => { if (on && !field(document.activeElement)) { if (Math.abs(scrollY - y) > 1) scrollTo(0, y); on = false; } go(); }, 350); }, 0));
+    vv.addEventListener("resize", go); vv.addEventListener("scroll", go); addEventListener("resize", go); addEventListener("scroll", () => { if (on) go(); }, { passive: true });
+  })();
 
   // ---------- Kopf ----------
   function ring() { const r = $(".n-acc .n-ring"); if (r) { r.style.setProperty("--p", D.xp % 100); r.dataset.l = level(); } }

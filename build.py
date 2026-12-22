@@ -19,6 +19,14 @@ for _f in sorted(os.listdir("launchers")):
         _h=re.sub(r'<iframe\b[^>]*>',lambda m: re.sub(r' allow="[^"]*"','',m.group(0)).replace('<iframe','<iframe allow="autoplay *; fullscreen *; gamepad *; pointer-lock *; clipboard-write *"',1),_h)
         if len(_h.encode())>_BIGL: _LURL[_f[:-5]]=_asset(_h.encode(),"html",_f[:-5]); continue
         _L[_f[:-5]]=_h
+# Premium-Spiele und Fruehzugriff vor dem Freigabetag kommen NIE in die Seite. Sie liegen nur in der Datenbank (Tabelle moki_launcher), Funktion moki_launch prueft Premium.
+_pgs=re.split(r'\n  \{',re.sub(r'(?m)^\s*//.*$',"",open("games.js",encoding="utf-8").read()).split("window.MOKI_PRIVATE_GAMES")[1].split("window.MOKI_SITES")[0])
+_today=__import__("datetime").date.today().isoformat()
+for _p in _pgs:
+    _pid=re.search(r'\bid:\s*"([\w-]+)"',_p)
+    if not _pid: continue
+    _rel=re.search(r'\brelease:\s*"(\d{4}-\d\d-\d\d)"',_p)
+    if 'access: "premium"' in _p or ("early: true" in _p and _rel and _rel.group(1)>_today): _L.pop(_pid.group(1),None);_LURL.pop(_pid.group(1),None);print("gesperrt, nicht in der Seite:",_pid.group(1))
 _LJ=json.dumps(_L,ensure_ascii=False).replace("<","\\u003c").replace(">","\\u003e").replace("\u2028","\\u2028").replace("\u2029","\\u2029")
 r=lambda f:open(f,encoding="utf-8").read()
 _BUILD=str(int(__import__("time").time()))   # Bau-Stempel: steckt als <meta name="moki-build"> ganz oben in der Seite und in watch.js

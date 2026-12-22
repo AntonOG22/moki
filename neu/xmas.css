@@ -26,3 +26,4 @@ body:has(#play) .xm-music,body:has(#play) .xm-menbtn,body:has(#play) #xm-men,bod
 .n-bot .mid .i{background:linear-gradient(135deg,#f6c667,#e8505b)}
 @media(max-width:760px){.n-hin .logo .xm-hat{left:56px}.xmcd{gap:6px 4px;white-space:nowrap}.advb .xmcd,.adv>.xmcd{flex-wrap:wrap}.xmcd .cl{flex:0 0 100%}.xmcd b{min-width:27px;font-size:15px;padding:5px 4px}.xmcd i{margin-right:0;font-size:10.5px}}
 @media(max-width:380px){.xmcd{gap:6px 3px}.xmcd b{min-width:24px;font-size:14px;padding:5px 3px}.xmcd i{font-size:9.5px}}
+html.n-kb #xm-men,html.n-kb .xm-flake,html.n-kb .xm-sleigh{display:none}

@@ -1317,7 +1317,7 @@ window.MOKI_PRIVATE_GAMES = [
     splash: { tag: "Moki Original", by: "Von Tim" },
     featured: false
   },
-  // Premium-Spiele (access: "premium") und Fruehzugriff (early: true, release: "JJJJ-MM-TT") hier eintragen, Launcher in launchers/
+  // Premium-Spiele (access: "premium") und Fruehzugriff (early: true, release: "JJJJ-MM-TT") hier eintragen. Ihre Startdatei NICHT in launchers/ legen, sondern in die Datenbank (Tabelle moki_launcher, siehe supabase/2026-12-22-premium-spiele-sperren.sql)
   {
     id: "jetpack-joyride",
     title: "Jetpack Joyride",

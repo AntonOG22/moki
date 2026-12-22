@@ -66,7 +66,7 @@
   // Spiele ohne eingebauten Player (eigene Seite) zaehlen beim Oeffnen
   if (typeof recordPlay === "function") {
     const orig = recordPlay;
-    recordPlay = function (id) { try { if (!(window.MOKI_LAUNCH || {})[id]) hit("play", id); } catch (e) {} return orig.apply(this, arguments); };
+    recordPlay = function (id) { try { if (!(window.MOKI_LAUNCH || {})[id] && !(window.MOKI_PRIVATE_GAMES || []).some(p => p.id === id)) hit("play", id); } catch (e) {} return orig.apply(this, arguments); };
   }
 
   // ---------- Klicks ----------

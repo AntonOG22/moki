@@ -502,12 +502,26 @@ function mokiCanvasPatch(w) {
   } catch (e) {}
 }
 const MOKI_SNIP = "<script>(" + mokiCanvasPatch.toString() + ")(window);<\/script>";
-function openPlayer(id) {
+// Premium-Spiele (und Fruehzugriff vor dem Freigabetag) stecken nicht in der Seite: der Server gibt sie nur an Konten mit Premium heraus.
+function serverGame(id) { const p = (window.MOKI_PRIVATE_GAMES || []).find(x => x.id === id); return !!p && (p.access === "premium" || (!!p.early && !(window.MOKI_LAUNCH || {})[id])); }
+function fetchLocked(id) {
+  if (openPlayer._pl === id) return; openPlayer._pl = id;
+  const A = window.MOKI_ACC, done = m => { openPlayer._pl = ""; if (m) { if (location.hash === "#/play/" + id) history.replaceState(null, "", location.pathname + location.search); try { mtoast(m); } catch (e) {} } };
+  if (!A) { openPlayer._pl = ""; return; }
+  try { mtoast("Spiel wird geladen ..."); } catch (e) {}
+  A.callAnon("moki_launch", { p_token: A.token || null, p_id: id }).then(r => {
+    if (r && r.ok && r.html) { done(); if (location.hash.toLowerCase() === "#/play/" + id) openPlayer(id, r.html); return; }
+    done(r && r.err === "prem" ? "Dieses Spiel gibt es nur mit Moki Premium." : r && r.err === "session" ? "Bitte melde dich neu an." : r && r.err === "ban" ? "Dein Konto ist gesperrt." : "Das Spiel konnte nicht geladen werden.");
+    if (r && r.err === "prem") { try { A.refresh(); } catch (e) {} if (window.MOKI_PREMIUM) MOKI_PREMIUM.open(); }
+  }).catch(() => done("Keine Verbindung. Versuch es nochmal."));
+}
+function openPlayer(id, given) {
   if (window.MOKI_BANNED) return;   // gesperrtes Konto: nichts starten
   if ((window.MOKI_PRIVATE_GAMES || []).some(p => p.id === id) && !privateOk(id)) return;   // gesperrt (bleibt gesperrt, bis ein Admin angemeldet ist)
-  let html = (window.MOKI_LAUNCH || {})[id], gm = null;
+  if (!given && serverGame(id)) return fetchLocked(id);
+  let html = given || (window.MOKI_LAUNCH || {})[id], gm = null;
   if (html) {   // Spielname ganz links in der Leiste neben "Back to Moki"
-    gm = games.find(g => g.id === id) || (window.MOKI_XMAS_GAMES || []).find(g => g.id === id);
+    gm = games.find(g => g.id === id) || (window.MOKI_XMAS_GAMES || []).find(g => g.id === id) || (window.MOKI_PRIVATE_GAMES || []).find(g => g.id === id);
     if (gm && html.includes('<div id="bar">')) {
       html = html.replace('<div id="bar">', () => '<div id="bar"><span id="moki-gt">' + esc(gm.title) + '</span>')
         .replace("</head>", () => "<style>#bar{justify-content:space-between!important;align-items:center!important;gap:12px}#moki-gt{color:#fff;font:800 15px 'Segoe UI',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;opacity:.92}#moki-back{flex:none}html,body{overflow:hidden!important;overscroll-behavior:none}body{position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:0!important;height:auto!important}#bar{position:relative;z-index:5;flex:0 0 auto!important;min-height:36px}" + (window.MOKI_XMAS_BARCSS || "") + "</style><script>(function(){var z=function(){try{scrollTo(0,0);var e=document.scrollingElement;if(e){e.scrollTop=0;e.scrollLeft=0}}catch(x){}};addEventListener(\"scroll\",z,true);addEventListener(\"resize\",z);if(window.visualViewport)visualViewport.addEventListener(\"scroll\",z);addEventListener(\"load\",z);setInterval(z,1500)})()<\/script></head>");
@@ -531,7 +545,7 @@ function openPlayer(id) {
   document.documentElement.classList.add("player-open");
   // Tastatur: der Fokus soll im Spiel liegen (auch im verschachtelten Launcher-Frame), sonst kommen Tasten dort nie an
   (function () {
-    let n = 0; const focusDeep = () => { try { let w = el.querySelector("iframe").contentWindow; w.focus(); for (let d = 0; d < 3; d++) { const f = w.document.querySelector("iframe#game, iframe"); if (!f || !f.contentWindow) break; f.contentWindow.focus(); w = f.contentWindow; } } catch (e) {} };
+    let n = 0; const focusDeep = () => { mokiGameFocus(el.querySelector("iframe")); };
     const t = setInterval(() => { if (!el.isConnected || ++n > 40) return clearInterval(t); const a = document.activeElement; if (!a || a === document.body || a === el.querySelector("iframe")) focusDeep(); }, 500);
     el.addEventListener("pointerdown", () => { clearInterval(t); setTimeout(focusDeep, 0); }, true);
   })();
@@ -552,6 +566,17 @@ function moniSplash(el, o) {
   sp.addEventListener("click", finish);
   MOKI_SPLASH.burst(sp.querySelector(".fxc"), () => done || !el.isConnected);
   setTimeout(finish, matchMedia("(prefers-reduced-motion: reduce)").matches ? 1400 : 3900);
+}
+// Tastatur ins Spiel lenken. Hat das Spiel den Fokus schon, passiert nichts: jedes unnoetige Umschalten sieht fuer das Spiel
+// wie "Fenster verlassen" aus, und Spiele wie Subway Surfers gehen dann sofort in Pause.
+function mokiGameFocus(fr) {
+  try {
+    const l = fr.contentWindow, a = l.document.activeElement, f = l.document.querySelector("iframe#game, iframe#f, iframe"), g = f && f.contentWindow;
+    if (!g) { if (!l.document.hasFocus()) l.focus(); return; }                    // Spiel laeuft direkt in der Huelle
+    if (l.document.hasFocus() && a && a !== l.document.body && a !== f) return;    // jemand bedient gerade die Leiste
+    let on = false; try { on = g.document.hasFocus(); } catch (e) { on = l.document.hasFocus() && a === f; }
+    if (!on) g.focus();
+  } catch (e) {}
 }
 function closePlayer(silent) {
   const el = document.getElementById("player");
