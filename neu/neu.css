@@ -187,7 +187,7 @@ html.n-lock body{overflow:hidden}
 .rnd .n-row{justify-content:center;padding:0 20px;transition:opacity .2s}.rnd h2{min-height:30px;padding:0 60px}
 #n-toast{position:fixed;left:50%;bottom:28px;z-index:300;translate:-50% 0;color:var(--on);background:var(--accent);padding:13px 22px;border-radius:99px;font-weight:750;box-shadow:0 14px 40px #000a;width:max-content;max-width:calc(100vw - 32px);text-align:center;animation:n-up .3s var(--ease)}
 .n-bot{display:none}
-body .btn,body .modal .box{border-color:#ffffff1f}.modal .box{border-radius:26px}
+body .modal{grid-template-columns:minmax(0,1fr);overflow:auto;overscroll-behavior:contain}body .modal .box{min-width:0}body .btn,body .modal .box{border-color:#ffffff1f}.modal .box{border-radius:26px}
 #tfoot{max-width:1560px}
 
 @media(max-width:1240px){.n-hin .logo{width:auto;margin-right:12px}body:not(.side-collapsed) .layout{grid-template-columns:200px minmax(0,1fr)}body .layout{gap:24px}.n-top{grid-template-columns:minmax(0,1fr) 290px}body .n-hin .rndbtn:not(.n-acc){width:44px;padding:0;justify-content:center}body .n-hin .rndbtn:not(.n-acc) span{display:none}.n-cont{grid-template-columns:repeat(3,minmax(0,1fr))}.n-cg:nth-child(4){display:none}}
@@ -200,6 +200,10 @@ body .btn,body .modal .box{border-color:#ffffff1f}.modal .box{border-radius:26px
  .n-hin>.rndbtn:not(.n-acc),.n-hin>.n-dot,.n-hin kbd{display:none!important}.n-hin .search{max-width:none}.n-hin .search input{height:44px;padding-right:18px}.n-hin .search>.i{top:12px}.n-hits{position:fixed;top:calc(var(--hh,64px) + 4px);left:12px;right:12px}
  body .layout,body.side-collapsed .layout,body:not(.side-collapsed) .layout{display:block;padding:0 16px 30px}
  body #side,body.side-collapsed #side{position:sticky;top:var(--hh,64px);z-index:15;flex-direction:row;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;max-height:none;margin:0 -16px 14px;padding:9px 16px;background:color-mix(in srgb,var(--bg) 95%,transparent);border-bottom:1px solid var(--line)}
+ /* Kopf und Kategorienleiste sind eine Flaeche: gleiche deckende Farbe, 3 px Ueberlappung gegen Haarlinien bei krummen Pixeldichten */
+ body header{background:linear-gradient(var(--hdr,#0a0d2b),var(--hdr,#0a0d2b)),var(--bg)!important;border-bottom:0}
+ body #side,body.side-collapsed #side{top:calc(var(--hh,64px) - 3px);margin-top:-3px;padding-top:6px;background:linear-gradient(var(--hdr,#0a0d2b),var(--hdr,#0a0d2b)),var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+ .shbox{padding:22px 20px!important}.shbtns{display:grid!important;grid-template-columns:1fr 1fr}.shbtns .btn{justify-content:center}.shlink .btn{flex:none}
  #side h3,body.side-collapsed #side h3,#side .n,#side .n-tog{display:none!important}
  body #side .cat,body.side-collapsed #side .cat{width:auto;height:40px;min-height:40px;background:var(--panel);padding:0 15px;font-size:14px;gap:8px;border-radius:14px}body #side .cat.on{background:var(--grad)}#side .cat .i{width:17px;height:17px}body.side-collapsed #side .cat .lbl{display:inline}
  #app>*+*,#app>section+section{margin-top:30px}body h2{font-size:21px}
