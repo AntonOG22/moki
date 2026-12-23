@@ -135,3 +135,14 @@ begin
 end $do$;
 revoke all on function public.moki_prem_tick(), public.moki_link_strip(text), public.moki_link_state(public.moki_prem_link), public.moki_dur(int, text) from public, anon, authenticated;
 select cron.schedule('moki-premium-ablauf', '* * * * *', 'select public.moki_prem_tick()');
+
+-- GIFs im Chat gehoeren auch zu Premium Basic
+do $do$
+declare s text; n text; f text;
+begin
+  foreach f in array array['moki_gif_who', 'moki_chat_send'] loop
+    s := pg_get_functiondef((select oid from pg_proc where proname = f and pronamespace = 'public'::regnamespace));
+    n := replace(s, 'coalesce((select premium from public.moki_acc where id = a), false)', 'coalesce((select premium or coalesce(basic_until > now(), false) from public.moki_acc where id = a), false)');
+    if n = s then raise exception '%', f; end if; execute n;
+  end loop;
+end $do$;

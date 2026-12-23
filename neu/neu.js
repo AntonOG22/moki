@@ -510,7 +510,7 @@
   }
   function gifTray(b) {
     const t = $("#n-gifs"), o = $("#n-tray"); o.hidden = true; $('[data-a="tray"]').setAttribute("aria-expanded", "false"); t.hidden = !t.hidden; b.setAttribute("aria-expanded", !t.hidden); if (t.hidden) return;
-    if (A().prem) { t.innerHTML = `<label class="n-ts2">${ic("find")}<input id="n-gq" type="text" maxlength="50" autocomplete="off" spellcheck="false" placeholder="GIFs suchen" aria-label="GIFs suchen"></label><div class="n-gg" id="n-gg"></div><p class="n-gby">Powered By <b>GIPHY</b></p>`; gifs(); coolUi(); if (matchMedia("(hover:hover)").matches) $("#n-gq").focus(); }
+    if (A().vip) { t.innerHTML = `<label class="n-ts2">${ic("find")}<input id="n-gq" type="text" maxlength="50" autocomplete="off" spellcheck="false" placeholder="GIFs suchen" aria-label="GIFs suchen"></label><div class="n-gg" id="n-gg"></div><p class="n-gby">Powered By <b>GIPHY</b></p>`; gifs(); coolUi(); if (matchMedia("(hover:hover)").matches) $("#n-gq").focus(); }
     else t.innerHTML = `<div class="n-gpr">${ic("gem")}<div><b>GIFs gibt es mit Moki Premium</b><span>Damit kannst du allen deinen Freunden GIFs schicken. Ansehen kann sie jeder.</span></div><button class="n-b go sm" type="button" data-a="gprem">Ansehen</button></div>`;
     const c = $("#n-cm"); c.scrollTop = c.scrollHeight;
   }
