@@ -12,6 +12,9 @@
 const http = require("http");
 const crypto = require("crypto");
 
+// Laeuft das Panel als Cloudflare Worker (worker.mjs)? Dort gibt es keinen dauerhaft laufenden Prozess: keine Zeitgeber, keine Live-Bilder.
+const CF = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+const every = (f, ms) => (CF ? { unref() {} } : setInterval(f, ms));
 const PORT = process.env.PORT || 8090;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const SB_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
@@ -60,6 +63,7 @@ function cookie(req, name, value, maxAgeSec) {
 // ---------- Rate-Limit (pro IP, im Speicher) ----------
 const buckets = new Map();
 function clientIp(req) {
+  if (CF) return String(req.headers["cf-connecting-ip"] || "");
   return String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
 }
 function tooMany(req, bucket, max = 6, windowMs = 15 * 60 * 1000) {
@@ -75,7 +79,7 @@ function fail(req, bucket, windowMs = 15 * 60 * 1000) {
   if (!e || e.reset <= now) buckets.set(k, { n: 1, reset: now + windowMs });
   else e.n++;
 }
-setInterval(() => { const n = Date.now(); for (const [k, v] of buckets) if (v.reset <= n) buckets.delete(k); }, 60000).unref();
+every(() => { const n = Date.now(); for (const [k, v] of buckets) if (v.reset <= n) buckets.delete(k); }, 60000).unref();
 
 // ---------- Datenbank (Supabase RPC) ----------
 async function rpc(fn, args) {
@@ -313,12 +317,13 @@ async function mokiPage(msg, err, showLinux) {
 // Auf Moki steht dauerhaft der Hinweis "Anton schaut zu", damit niemand unbemerkt beobachtet wird.
 function watchPage() {
   return shell("Wer ist da?", `
+    ${CF ? `<div class="card mut">Live-Bilder und Live-Nachrichten gehen hier nicht. Die Liste, wer gerade online ist, funktioniert.</div>` : ""}
     <div class="wd">
     <div class="kp">
       <div class="k"><i class="kd on"></i><b id="kon">0</b><span>online</span></div>
       <div class="k"><i class="kd pl"></i><b id="kpl">0</b><span>spielen</span></div>
       <div class="k"><i class="kd off"></i><b id="kof">0</b><span>offline</span></div>
-      <span id="wload" class="pill ok">Render: ruhig</span>
+      <span id="wload" class="pill ok"${CF ? " hidden" : ""}>Server: ruhig</span>
     </div>
     <div id="wbar">
       <div class="grp"><span id="wmode" class="pill">Alle normal</span><button type="button" id="wreset" class="sec" style="display:none">Zurück auf Normal</button></div>
@@ -844,7 +849,7 @@ function watchPage() {
       }
       setInterval(sendAck, 120);
       var es = null, lastEv = Date.now();
-      function startES(){
+      function startES(){${CF ? " return;" : ""}
       try {
         if (es) { try { es.close(); } catch (e) {} }
         lastEv = Date.now();
@@ -869,7 +874,7 @@ function watchPage() {
       }
       startES();
       // Verbindung ohne Lebenszeichen (haengende/halb tote Leitung) oder Tab wieder sichtbar: neu verbinden
-      setInterval(function(){ if (Date.now() - lastEv > 8000) { sseDown = true; startES(); } }, 3000);
+      setInterval(function(){ if (Date.now() - lastEv > 8000) { sseDown = ${!CF}; startES(); } }, 3000);
       document.addEventListener('visibilitychange', function(){ if (!document.hidden && Date.now() - lastEv > 3000) startES(); });
       addEventListener('online', function(){ startES(); });
       // Banner (offline / Verbindung unterbrochen / Tab im Hintergrund / eigene Verbindung weg), Ladesymbol, "pausiert"-Hinweis
@@ -1296,9 +1301,9 @@ const RELOAD = { id: Date.now(), mode: "all" };   // Befehl "Seite neu laden": G
 const DEV_RE = /^[a-f0-9]{6,40}$|^mem-[a-z0-9]{6,40}$/;
 const LEVEL_F = [1, 0.5, 0.25, 0.1];
 let LEVEL = 0, LAG = 0, RSS = 0, INBYTES = 0, INBR = 0, badRun = 0, calmRun = 0, cool = 0;
-setInterval(() => { const now = Date.now(); for (const [k, v] of FR) if (now - v.at > 30000) FR.delete(k); if (CTL.focus && !FR.has(CTL.focus) && VIEWERS < 1) { CTL.focus = ""; CTL.fps = 10; } }, 5000).unref();
+every(() => { const now = Date.now(); for (const [k, v] of FR) if (now - v.at > 30000) FR.delete(k); if (CTL.focus && !FR.has(CTL.focus) && VIEWERS < 1) { CTL.focus = ""; CTL.fps = 10; } }, 5000).unref();
 let lastTick = Date.now(), tickN = 0;
-setInterval(() => {
+every(() => {
   const now = Date.now(); LAG = LAG * 0.7 + Math.max(0, now - lastTick - 200) * 0.3; lastTick = now;
   if (++tickN % 5 === 0) { INBR = INBYTES; INBYTES = 0; RSS = process.memoryUsage().rss / 1048576; }
   const bad = LAG > 80 || RSS > 380 || INBR > 3000000;
@@ -1402,7 +1407,7 @@ function msgAdd(dev, f, text) {
   MSGLOG.push({ g: ++MSGG, d: dev, ...m }); if (MSGLOG.length > 200) MSGLOG.shift();
   return m;
 }
-setInterval(() => { const now = Date.now(); for (const [k, v] of MSG) if (now - v.at > 12 * 3600e3) MSG.delete(k); }, 60000).unref();
+every(() => { const now = Date.now(); for (const [k, v] of MSG) if (now - v.at > 12 * 3600e3) MSG.delete(k); }, 60000).unref();
 function msgGet(req, res, url) {
   const dev = url.searchParams.get("d") || "";
   if (!DEV_RE.test(dev)) { res.writeHead(400, MSG_CORS); return res.end(); }
@@ -1511,6 +1516,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       return res.end(JSON.stringify(ctlState()));
     }
+    if (CF && (p === "/moki/watch/live" || p === "/moki/frame" || p === "/moki/msg" || p === "/moki/watch/msg")) { res.writeHead(410, { "cache-control": "no-store" }); return res.end(); }
     if (p === "/moki/watch/live" && req.method === "GET") {
       if (!admin) { res.writeHead(401); return res.end(); }
       return liveStream(req, res);
@@ -1823,4 +1829,5 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+module.exports = server;
 server.listen(PORT, () => console.log("Gate läuft auf Port " + PORT + (configured ? "" : " [NICHT KONFIGURIERT]")));
