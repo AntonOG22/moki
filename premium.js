@@ -182,7 +182,7 @@ html.player-open.mk-prem #watch-banner{display:none!important}`;
   (function () { const st = document.createElement("style"); st.id = "moki-premium-css"; st.textContent = css; document.head.appendChild(st); })();
 
   // ---------- Zustand ----------
-  const st = () => { const p = A.p || {}; const left = p.wait ? Math.max(0, p.wait - Math.floor((Date.now() - (p.waitAt || Date.now())) / 1000)) : 0; return { logged: !!A.name, prem: !!p.prem, req: p.req || "", wait: left }; };
+  const st = () => { const p = A.p || {}; const left = p.wait ? Math.max(0, p.wait - Math.floor((Date.now() - (p.waitAt || Date.now())) / 1000)) : 0; return { logged: !!A.name, prem: !!p.prem, basic: !!p.basic && !p.prem, ever: !!p.prem && !p.until, until: p.prem ? p.until : p.buntil, req: p.req || "", wait: left }; };
   const fmtWait = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " Std " + m + " Min" : m + " Min"; };
   const CROWN_SVG = '<svg class="pm-crown" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="pgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eafff9"/><stop offset="1" stop-color="#9dffe6"/></linearGradient><linearGradient id="pgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7dffd9"/><stop offset="1" stop-color="#00d9a0"/></linearGradient><linearGradient id="pgC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00d9a0"/><stop offset="1" stop-color="#007a62"/></linearGradient><linearGradient id="pgD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#c98a0b"/></linearGradient><clipPath id="pgK"><polygon points="18,14 46,14 60,26 32,58 4,26"/></clipPath></defs><g clip-path="url(#pgK)"><polygon points="18,14 46,14 38,26 26,26" fill="url(#pgA)"/><polygon points="18,14 26,26 4,26" fill="url(#pgB)"/><polygon points="46,14 60,26 38,26" fill="#00e0a6"/><polygon points="4,26 26,26 32,58" fill="#00c493"/><polygon points="26,26 38,26 32,58" fill="url(#pgC)"/><polygon points="38,26 60,26 32,58" fill="#00ad87"/><rect class="pm-shn" x="-30" y="0" width="14" height="70" fill="#fff" opacity=".55" transform="skewX(-20)"/></g><polygon points="18,14 46,14 60,26 32,58 4,26" fill="none" stroke="url(#pgD)" stroke-width="3.2" stroke-linejoin="round"/><path class="pm-tw1" d="M54 4l1.8 4.6 4.6 1.8-4.6 1.8L54 16.8l-1.8-4.6-4.6-1.8 4.6-1.8z" fill="#fff3b0"/><path class="pm-tw2" d="M9 6l1.2 3 3 1.2-3 1.2L9 14.4l-1.2-3-3-1.2 3-1.2z" fill="#fff3b0"/></svg>';
   const sparks = n => Array.from({ length: n }, (_, i) => `<i class="pm-sp" style="left:${(8 + Math.random() * 84).toFixed(0)}%;top:${(6 + Math.random() * 70).toFixed(0)}%;animation-delay:${(Math.random() * 3).toFixed(1)}s"></i>`).join("");
@@ -261,7 +261,7 @@ html.player-open.mk-prem #watch-banner{display:none!important}`;
   const root = document.documentElement;
   let look = { pt: LSG("moki-pt", ""), bg: LSG("moki-pbg", ""), ac: LSG("moki-pac", ""), sz: LSG("moki-psz", "") };
   function applyLook() {
-    const on = A.prem;
+    const on = A.vip;
     if (on && look.pt && THEMES.some(t => t.id === look.pt)) root.setAttribute("data-pt", look.pt); else root.removeAttribute("data-pt");
     root.classList.toggle("mk-prem", !!on);
     const ac = on && look.ac ? hslFix(look.ac) : ""; if (ac) root.style.setProperty("--accent", ac); else root.style.removeProperty("--accent");
@@ -360,13 +360,21 @@ html.player-open.mk-prem #watch-banner{display:none!important}`;
   const hslFix = hex => { const m = /^#([0-9a-f]{6})$/i.exec(hex); if (!m) return ""; const n = parseInt(m[1], 16); let r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0, l = (mx + mn) / 2; if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return `hsl(${Math.round(h)} ${Math.round(Math.max(.55, s) * 100)}% ${Math.round(Math.min(.7, Math.max(.52, l)) * 100)}%)`; };
   const ACS = ["#00e5a8", "#ffd23f", "#ff7a59", "#ff5fa2", "#a78bfa", "#38bdf8", "#4ade80", "#f43f5e"];
   function lastDays(n) { const p = PS(), out = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5), k = dayKey(d); out.push({ k, d, v: (p.d || {})[k] || 0 }); } return out; }
+  const day = u => new Date(u).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+  const buyTxt = s => s.req === "pending" ? "Wartet auf Freigabe" : s.wait > 0 ? "Neue Anfrage in " + fmtWait(s.wait) : "Für immer holen · " + PRICE;
+  const upBox = (s, t, x) => `<div class="panel"><h3>${t}</h3><p class="hint">${x}</p><button class="btn go" id="pmx-buy2" type="button"${s.req === "pending" || s.wait > 0 ? " disabled" : ""}>${buyTxt(s)}</button></div>`;
+  function paneBasic(s) {
+    return `<div class="panel"><h3>Das gehört zu Basic</h3><p class="hint">Läuft bis ${day(s.until)} und endet dann von allein.</p><div class="benc">${cards([BEN[1], BEN[2], BEN[3], ["crown", "Basic-Abzeichen", "Blauer Kristall neben deinem Namen."]])}</div><div class="row" style="margin-top:14px"><button class="btn go" data-go="look" type="button">Design wählen</button><button class="btn" data-go="prof" type="button">Profil gestalten</button></div></div>
+      <div class="panel"><h3>Das gibt es mit Moki Premium dazu</h3><p class="hint">Einmal ${PRICE}, dann gilt es für immer.</p><div class="benc">${cards([BEN[0], BEN[6], BEN[7], BEN[5], BEN[8], BEN[9], BEN[10], BEN[4]])}</div><div class="row" style="margin-top:14px"><button class="btn go" id="pmx-buy2" type="button"${s.req === "pending" || s.wait > 0 ? " disabled" : ""}>${buyTxt(s)}</button></div></div>`;
+  }
   function paneOver(s, prem) {
+    if (s.basic) return paneBasic(s);
     const days = lastDays(7), wk = days.reduce((a, x) => a + x.v, 0);
     if (!prem) return `<div class="panel"><h3>Das bekommst du</h3><p class="hint">Alles einmalig für ${PRICE}. Kein Abo, kein Ablauf.</p><div class="benc">${cards(BEN)}</div></div>
       <div class="panel"><h3>So sieht Moki mit Premium aus</h3><p class="hint">15 Farbwelten, 10 animierte Rahmen und 10 Hintergründe.</p><div class="themes">${THEMES.map(t => `<div class="th">${thMock(t)}<span class="l">${esc(t.n)}</span></div>`).join("")}</div>
       <div class="sub">Animierte Profilrahmen</div><div class="frames">${S.FRAMES.filter(f => !f.free && !f.dev).map(f => `<div class="fr">${S.avatar({ name: A.name || "Moki", frame: f.id }, 64)}<span>${esc(f.n)}</span></div>`).join("")}</div></div>`;
     return `<div class="stat4"><div class="sc"><b>${dur(wk)}</b><small>Spielzeit in 7 Tagen</small></div><div class="sc"><b>${dur((A.p && A.p.secs) || 0)}</b><small>Gesamte Spielzeit</small></div><div class="sc"><b>${streak()} Tage</b><small>Spiel-Serie</small></div><div class="sc"><b>${fmtMB(A.bytes || 0)}</b><small>von 50 MB Cloud</small></div></div>
-      <div class="panel"><h3>Schnellzugriff</h3><p class="hint">Alles rund um dein Premium an einem Ort.</p><div class="row"><button class="btn go" data-go="look" type="button">Design wählen</button><button class="btn" data-go="prof" type="button">Profil gestalten</button><button class="btn" data-go="stat" type="button">Statistik</button><button class="btn" data-go="games" type="button">Premium-Spiele</button></div></div>`;
+      <div class="panel"><h3>Schnellzugriff</h3><p class="hint">Alles rund um dein Premium an einem Ort.</p><div class="row"><button class="btn go" data-go="look" type="button">Design wählen</button><button class="btn" data-go="prof" type="button">Profil gestalten</button><button class="btn" data-go="stat" type="button">Statistik</button><button class="btn" data-go="games" type="button">Premium-Spiele</button></div></div>${s.ever ? "" : upBox(s, "Premium für immer behalten", "Dein Premium läuft bis " + day(s.until) + ". Mit dem einmaligen Kauf bleibt es für immer.")}`;
   }
   function streak() { const p = PS(); let n = 0; for (let i = 0; i < 60; i++) { const k = dayKey(new Date(Date.now() - i * 864e5)); if ((p.d || {})[k] > 60) n++; else if (i === 0) continue; else break; } return n; }
   function paneLook() {
@@ -381,7 +389,7 @@ html.player-open.mk-prem #watch-banner{display:none!important}`;
   }
   function paneProf() {
     const p = A.p || {};
-    return `<div class="panel"><div class="prof">${S.avatar({ name: A.name, avatar: p.avatar, frame: p.frame }, 96)}<div style="flex:1;min-width:200px"><div style="font-size:24px;font-weight:800;margin-bottom:4px">${S.nameHtml({ name: A.name, prem: true, dev: A.dev, ncol: p.ncol })}</div><div style="color:var(--muted);margin-bottom:12px">${esc(p.title || "Noch kein Titel")}</div><div class="row"><button class="btn go" id="pmx-prof" type="button">Profil gestalten</button><button class="btn" id="pmx-me" type="button">Profil ansehen</button></div></div></div></div>
+    return `<div class="panel"><div class="prof">${S.avatar({ name: A.name, avatar: p.avatar, frame: p.frame }, 96)}<div style="flex:1;min-width:200px"><div style="font-size:24px;font-weight:800;margin-bottom:4px">${S.nameHtml({ name: A.name, prem: A.prem, basic: A.basic, dev: A.dev, ncol: p.ncol })}</div><div style="color:var(--muted);margin-bottom:12px">${esc(p.title || "Noch kein Titel")}</div><div class="row"><button class="btn go" id="pmx-prof" type="button">Profil gestalten</button><button class="btn" id="pmx-me" type="button">Profil ansehen</button></div></div></div></div>
       <div class="panel"><h3>Animierte Rahmen</h3><p class="hint">Alle Rahmen im Überblick. Auswählen kannst du sie unter Profil gestalten.</p><div class="frames">${S.FRAMES.filter(f => f.id && (!f.dev || A.dev)).map(f => `<div class="fr">${S.avatar({ name: A.name, avatar: p.avatar, frame: f.id }, 64)}<span>${esc(f.n)}</span></div>`).join("")}</div></div>`;
   }
   function paneStat() {
@@ -403,20 +411,20 @@ html.player-open.mk-prem #watch-banner{display:none!important}`;
   function paneAcct(s) {
     const b = A.bytes || 0;
     return `<div class="two"><div class="panel"><h3>Cloud-Speicher</h3><p class="hint">Deine Spielstände haben bis zu 50 MB Platz (statt 20 MB).</p><div class="meter"><i style="width:${Math.min(100, Math.round(b / 50000000 * 100))}%"></i></div><small style="color:var(--muted)">${fmtMB(b)} von 50 MB genutzt</small></div>
-      <div class="panel"><h3>Dein Konto</h3><p class="hint">Premium gilt für immer und hängt an deinem Konto.</p><div class="row"><button class="btn" id="pmx-acc" type="button">Konto und Speicher verwalten</button></div></div></div>
+      <div class="panel"><h3>Dein Konto</h3><p class="hint">${s.ever ? "Premium gilt für immer und hängt an deinem Konto." : "Dein Premium läuft bis " + day(s.until) + " und endet dann von allein."}</p><div class="row"><button class="btn" id="pmx-acc" type="button">Konto und Speicher verwalten</button></div></div></div>
       <div class="panel"><h3>Spiele-Wunsch</h3><p class="hint">Welches Spiel soll als Nächstes auf Moki? Wir sehen uns die Wünsche von Premium-Mitgliedern zuerst an. Bis zu 3 pro Tag.</p>
         <div class="wish"><textarea id="pmx-w" maxlength="200" placeholder="Zum Beispiel: Ein Rennspiel mit Drift …"></textarea><button class="btn go" id="pmx-ws" type="button">Wunsch senden</button></div><div class="tf-err" id="pmx-we" role="alert"></div></div>`;
   }
   function pageView() {
     const app = document.getElementById("app"); if (!app) return; if (!app.querySelector(".pmx")) { try { scrollTo({ top: 0 }); } catch (e) {} }
     try { savePS(); } catch (e) {}
-    const s = st(), prem = s.prem; if (!prem) tab = "over";
+    const s = st(), prem = s.prem || s.basic, tabs = s.basic ? TABS.filter(t => ["over", "look", "prof"].includes(t[0])) : TABS; if (!prem || !tabs.some(t => t[0] === tab)) tab = "over";
     const buyLbl = !s.logged ? "Konto erstellen und Premium holen" : s.req === "pending" ? "Wartet auf Freigabe" : s.wait > 0 ? "Neue Anfrage in " + fmtWait(s.wait) : "Premium holen · " + PRICE;
     const body = tab === "look" ? paneLook() : tab === "prof" ? paneProf() : tab === "stat" ? paneStat() : tab === "games" ? paneGames(prem) : tab === "acct" ? paneAcct(s) : paneOver(s, prem);
-    app.innerHTML = `<section class="pmx"><div class="hero2">${sparks(12)}${CROWN_SVG}<div>${prem ? `<span class="chip">${S.ico(A.dev ? "code" : "check", 14)} ${A.dev ? "Entwickler" : "Premium aktiv"}</span>` : ""}<h2>${prem ? "Hallo, " + esc(A.name) : "Moki Premium"}</h2><p>${prem ? "Schön, dass du dabei bist. Hier gestaltest du dein Moki, siehst deine Statistik und findest die exklusiven Spiele." : "Mehr Moki für dein Konto: 15 Farbwelten, animierte Hintergründe und Profilrahmen, Statistik, exklusive Spiele, Frühzugriff und 50 MB Cloud. Einmalig " + PRICE + "."}</p></div>${prem ? "" : `<div class="cta"><button class="pm-cta" id="pmx-buy"${s.req === "pending" || s.wait > 0 ? " disabled" : ""}>${buyLbl}</button></div>`}</div>
-      ${prem ? `<nav class="tabs" role="tablist">${TABS.map(t => `<button type="button" role="tab" data-t="${t[0]}" class="${tab === t[0] ? "on" : ""}">${S.ico(t[2], 17)}${t[1]}</button>`).join("")}</nav>` : ""}<div class="pane" key="${tab}">${body}</div></section>`;
+    app.innerHTML = `<section class="pmx"><div class="hero2">${sparks(12)}${s.basic && window.MOKI_LINK ? `<span class="pm-crown">${MOKI_LINK.G.basic}</span>` : CROWN_SVG}<div>${prem ? `<span class="chip">${S.ico(A.dev ? "code" : "check", 14)} ${A.dev ? "Entwickler" : s.basic ? "Basic bis " + day(s.until) : s.ever ? "Premium aktiv" : "Premium bis " + day(s.until)}</span>` : ""}<h2>${prem ? "Hallo, " + esc(A.name) : "Moki Premium"}</h2><p>${s.basic ? "Schön, dass du dabei bist. Mit Premium Basic gestaltest du Farben, Hintergrund, Rahmen und deinen Namen." : prem ? "Schön, dass du dabei bist. Hier gestaltest du dein Moki, siehst deine Statistik und findest die exklusiven Spiele." : "Mehr Moki für dein Konto: 15 Farbwelten, animierte Hintergründe und Profilrahmen, Statistik, exklusive Spiele, Frühzugriff und 50 MB Cloud. Einmalig " + PRICE + "."}</p></div>${prem ? "" : `<div class="cta"><button class="pm-cta" id="pmx-buy"${s.req === "pending" || s.wait > 0 ? " disabled" : ""}>${buyLbl}</button></div>`}</div>
+      ${prem ? `<nav class="tabs" role="tablist">${tabs.map(t => `<button type="button" role="tab" data-t="${t[0]}" class="${tab === t[0] ? "on" : ""}">${S.ico(t[2], 17)}${t[1]}</button>`).join("")}</nav>` : ""}<div class="pane" key="${tab}">${body}</div></section>`;
     const $ = q => app.querySelector(q), $$ = q => app.querySelectorAll(q);
-    const buy = $("#pmx-buy"); if (buy) buy.onclick = offer;
+    const buy = $("#pmx-buy"); if (buy) buy.onclick = offer; const buy2 = $("#pmx-buy2"); if (buy2) buy2.onclick = offer;
     $$(".tabs button").forEach(b => b.onclick = () => { tab = b.dataset.t; LSS("moki-ptab", tab); pageView(); try { const t = $(".tabs"); if (t) scrollTo({ top: Math.max(0, t.getBoundingClientRect().top + scrollY - 90), behavior: "smooth" }); } catch (e) {} });
     $$("[data-go]").forEach(b => b.onclick = () => { tab = b.dataset.go; LSS("moki-ptab", tab); pageView(); });
     const sel = (g, fn) => $$('[data-g="' + g + '"] [data-v]').forEach(b => b.onclick = () => fn(b.dataset.v));
@@ -464,7 +472,7 @@ html.player-open.mk-prem #watch-banner{display:none!important}`;
     const b = document.createElement("button"); b.id = "prem"; b.type = "button"; b.className = "rndbtn"; b.title = "Moki Premium";
     b.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10l4 5L12 20.5 3 8.5z"/><path d="M3 8.5h18M9.5 8.5 12 20.5l2.5-12M7 3.5l2.5 5M17 3.5l-2.5 5"/></svg><span>Premium</span>'; acc.parentNode.insertBefore(b, acc);
   })();
-  function open() { const s = st(); if (!s.logged) return needAccount(); if (s.prem) return openPage(); offer(); }
+  function open() { const s = st(); if (!s.logged) return needAccount(); if (s.prem || s.basic) return openPage(); offer(); }
   document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#prem")) { e.preventDefault(); open(); } });
 
   // ---------- Statuswechsel (Genehmigt / Abgelehnt) ----------
@@ -475,16 +483,30 @@ html.player-open.mk-prem #watch-banner{display:none!important}`;
     if (!p) { lastSeen = null; return; }
     const prevStored = LSG("moki-prem-last", "");
     const was = prevStored;
-    if (s.prem) { if (was === "pending") welcome(); else if (was !== "prem") LSS("moki-prem-last", "prem"); }
+    ending(s);
+    if (s.ever) { if (was === "pending") welcome(); else if (was !== "prem") LSS("moki-prem-last", "prem"); }
     else if (s.req === "pending") LSS("moki-prem-last", "pending");
     else if (s.req === "rejected" && was === "pending") rejected();
     else if (was === "prem") LSS("moki-prem-last", "");
     if (document.querySelector(".pmx") && category === "__prem") pageView();
     updBtn();
   }
-  function updBtn() { const b = document.getElementById("prem"); if (b) b.classList.toggle("on", A.prem); }
+  // Ablauf: 3 Tage vorher ein kurzer Hinweis, danach einmal ein Fenster
+  function ending(s) {
+    const K = "moki-prem-last-u", now = Date.now(); let o = null; try { o = JSON.parse(LSG(K, "null")); } catch (e) {}
+    const cur = s.prem || s.basic ? { n: A.name, t: s.prem ? "p" : "b", u: s.ever ? 0 : +new Date(s.until), w: o && o.n === A.name && o.u === +new Date(s.until) ? o.w : 0 } : null;
+    if (o && o.n === A.name && o.u && o.u <= now + 5000 && !(cur && cur.t === o.t)) ended(o.t === "p", s);
+    if (cur && cur.u && !cur.w && cur.u - now < 3 * 864e5 && !document.getElementById("player")) { cur.w = 1; setTimeout(() => toast(`${s.prem ? "Dein Premium" : "Dein Premium Basic"} endet am ${day(s.until)}.`), 2500); }
+    if (cur) LSS(K, JSON.stringify(cur)); else if (o && o.n === A.name) LSS(K, "null");
+  }
+  function ended(p, s) {
+    if (document.querySelector("#plo,.pmm")) return;
+    const o = modal(`${xBtn}<div class="pm-ok"><div class="pm-ring">${S.ico("clock", 40)}</div><h3>${p ? "Dein Premium ist abgelaufen" : "Premium Basic ist abgelaufen"}</h3><p>${s.basic ? "Dein Premium Basic läuft jetzt weiter, bis " + day(s.until) + "." : "Deine Spielstände und dein Profil bleiben. Animierte Rahmen, Farben und Hintergründe sind jetzt wieder aus."}</p><button class="pm-cta" data-a="close">Okay</button><p class="pm-sub"><a href="#" data-a="offer" style="text-decoration:underline">Moki Premium für immer ansehen</a></p></div>`, "sm");
+    o.addEventListener("click", e => { if (e.target.dataset && e.target.dataset.a === "offer") { e.preventDefault(); o.close(); offer(); } });
+  }
+  function updBtn() { const b = document.getElementById("prem"); if (b) b.classList.toggle("on", A.vip); }
   addEventListener("moki-acc", onAcc);
-  setInterval(() => { const s = st(); if (s.logged && !s.prem && (s.req === "pending" || LSG("moki-prem-last", "") === "pending") && !document.hidden) A.refresh(); }, 25000);
+  setInterval(() => { const s = st(); if (s.logged && !s.ever && (s.req === "pending" || LSG("moki-prem-last", "") === "pending") && !document.hidden) A.refresh(); }, 25000);
   setTimeout(() => { if (A.name) { A.refresh(); } applyLook(); }, 2500);
   applyLook();
 

@@ -157,7 +157,7 @@
 .nc-fire,.nc-ice{background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:pv-txt 3s linear infinite}
 .nc-fire{background-image:linear-gradient(90deg,#ffec6a,#ff7a00,#e11d00,#ffec6a)}.nc-ice{background-image:linear-gradient(90deg,#fff,#7fd8ff,#fff)}
 @keyframes pv-txt{to{background-position:-200% 0}}
-.pcrown{display:inline-grid;place-items:center;width:1.15em;height:1.15em;margin-left:5px;vertical-align:-.16em;color:#ffd23f;filter:drop-shadow(0 0 5px #00e5a888)}.pcrown svg{width:100%;height:100%}
+.pcrown{display:inline-grid;place-items:center;width:1.15em;height:1.15em;margin-left:5px;vertical-align:-.16em;color:#ffd23f;filter:drop-shadow(0 0 5px #00e5a888)}.pcrown svg{width:100%;height:100%}.pcrown.pbas{filter:drop-shadow(0 0 5px #6f8dffaa)}
 /* Entwickler-Rang */
 .pav[data-f=dev] .rg{background:conic-gradient(#00ff9d,#00c8ff,#7a5cff,#00ff9d,#0a3a2a,#00ff9d);animation:pv-spin 3.2s linear infinite}
 .pav[data-f=dev] .gl{background:radial-gradient(circle,#00ff9d00 52%,#00ff9d66 70%,#00c8ff00 82%);animation:pv-pulse 2s ease-in-out infinite}
@@ -229,6 +229,8 @@
   (function () { const st = document.createElement("style"); st.id = "moki-social-css"; st.textContent = CSS; document.head.appendChild(st); })();
 
   // ---------- Bausteine ----------
+  // Premium Basic: eigener blauer Kristall statt des Edelsteins
+  const BASICB = '<span class="pcrown pbas" title="Premium Basic" aria-label="Premium Basic"><svg viewBox="0 0 64 64"><polygon points="32,4 41,22 23,22" fill="#eaf2ff"/><polygon points="32,4 23,22 13,22" fill="#b4d0ff"/><polygon points="32,4 51,22 41,22" fill="#86abff"/><polygon points="13,22 23,22 32,60" fill="#7c9dff"/><polygon points="23,22 41,22 32,60" fill="#5b78f2"/><polygon points="41,22 51,22 32,60" fill="#6f55dd"/><polygon points="32,4 51,22 32,60 13,22" fill="none" stroke="#e6ecff" stroke-width="4" stroke-linejoin="round"/></svg></span>';
   const CROWN = '<span class="pcrown" title="Moki Premium" aria-label="Premium"><svg viewBox="0 0 64 64"><polygon points="18,14 46,14 38,26 26,26" fill="#d9fff4"/><polygon points="18,14 26,26 4,26" fill="#7dffd9"/><polygon points="46,14 60,26 38,26" fill="#00d9a0"/><polygon points="4,26 26,26 32,58" fill="#00c493"/><polygon points="26,26 38,26 32,58" fill="#009a78"/><polygon points="38,26 60,26 32,58" fill="#00ad87"/><polygon points="18,14 46,14 60,26 32,58 4,26" fill="none" stroke="#ffd23f" stroke-width="4" stroke-linejoin="round"/></svg></span>';
   const hue = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; };
   function avatar(o, size) {
@@ -237,7 +239,7 @@
     return `<span class="pav" ${f ? `data-f="${esc(f)}"` : ""} style="--s:${size || 64}px"><i class="gl"></i><i class="rg"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i><i class="p4"></i><b class="pim${dv ? " dv" : ""}" style="--c1:hsl(${h} 62% 46%);--c2:hsl(${(h + 50) % 360} 70% 36%)">${inner}</b></span>`;
   }
   const DEVB = '<span class="pdev" title="Moki Entwickler" aria-label="Entwickler"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>DEV</span>';
-  const nameHtml = o => `<span class="pn${o.ncol ? " nc-" + esc(o.ncol) : ""}">${esc(o.name)}</span>${o.dev ? DEVB : o.prem ? CROWN : ""}`;
+  const nameHtml = o => `<span class="pn${o.ncol ? " nc-" + esc(o.ncol) : ""}">${esc(o.name)}</span>${o.dev ? DEVB : o.prem ? CROWN : o.basic ? BASICB : ""}`;
   const titleHtml = (t, st) => t ? `<span class="ptitle${TITLES.some(x => x.n === t && x.dev) ? " dv" : ""}"${st ? ` style="${st}"` : ""}>${esc(t)}</span>` : "";
   const fmtSecs = s => { s = Math.max(0, s | 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " Std " + m + " Min" : m ? m + " Min" : s + " Sek"; };
   const gameTitle = id => { try { const g = (window.games || games || []).find(x => x.id === id) || (window.MOKI_XMAS_GAMES || []).find(x => x.id === id) || (window.MOKI_PRIVATE_GAMES || []).find(x => x.id === id); return g ? g.title : id; } catch (e) { return id; } };
@@ -261,8 +263,8 @@
     const bn = BANNER[r.frame] || BANNER.mint, since = new Date(r.since).toLocaleDateString("de-DE", { month: "long", year: "numeric" });
     const xm = XMAS();
     o.querySelector(".box").innerHTML = `<button class="pclose" data-a="close" aria-label="Schließen">✕</button><div class="pbn${r.dev ? " dv" : ""}" style="--b1:${bn[0]};--b2:${bn[1]}"></div>
-      <div class="pbd">${avatar(r, 96)}<h3>${nameHtml({ name: r.name, ncol: r.ncol, prem: r.prem, dev: r.dev })}${titleHtml(r.title)}</h3>
-      <div class="psub">Dabei seit ${esc(since)}${r.dev ? " · Moki Entwickler" : r.prem ? " · Moki Premium" : ""}</div>
+      <div class="pbd">${avatar(r, 96)}<h3>${nameHtml({ name: r.name, ncol: r.ncol, prem: r.prem, basic: r.basic, dev: r.dev })}${titleHtml(r.title)}</h3>
+      <div class="psub">Dabei seit ${esc(since)}${r.dev ? " · Moki Entwickler" : r.prem ? " · Moki Premium" : r.basic ? " · Premium Basic" : ""}</div>
       <div class="pbio${r.bio ? "" : " none"}">${r.bio ? esc(r.bio) : "Noch keine Beschreibung."}</div>
       <div class="pst"><div><b>${esc(fmtSecs(r.secs))}</b><small>Spielzeit</small></div><div><b>#${r.rank_time}</b><small>Platz Spielzeit</small></div>${xm ? `<div><b>${r.flakes}</b><small>Glücksflocken</small></div><div><b>${r.stars}</b><small>Quiz-Sterne</small></div>` : ""}</div>
       ${(r.top || []).length ? `<small style="color:var(--muted)">Lieblingsspiele</small><div class="ptop">${r.top.map(t => `<span>${esc(gameTitle(t.g))}</span>`).join("")}</div>` : ""}
@@ -277,12 +279,12 @@
   function edit(opts) {
     if (window.MOKI_PROFILE_UI) return MOKI_PROFILE_UI.edit(opts);
     const p = me(); if (!p) return A.auth("in");
-    const st = { avatar: p.avatar, frame: p.frame, title: p.title, ncol: p.ncol }, prem = A.prem, dev = A.dev;
+    const st = { avatar: p.avatar, frame: p.frame, title: p.title, ncol: p.ncol }, prem = A.vip, dev = A.dev;
     if (opts && typeof opts.frame === "string" && (opts.frame !== "nikolaus" || A.nik) && (opts.frame !== "wichtel" || A.wicht)) st.frame = opts.frame;   // z. B. vom Nikolaus-Geschenk: Rahmen vorausgewaehlt
     const o = modal("", "pedit-m"); const box = o.querySelector(".box");
     const draw = () => {
       box.innerHTML = `<div class="pedit"><h3>Profil bearbeiten</h3>
-        <div style="display:flex;align-items:center;gap:14px;margin-bottom:6px">${avatar({ name: p.name, avatar: st.avatar, frame: st.frame }, 84)}<div><div style="font-size:20px">${nameHtml({ name: p.name, ncol: st.ncol, prem, dev })}</div>${titleHtml(st.title, "margin:4px 0 0")}</div></div>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:6px">${avatar({ name: p.name, avatar: st.avatar, frame: st.frame }, 84)}<div><div style="font-size:20px">${nameHtml({ name: p.name, ncol: st.ncol, prem: A.prem, basic: A.basic, dev })}</div>${titleHtml(st.title, "margin:4px 0 0")}</div></div>
         <span class="plab">Avatar</span><div class="pgrid" data-g="avatar"><button type="button" data-v="" class="${st.avatar === "" ? "on" : ""}" title="Buchstabe">${esc(p.name.charAt(0).toUpperCase())}</button>${dev ? `<button type="button" data-v="i:dev" title="Entwickler" class="${st.avatar === "i:dev" ? "on" : ""}">${avatar({ name: p.name, avatar: "i:dev" }, 34)}</button>` : ""}${AVATARS.map(e => `<button type="button" data-v="i:${e}" title="${e}" class="${st.avatar === "i:" + e ? "on" : ""}">${ico(e, 24)}</button>`).join("")}</div>
         <span class="plab">Rahmen ${prem ? "" : '<span style="text-transform:none;letter-spacing:0;font-weight:600">· animierte Rahmen gibt es mit Premium</span>'}</span><div class="pgrid fr" data-g="frame">${FRAMES.filter(f => (!f.dev || dev) && (!f.nik || A.nik) && (!f.wicht || A.wicht)).map(f => `<button type="button" data-v="${f.id}" class="${st.frame === f.id ? "on" : ""}${!f.free && !f.nik && !f.wicht && !prem ? " lk" : ""}">${avatar({ name: p.name, avatar: st.avatar, frame: f.id }, 46)}<span>${esc(f.n)}</span>${!f.free && !f.nik && !f.wicht && !prem ? `<i class="lock">${ico("lock", 13)}</i>` : ""}</button>`).join("")}</div>${A.nik && window.MOKI_NIK ? `<span class="plab">Moki-Design</span><div class="pthm" data-g="theme"><button type="button" data-th="" class="${MOKI_NIK.theme() ? "" : "on"}">Standard</button><button type="button" data-th="nik" class="${MOKI_NIK.theme() ? "on" : ""}">Nikolaus</button></div>` : ""}
         <span class="plab">Titel</span><select data-g="title">${TITLES.filter(t => !t.dev || dev).map(t => `<option value="${esc(t.n)}"${st.title === t.n ? " selected" : ""}${!t.free && !prem ? " disabled" : ""}>${t.n ? esc(t.n) : "Kein Titel"}${!t.free && !prem ? " (Premium)" : ""}</option>`).join("")}</select>
@@ -336,7 +338,7 @@
       app.innerHTML = `<section class="board"><h2>${icon("trophy")}Bestenliste</h2><p class="sub">${k.sub || "Wer spielt am meisten?"} Nur angemeldete Konten tauchen hier auf. Tippe auf einen Eintrag, um das Profil zu sehen.</p>
         <div class="btabs" role="tablist">${kinds.map(x => `<button type="button" role="tab" data-k="${x.k}" class="${x.k === kind ? "on" : ""}">${ico(x.ic, 16)} ${x.n}</button>`).join("")}</div>
         ${A.name ? (meR && meR.v > 0 ? `<div class="bme">${avatar(Object.assign({ name: A.name }, A.p), 44)}<div>Dein Platz: <b>#${meR.rank}</b> · ${esc(valTxt(kind, meR.v))}</div></div>` : `<div class="bme">${avatar(Object.assign({ name: A.name }, A.p), 44)}<div>${kind === "time" ? "Spiele ein bisschen, dann tauchst du hier auf." : "Du hast hier noch keinen Wert."}</div></div>`) : `<div class="bnote">Du bist nicht angemeldet. Nur Moki-Konten bekommen einen Platz in der Bestenliste. <button class="btn go" type="button" id="bl-in" style="margin-left:8px">Anmelden</button></div>`}
-        <div class="brows">${rows === null ? '<p class="bempty">Die Bestenliste konnte gerade nicht geladen werden.</p>' : !rows.length ? '<p class="bempty">Noch niemand in dieser Liste. Sei der Erste!</p>' : rows.map((r, i) => `<button type="button" class="brow${A.name && r.name.toLowerCase() === A.name.toLowerCase() ? " me" : ""}" data-n="${esc(r.name)}"><span class="rk${i < 3 ? " m" + (i + 1) : ""}">${i + 1}</span>${avatar(r, 46)}<span class="nm">${nameHtml({ name: r.name, ncol: r.ncol, prem: r.prem, dev: r.dev })}${titleHtml(r.title, "margin:3px 0 0")}</span><span class="vl">${esc(valTxt(kind, r.v))}</span></button>`).join("")}</div></section>`;
+        <div class="brows">${rows === null ? '<p class="bempty">Die Bestenliste konnte gerade nicht geladen werden.</p>' : !rows.length ? '<p class="bempty">Noch niemand in dieser Liste. Sei der Erste!</p>' : rows.map((r, i) => `<button type="button" class="brow${A.name && r.name.toLowerCase() === A.name.toLowerCase() ? " me" : ""}" data-n="${esc(r.name)}"><span class="rk${i < 3 ? " m" + (i + 1) : ""}">${i + 1}</span>${avatar(r, 46)}<span class="nm">${nameHtml({ name: r.name, ncol: r.ncol, prem: r.prem, basic: r.basic, dev: r.dev })}${titleHtml(r.title, "margin:3px 0 0")}</span><span class="vl">${esc(valTxt(kind, r.v))}</span></button>`).join("")}</div></section>`;
       app.querySelectorAll(".btabs button").forEach(b => b.onclick = () => { kind = b.dataset.k; boardView(); });
       app.querySelectorAll(".brow").forEach(b => b.onclick = () => openProfile(b.dataset.n));
       const bi = app.querySelector("#bl-in"); if (bi) bi.onclick = () => A.auth("in");

@@ -189,12 +189,13 @@ a.btn:hover{filter:brightness(1.08)}a.btn.sec{background:#ffffff0d;color:var(--t
 .login button{width:100%;padding:12px}
 @media (max-width:640px){.nav{position:static}.nav .tabs{order:3;flex-basis:100%}h1{font-size:1.4rem}}
 `;
-const NAVTITLES = { "Zugangscodes": "/", "Moki-Spiele": "/moki", "Wer ist da?": "/moki/watch", "Chat-Meldungen": "/moki/chat" };
+const NAVTITLES = { "Zugangscodes": "/", "Moki-Spiele": "/moki", "Wer ist da?": "/moki/watch", "Chat-Meldungen": "/moki/chat", "Premium-Links": "/moki/links" };
 const navHtml = (title) => `<nav class="nav"><a class="brand" href="/">${LOGO}<span class="sub">Admin</span></a><div class="tabs">
   <a class="t" href="/"${NAVTITLES[title] === "/" ? ' aria-current="page"' : ""}>Zugangscodes</a>
   <a class="t" href="/moki"${NAVTITLES[title] === "/moki" ? ' aria-current="page"' : ""}>Moki</a>
   <a class="t" href="/moki/watch"${NAVTITLES[title] === "/moki/watch" ? ' aria-current="page"' : ""}><i class="live"></i>Wer ist da?</a>
-  <a class="t" href="/moki/chat"${NAVTITLES[title] === "/moki/chat" ? ' aria-current="page"' : ""}>Chat-Meldungen<b id="nv-chat" class="nvn" hidden></b></a></div>
+  <a class="t" href="/moki/chat"${NAVTITLES[title] === "/moki/chat" ? ' aria-current="page"' : ""}>Chat-Meldungen<b id="nv-chat" class="nvn" hidden></b></a>
+  <a class="t" href="/moki/links"${NAVTITLES[title] === "/moki/links" ? ' aria-current="page"' : ""}>Premium-Links</a></div>
   <script>fetch("/moki/chat/count").then(function(r){return r.ok?r.json():null}).then(function(d){var e=document.getElementById("nv-chat");if(d&&d.n&&e){e.textContent=d.n;e.hidden=false}}).catch(function(){})</script>
   <form method="post" action="/logout"><button class="sec">Abmelden</button></form></nav>`;
 const shell = (title, body, extraHead = "") =>
@@ -1008,7 +1009,7 @@ async function banSection() {
 }
 
 // ---------- Chat-Meldungen (neues Moki-Design): gemeldete Chats und automatisch erkannte Verstoesse ----------
-const CHAT_KIND = { hass: "Hass", drohung: "Drohung", sex: "Sexuelle Inhalte", beleidigung: "Beleidigung", privat: "Private Daten", link: "Link", spam: "Spam" };
+const CHAT_KIND = { hass: "Hass", drohung: "Drohung", gewalt: "Gewalt", grob: "Grob", sex: "Sexuelle Inhalte", beleidigung: "Beleidigung", privat: "Private Daten", link: "Link", spam: "Spam" };
 async function chatPage(msg, err, all) {
   let list; try { list = await rpc("moki_admin_reports", { p_admin: DB_SECRET }); } catch (e) { return shell("Chat-Meldungen", `<h1>Chat-Meldungen</h1><div class="err">Die Meldungen konnten nicht geladen werden. Bitte gleich nochmal versuchen.</div>`); }
   list = Array.isArray(list) ? list : [];
@@ -1041,7 +1042,7 @@ async function premiumSection() {
   const pend = (d.pending || []).map((q) => `<tr><td><b>${esc(q.name)}</b><div class="mut">Konto seit ${esc(dtf.format(Date.parse(q.since)))} · ${Math.round((q.secs || 0) / 60)} Min Spielzeit</div></td>
     <td class="mut">angefragt ${esc(dtf.format(Date.parse(q.at)))}<div><b>0,50 €</b></div></td>
     <td>${f("approve", q.id, " Genehmigen", "", "")}${f("reject", q.id, " Ablehnen (24 Std Pause)", "bad", "")}</td></tr>`).join("");
-  const mem = (d.members || []).map((m) => `<tr><td><b>${esc(m.name)}</b>${m.dev ? ` <span class="tag t-ok">DEV</span>` : ""}</td><td class="mut">seit ${m.at ? esc(dtf.format(Date.parse(m.at))) : "?"}</td>
+  const mem = (d.members || []).map((m) => `<tr><td><b>${esc(m.name)}</b>${m.dev ? ` <span class="tag t-ok">DEV</span>` : ""}</td><td class="mut">seit ${m.at ? esc(dtf.format(Date.parse(m.at))) : "?"}<div>${m.until ? "läuft bis " + esc(dtf.format(Date.parse(m.until))) : "für immer"}</div></td>
     <td><form method="post" action="/moki/prem" style="display:inline" onsubmit="return confirm('${m.dev ? "Dev-Rang" : "Dev-Rang"} ändern?')"><input type="hidden" name="act" value="${m.dev ? "devoff" : "devon"}"><input type="hidden" name="name" value="${esc(m.name)}"><button class="sec">${m.dev ? "Dev entziehen" : "Dev vergeben"}</button></form>
     <form method="post" action="/moki/prem" style="display:inline" onsubmit="return confirm('Premium von diesem Konto entziehen?')"><input type="hidden" name="act" value="revoke"><input type="hidden" name="name" value="${esc(m.name)}"><button class="bad">Entziehen</button></form></td></tr>`).join("");
   const rec = (d.recent || []).map((r) => `<tr><td>${esc(r.name)}</td><td><span class="tag ${r.status === "approved" ? "t-ok" : "t-bad"}">${r.status === "approved" ? "genehmigt" : "abgelehnt"}</span></td><td class="mut">${r.at ? esc(dtf.format(Date.parse(r.at))) : ""}</td></tr>`).join("");
@@ -1055,6 +1056,48 @@ async function premiumSection() {
     <div class="card"><h2>Premium-Mitglieder (${(d.members || []).length})</h2><div class="scroll"><table><tbody>${mem || `<tr><td class="mut">Noch keine Mitglieder.</td></tr>`}</tbody></table></div>
       ${rec ? `<h3 style="margin-top:16px">Zuletzt entschieden</h3><div class="scroll"><table><tbody>${rec}</tbody></table></div>` : ""}</div>
     <div class="card"><h2>Spiele-Wünsche (${(d.wishes || []).filter((w) => !w.done).length} offen)</h2><div class="scroll"><table><tbody>${wish || `<tr><td class="mut">Noch keine Wünsche.</td></tr>`}</tbody></table></div></div>`;
+}
+
+// ---------- Premium-Links: Einmal-Links fuer Premium Basic und Moki Premium auf Zeit (einloesen: /#/p/CODE in Moki) ----------
+const PL_URL = "https://mokiorg.netlify.app/#/p/", PL_NAME = { basic: "Premium Basic", premium: "Moki Premium" }, PL_UNIT = { day: ["Tag", "Tage"], week: ["Woche", "Wochen"], month: ["Monat", "Monate"], year: ["Jahr", "Jahre"] };
+const PL_GEM = { basic: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l9 18H23z" fill="#eaf2ff"/><path d="M32 4l-9 18H13z" fill="#b4d0ff"/><path d="M32 4l19 18H41z" fill="#86abff"/><path d="M13 22h10l9 38z" fill="#7c9dff"/><path d="M23 22h18l-9 38z" fill="#5b78f2"/><path d="M41 22h10L32 60z" fill="#6f55dd"/><path d="M32 4l19 18-19 38-19-38z" fill="none" stroke="#e6ecff" stroke-width="3" stroke-linejoin="round"/></svg>',
+  premium: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 12h28l-8 13H26z" fill="#eafff9"/><path d="M18 12l8 13H4z" fill="#7dffd9"/><path d="M46 12l14 13H38z" fill="#00d9a0"/><path d="M4 25h22l6 33z" fill="#00c493"/><path d="M26 25h12l-6 33z" fill="#009a78"/><path d="M38 25h22L32 58z" fill="#00ad87"/><path d="M18 12h28l14 13-28 33L4 25z" fill="none" stroke="#ffd23f" stroke-width="3" stroke-linejoin="round"/></svg>' };
+const PL_CSS = `<style>.pf{display:grid;gap:22px}.pf fieldset{border:0;margin:0;padding:0;min-width:0}.pf legend{padding:0;margin-bottom:9px;font-weight:700}
+.pt{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.pt label,.pch label{margin:0;color:var(--text);cursor:pointer;letter-spacing:0}.pf input[type=radio]{position:absolute;opacity:0;pointer-events:none}
+.pt span{display:grid;grid-template-columns:52px 1fr;gap:4px 14px;align-items:center;height:100%;padding:16px;border-radius:18px;border:2px solid var(--line);background:#ffffff08;transition:border-color .15s,background .15s}.pt svg{grid-row:span 2;width:52px;height:52px}.pt b{font-size:1.05rem;align-self:end}.pt small{font-size:.85rem;font-weight:500;color:var(--mut);align-self:start;line-height:1.4}
+.pt input:checked+span{border-color:var(--mint);background:#00e5a814}.pt .b input:checked+span{border-color:#7aa2ff;background:#7aa2ff1c}.pt input:focus-visible+span,.pch input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
+.pch{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pch span,.pch button{display:inline-block;padding:9px 15px;border-radius:99px;border:1px solid var(--line);background:#ffffff0a;color:var(--text);font-size:.9rem;font-weight:650}.pch button:hover{background:#ffffff1c;filter:none}.pch input:checked+span{background:var(--mint);border-color:var(--mint);color:#06231c}.pch input[type=number]{width:92px;border-radius:99px;text-align:center;font-weight:700}
+.pgo{display:flex;flex-wrap:wrap;align-items:center;gap:14px}.pgo button{padding:13px 26px;font-size:1rem}.pgo p{margin:0;color:var(--mut)}
+.pn{display:grid;gap:10px}.pl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px 0;border-top:1px solid var(--line)}.pl:first-child{border-top:0}.pl svg{width:34px;height:34px;flex:none}.pl .i{flex:1 1 230px;min-width:0}.pl .i b{display:block}.pl .i small{display:block;color:var(--mut);overflow-wrap:anywhere}.pl code{flex:1 1 280px;min-width:0;padding:10px 14px;border-radius:12px;background:#0004;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem;user-select:all}.pl form{display:inline}.pl .off{opacity:.5}
+.okbox .pl{border-color:#00e5a833}.okbox h2{margin-bottom:4px}</style>`;
+async function linksPage(q) {
+  let d; try { d = await rpc("moki_admin_links", { p_admin: DB_SECRET }); } catch (e) { return shell("Premium-Links", `<h1>Premium-Links</h1><div class="err">Die Links konnten nicht geladen werden. Bitte gleich nochmal versuchen.</div>`); }
+  const L = d.links || [], fmt = (t) => esc(dtf.format(Date.parse(t)).replace(/:\d\d$/, "")), len = (l) => l.n + " " + PL_UNIT[l.unit][l.n === 1 ? 0 : 1];
+  const ST = { open: ["offen", "t-ok"], used: ["eingelöst", ""], revoked: ["zurückgezogen", "t-bad"], expired: ["abgelaufen", "t-bad"] };
+  const act = (l, a, t, c) => `<form method="post" action="/moki/links"><input type="hidden" name="code" value="${esc(l.code)}"><button class="${c}" name="act" value="${a}"${a === "revoke" ? ` data-sure="Wirklich zurückziehen?"` : ""}>${t}</button></form>`;
+  const copy = (t, l) => `<button type="button" class="sec" data-copy="${esc(t)}">${l}</button>`;
+  const row = (l, big) => `<div class="pl"><span class="${l.state === "open" ? "" : "off"}">${PL_GEM[l.tier]}</span><div class="i"><b>${len(l)} ${PL_NAME[l.tier]}</b><small>${l.state === "used" ? `eingelöst von <strong>${esc(l.name || "gelöschtes Konto")}</strong> am ${fmt(l.used)}` : `erstellt ${fmt(l.at)}${l.exp ? " · einlösbar bis " + fmt(l.exp) : ""}`}${l.note ? " · Notiz: " + esc(l.note) : ""}</small></div>
+    ${l.state === "open" ? `<code>${PL_URL}${esc(l.code)}</code>${copy(PL_URL + l.code, "Kopieren")}${big ? "" : act(l, "revoke", "Zurückziehen", "bad")}` : `<span class="tag ${ST[l.state][1]}">${ST[l.state][0]}</span>${act(l, "delete", "Aus der Liste", "sec")}`}</div>`;
+  const fresh = Math.max(0, Math.min(25, +q.get("neu") || 0)), nw = L.filter((l) => l.state === "open").slice(0, fresh), all = q.get("all") === "1", open = L.filter((l) => l.state === "open"), show = all ? L : open;
+  const unit = Object.keys(PL_UNIT).map((u) => `<label><input type="radio" name="unit" value="${u}"${u === "month" ? " checked" : ""}><span>${PL_UNIT[u][1]}</span></label>`).join("");
+  const quick = [[1, "week"], [1, "month"], [3, "month"], [6, "month"], [1, "year"]].map(([n, u]) => `<button type="button" data-q="${n},${u}">${n} ${PL_UNIT[u][n === 1 ? 0 : 1]}</button>`).join("");
+  const subs = (d.subs || []).map((m) => `<div class="pl">${PL_GEM[m.tier]}<div class="i"><b>${esc(m.name)}</b><small>${PL_NAME[m.tier]}, läuft bis ${fmt(m.until)}</small></div><form method="post" action="/moki/links"><input type="hidden" name="name" value="${esc(m.name)}"><input type="hidden" name="tier" value="${m.tier}"><button class="bad" name="act" value="end" data-sure="Wirklich beenden?">Jetzt beenden</button></form></div>`).join("");
+  return shell("Premium-Links", `<h1>Premium-Links</h1>${q.get("msg") ? `<div class="okbox">${esc(q.get("msg"))}</div>` : ""}${q.get("err") ? `<div class="err">${esc(q.get("err"))}</div>` : ""}
+    ${nw.length ? `<div class="okbox"><h2>${nw.length === 1 ? "Dein neuer Link" : nw.length + " neue Links"}</h2><p class="mut" style="margin:0">Schick ihn im Moki-Chat, dort wird daraus eine Geschenk-Karte. Jeder Link geht genau einmal.</p>${nw.map((l) => row(l, 1)).join("")}${nw.length > 1 ? copy(nw.map((l) => PL_URL + l.code).join("\n"), "Alle kopieren") : ""}</div>` : ""}
+    <div class="card"><h2>Neuen Link erstellen</h2><form method="post" action="/moki/links" class="pf" id="pf">
+      <fieldset><legend>Was soll verschenkt werden?</legend><div class="pt"><label class="b"><input type="radio" name="tier" value="basic" checked><span>${PL_GEM.basic}<b>Premium Basic</b><small>Animierte Rahmen, Namensfarben, Titel, Farbwelten, Hintergründe und eigenes Abzeichen</small></span></label>
+        <label><input type="radio" name="tier" value="premium"><span>${PL_GEM.premium}<b>Moki Premium</b><small>Alles: dazu exklusive Spiele, Frühzugriff, GIFs, Wünsche und 50 MB</small></span></label></div></fieldset>
+      <fieldset><legend>Wie lange?</legend><div class="pch" style="margin-bottom:10px">${quick}</div><div class="pch"><input type="number" name="n" min="1" max="999" value="1" required aria-label="Anzahl">${unit}</div></fieldset>
+      <div class="row"><div><label for="pl-c">Anzahl Links</label><input id="pl-c" type="number" name="count" min="1" max="25" value="1" required></div><div><label for="pl-v">Einlösbar für (Tage)</label><input id="pl-v" type="number" name="valid" min="1" max="365" placeholder="ohne Ende"></div><div style="flex:2 1 220px"><label for="pl-n">Notiz, nur für dich</label><input id="pl-n" name="note" maxlength="60" placeholder="Zum Beispiel: Geschenk für Leon"></div></div>
+      <div class="pgo"><button name="act" value="make">Link erstellen</button><p id="ps" aria-live="polite"></p></div></form></div>
+    <div class="card"><h2>Links</h2><div class="chips" style="margin:0 0 8px"><a href="/moki/links"${all ? "" : ' style="border-color:#00e5a888"'}>Offen (${open.length})</a><a href="/moki/links?all=1"${all ? ' style="border-color:#00e5a888"' : ""}>Alle (${L.length})</a></div>${show.map((l) => row(l)).join("") || `<p class="mut" style="margin:0">${all ? "Noch keine Links erstellt." : "Keine offenen Links."}</p>`}</div>
+    <div class="card"><h2>Laufende Abos (${(d.subs || []).length})</h2><p class="mut">Nur Premium auf Zeit. Gekauftes Premium gilt weiter für immer und steht unter Moki.</p>${subs || '<p class="mut" style="margin:0">Gerade läuft keins.</p>'}</div>
+    <script>(function(){var f=document.getElementById("pf"),s=document.getElementById("ps"),U=${JSON.stringify(PL_UNIT)};
+    function say(){var n=+f.n.value||0,u=f.unit.value,c=+f.count.value||1;s.textContent=n?(c>1?c+" Links für je ":"1 Link für ")+n+" "+U[u][n===1?0:1]+" "+(f.tier.value==="basic"?"Premium Basic":"Moki Premium"):""}
+    f.addEventListener("input",say);say();document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.dataset.q){var q=b.dataset.q.split(",");f.n.value=q[0];f.unit.value=q[1];say()}
+    if(b.dataset.copy){var t=b.textContent;navigator.clipboard.writeText(b.dataset.copy).then(function(){b.textContent="Kopiert"},function(){b.textContent="Bitte von Hand kopieren"});setTimeout(function(){b.textContent=t},1800)}
+    if(b.dataset.sure&&!b.dataset.ok){e.preventDefault();var o=b.textContent;b.dataset.ok=1;b.textContent=b.dataset.sure;setTimeout(function(){delete b.dataset.ok;b.textContent=o},4000)}});
+    if(/[?&]neu=/.test(location.search))history.replaceState(null,"",location.pathname)})()</script>`, PL_CSS);
 }
 
 // ---------- Ankuendigungen fuer Moki (Popup beim naechsten Oeffnen) ----------
@@ -1514,6 +1557,28 @@ const server = http.createServer(async (req, res) => {
         }
       } catch (e) { bad = "Das hat nicht geklappt. Bitte nochmal versuchen."; }
       return redirect(res, "/moki/chat?" + (bad ? "err=" + encodeURIComponent(bad) : "msg=" + encodeURIComponent(msg)));
+    }
+    if (p === "/moki/links" && req.method === "GET") {
+      if (!admin) return redirect(res, "/");
+      return send(res, 200, await linksPage(url.searchParams));
+    }
+    if (p === "/moki/links" && req.method === "POST") {
+      if (!admin) return redirect(res, "/");
+      const f = await readForm(req), code = /^[A-Za-z0-9]{16}$/.test(f.code || "") ? f.code : ""; let msg = "", bad = "", neu = 0;
+      try {
+        if (f.act === "make") {
+          const n = parseInt(f.n, 10), count = parseInt(f.count, 10) || 1, valid = parseInt(f.valid, 10) || null;
+          const r = await rpc("moki_admin_link_make", { p_admin: DB_SECRET, p_tier: String(f.tier || ""), p_n: Number.isFinite(n) ? n : 0, p_unit: String(f.unit || ""), p_count: count, p_note: String(f.note || "").slice(0, 60), p_valid: valid });
+          if (r && r.ok) neu = r.codes.length; else bad = r && r.err === "long" ? "Höchstens 10 Jahre pro Link." : "Bitte prüfe Dauer (1 bis 999) und Anzahl (1 bis 25).";
+        } else if ((f.act === "revoke" || f.act === "delete") && code) {
+          const r = await rpc("moki_admin_link_act", { p_admin: DB_SECRET, p_code: code, p_act: f.act });
+          if (r && r.ok) msg = f.act === "revoke" ? "Link zurückgezogen. Er kann nicht mehr eingelöst werden." : "Aus der Liste entfernt."; else bad = f.act === "revoke" ? "Der Link wurde schon eingelöst oder zurückgezogen." : "Diesen Link gibt es nicht mehr.";
+        } else if (f.act === "end") {
+          const r = await rpc("moki_admin_sub_end", { p_admin: DB_SECRET, p_name: String(f.name || "").slice(0, 20), p_tier: f.tier === "basic" ? "basic" : "premium" });
+          if (r && r.ok) msg = "Beendet für " + String(f.name).slice(0, 20) + "."; else bad = "Das Abo war schon vorbei.";
+        }
+      } catch (e) { bad = "Das hat nicht geklappt. Bitte nochmal versuchen."; }
+      return redirect(res, "/moki/links" + (neu ? "?neu=" + neu : bad ? "?err=" + encodeURIComponent(bad) : msg ? "?msg=" + encodeURIComponent(msg) : ""));
     }
     if (p === "/moki/watch" && req.method === "GET") {
       if (!admin) return redirect(res, "/");
