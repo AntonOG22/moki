@@ -14,10 +14,11 @@ const crypto = require("crypto");
 
 const PORT = process.env.PORT || 8090;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
-const SECRET = process.env.SESSION_SECRET || "";
 const SB_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const SB_KEY = process.env.SUPABASE_KEY || "";
 const DB_SECRET = process.env.DB_SECRET || "";
+// SESSION_SECRET ist freiwillig: ohne ihn wird er aus den beiden anderen geheimen Werten abgeleitet
+const SECRET = process.env.SESSION_SECRET || (ADMIN_PASSWORD && DB_SECRET ? crypto.createHash("sha256").update("moki-session|" + DB_SECRET + "|" + ADMIN_PASSWORD).digest("hex") : "");
 const SITES = {
   poki: { name: "Poki", url: (process.env.POKI_URL || "").replace(/\/$/, "") },
   crazygames: { name: "CrazyGames", url: (process.env.CRAZY_URL || "").replace(/\/$/, "") },
@@ -1439,6 +1440,7 @@ function msgPost(req, res, url) {
 
 const server = http.createServer(async (req, res) => {
   try {
+    if (req.url === "/healthz") { res.writeHead(200, { "content-type": "text/plain", "cache-control": "no-store" }); return res.end("ok"); }
     if (!configured) return send(res, 503, shell("Nicht konfiguriert", "<h1>Gesperrt</h1><p>Dienst ist nicht konfiguriert.</p>"));
     const url = new URL(req.url, "http://x");
     const p = url.pathname;
