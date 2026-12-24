@@ -1,4 +1,4 @@
-  // ---------- Moki Shop (nur in der Test-Datei moki_shop_test.html). Muenzen, Preise und Kaeufe prueft der Server (moki_shop_state / _buy / _wear) ----------
+  // ---------- Moki Shop. Muenzen, Preise und Kaeufe prueft der Server (moki_shop_state / _buy / _wear) ----------
   window.MOKI_SHOP_ON = true; window.MOKI_SHOPF = SHOPL.F;
   const SBY = Object.fromEntries(SHOPL.l.map(x => [x.id, x])), KATS = ["Fahren", "Geschicklichkeit", "Kampf & Schießen", "Simulation", "Strategie", "Sport", "Abenteuer", "Denken"], SKN = { frame: "Rahmen", bg: "Hintergrund", chat: "Chat-Farbe", title: "Titel" };
   const COIN = `<svg class="coin" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="18" fill="#a86400"/><circle cx="20" cy="19" r="18" fill="#ffc22e"/><circle cx="20" cy="19" r="14.5" fill="#ffdc70"/><circle cx="20" cy="19" r="8" fill="none" stroke="#c97f00" stroke-width="5"/><path d="M18 15.200L24 19 18 22.800z" fill="#c97f00" stroke="#c97f00" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 13a13 13 0 0 1 7-6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/></svg>`;
