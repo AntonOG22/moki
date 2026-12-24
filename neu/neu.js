@@ -268,6 +268,7 @@
 
   // ---------- Freunde und Chats ----------
   let S = { friends: [], inn: [], out: [], blocked: [] }, cw = null, msgs = [], mode = "", pT = 0, busy = false, first = true, forN = "";
+  const nm = p => `<b class="n-nm"><span>${esc(p.name)}</span>${window.MOKI_SOCIAL ? MOKI_SOCIAL.marks(p) : ""}</b>`;
   const av = (p, s) => `<span class="n-av${p.on ? " onl" : ""}">${window.MOKI_SOCIAL ? MOKI_SOCIAL.avatar(p, s || 44) : ""}</span>`;
   const agoS = p => p.ago == null ? "" : ago(Date.now() - p.ago * 1000);
   const stat = p => p.on ? (p.game && by(p.game) ? "spielt " + by(p.game).title : "online") : p.ago == null ? "" : "zuletzt da " + agoS(p);
@@ -321,7 +322,7 @@
   function paintList() {
     const w = $("#n-list"); if (!w) return; const l = S.friends, row = (n, b) => `<div class="n-fr">${av({ name: n.name || n, avatar: n.avatar }, 40)}<span>${esc(n.name || n)}</span>${b}</div>`;
     w.innerHTML = (S.inn.length ? `<h3>Anfragen</h3>${S.inn.map(n => row(n, `<button class="n-b go sm" type="button" data-ans="1" data-n="${esc(n.name)}">Annehmen</button><button class="n-ib" type="button" data-ans="0" data-n="${esc(n.name)}" aria-label="${esc(n.name)} ablehnen">${ic("x")}</button>`)).join("")}` : "")
-      + (l.length ? `<h3>Freunde</h3>${l.map(p => `<button class="n-cr" type="button" data-chat="${esc(p.name)}">${av(p)}<span><b>${esc(p.name)}</b><small>${esc(lastTxt(p))}</small></span><span class="n-cs">${p.un && !p.mute ? `<i>${p.un}</i>` : p.mute ? "stumm" : p.on ? "online" : agoS(p)}</span></button>`).join("")}` : first ? `<p class="n-hint">Lade Freunde …</p>` : `<p class="n-hint">Noch keine Freunde. Gib oben den Moki-Namen von jemandem ein. Sobald er oder sie annimmt, könnt ihr schreiben.</p>`)
+      + (l.length ? `<h3>Freunde</h3>${l.map(p => `<button class="n-cr" type="button" data-chat="${esc(p.name)}">${av(p)}<span>${nm(p)}<small>${esc(lastTxt(p))}</small></span><span class="n-cs">${p.un && !p.mute ? `<i>${p.un}</i>` : p.mute ? "stumm" : p.on ? "online" : agoS(p)}</span></button>`).join("")}` : first ? `<p class="n-hint">Lade Freunde …</p>` : `<p class="n-hint">Noch keine Freunde. Gib oben den Moki-Namen von jemandem ein. Sobald er oder sie annimmt, könnt ihr schreiben.</p>`)
       + (S.out.length ? `<h3>Wartet auf Antwort</h3>${S.out.map(n => row(n, `<button class="n-b sm" type="button" data-soc="remove" data-n="${esc(n)}">Zurückziehen</button>`)).join("")}` : "")
       + (S.blocked.length ? `<h3>Blockiert</h3>${S.blocked.map(n => row(n, `<button class="n-b sm" type="button" data-soc="unblock" data-n="${esc(n)}">Freigeben</button>`)).join("")}` : "")
       + `<button class="n-b" type="button" style="width:100%;margin-top:22px" data-a="invite">${ic("share")}Moki-Link teilen</button>`;
@@ -339,7 +340,7 @@
   }
   function paintHead() {
     const p = S.friends.find(f => f.name === cw), w = $(".n-ct .who"); if (!w) return; if (!p) { toast(ERR.friend); return friends(); }
-    w.innerHTML = `${av(p, 42)}<span><b>${esc(p.name)}</b><small>${esc(stat(p))}</small></span>`;
+    w.innerHTML = `${av(p, 42)}<span>${nm(p)}<small>${esc(stat(p))}</small></span>`;
     const m = $(".n-ct .n-menu"); if (m.hidden) m.innerHTML = `<button type="button" data-soc="${p.mute ? "unmute" : "mute"}" data-n="${esc(p.name)}">${p.mute ? "Stumm aufheben" : "Stummschalten"}</button><button type="button" data-ask="report">Melden</button><button type="button" data-ask="remove">Freund entfernen</button><button type="button" data-ask="block">Blockieren</button>`;
   }
   // Schlechtes Netz: Freunde und Chats liegen auch auf dem Geraet, neue Nachrichten warten in einer Schlange und werden so lange
