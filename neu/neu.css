@@ -341,3 +341,6 @@ body .p-mod .p-card h3{color:#fff}
 @media(prefers-reduced-motion:reduce){#n-bdg,#n-bdg .bd,.got .b-big,.n-rx{animation:none}}
 @media(min-width:761px){.p-tabs{gap:2px;padding:16px 22px}.p-tabs button{gap:6px;min-height:40px;padding:0 11px;font-size:14.5px}.p-tabs .i{width:16px;height:16px}}
 @media(max-width:760px){.p-box .p-tabs button{min-width:0;padding-inline:0;font-size:11px;letter-spacing:-.01em}}
+/* Erklaerung zu Haken und Kristallen */
+#n-tip{position:fixed;z-index:900004;display:flex;align-items:center;gap:14px;width:max-content;max-width:min(300px,calc(100vw - 20px));padding:13px 18px 13px 15px;border-radius:20px;background:color-mix(in srgb,var(--panel2) 72%,var(--panel));box-shadow:0 0 0 1px #ffffff24,0 18px 46px #000c;color:#fff;font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:16px;line-height:1.4;pointer-events:none;animation:n-up .16s var(--ease)}#n-tip::after{content:"";position:absolute;left:var(--ax);bottom:-6px;width:13px;height:13px;margin-left:-6.5px;border-radius:0 0 4px 0;background:inherit;rotate:45deg}#n-tip.dn::after{bottom:auto;top:-6px;border-radius:4px 0 0 0}#n-tip>span{flex:none;width:34px;height:34px;margin:0}#n-tip b{display:block;font-size:15.5px;font-weight:800}#n-tip div span{display:block;margin-top:2px;color:var(--soft);font-size:13.5px}
+@media(hover:hover){[data-tip]{cursor:help}}
