@@ -213,6 +213,9 @@
 
   const X = `<button class="n-ib n-x" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button>`;
   addEventListener("hashchange", () => { if (/^#\/(play|spiel)\//.test(location.hash)) hide(); });
+  // Geschenk-Links aus dem Adventskalender gehen auch nach Weihnachten: dann oeffnet sich das Spiel
+  const giftLink = () => { const m = !window.MOKI_XMAS && /^#\/geschenk\/([a-z0-9-]{1,60})/i.exec(location.hash); if (!m) return; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} const g = by(m[1].toLowerCase()); if (g) detail(g.id); };
+  addEventListener("hashchange", giftLink); document.addEventListener("DOMContentLoaded", () => setTimeout(giftLink, 300));
 
   function detail(id) {
     const g = by(id); if (!g) return; const f = favs.has(id), all = games.filter(x => x.category === g.category && x.image), i = all.indexOf(g);

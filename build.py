@@ -91,7 +91,29 @@ def _lokal(_n):   # lokal (file://) klappt kein Nachladen: grosse Spiele direkt 
   for _k,_u in _LURL.items():
     _n=_n.replace("window.MOKI_LAUNCH=","window.MOKI_LAUNCH_BIG="+json.dumps({_k:open(_u,encoding="utf-8").read()},ensure_ascii=False).replace("<","\\u003c").replace("\u2028","\\u2028").replace("\u2029","\\u2029")+";window.MOKI_LAUNCH=",1).replace(";window.MOKI_LAUNCH_URL=",";Object.assign(window.MOKI_LAUNCH,window.MOKI_LAUNCH_BIG);window.MOKI_LAUNCH_URL=",1)
   return _n
-_n=_lokal(_neu(h));open("moki_neu.html","w",encoding="utf-8").write(_n);print("moki_neu.html %.1f MB"%(len(_n.encode())/1048576))
+_xg=re.sub(r'"(xmas/[\w-]+\.jpg)"',lambda m:'"'+_wp(m.group(1))+'"',r("xmasgames.js"))
+_xl={f[:-5]:re.sub(r'<iframe\b[^>]*>',lambda m:re.sub(r' allow="[^"]*"','',m.group(0)).replace('<iframe','<iframe allow="autoplay *; fullscreen *; gamepad *; pointer-lock *; clipboard-write *"',1),open("xmas/launchers/"+f,encoding="utf-8").read()) for f in sorted(os.listdir("xmas/launchers")) if f.endswith(".html")}
+# Normale Ausgabe nach Weihnachten: alle Kalenderspiele stehen fest in der Liste, fuer alle, 7 Tage mit NEU-Schild
+_KDATE="2026-12-24"   # ab wann das NEU-Schild zaehlt
+def _mit_kalender(h):
+    from PIL import Image
+    import colorsys
+    def farbe(f):
+        p=Image.open(f).convert("RGB").resize((40,40)).quantize(8).convert("RGB").getcolors(1600)
+        def sc(c): _,a,v=colorsys.rgb_to_hsv(*[x/255 for x in c[1]]);return c[0]*(a*a+.02)*(.2+v)
+        c=max(p,key=sc)[1];return ["#%02x%02x%02x"%c,"#%02x%02x%02x"%tuple(int(x*.45) for x in c)]
+    src=r("xmasgames.js");cols={m.group(1):farbe(m.group(2)) for m in re.finditer(r'\bid: "([\w-]+)".*?image: "(xmas/[\w-]+\.jpg)"',src)}
+    assert len(cols)==len(_xl) and set(cols)==set(_xl),set(cols)^set(_xl)
+    lst=_xg.split("window.MOKI_XMAS_GAMES = ",1)[1].rstrip().rstrip(";");C=json.dumps(cols)
+    a="<script>\n"+g+"\n</script>";assert h.count(a)==1
+    h=h.replace(a,"<script>\n"+g+"\n(function(){var C="+C+";"+lst+".forEach(function(x){x.colors=C[x.id];x.added=\""+_KDATE+"\";x.chFrom=\"2026-12-28\";window.MOKI_GAMES.push(x)})})();\n</script>",1)
+    a=";window.MOKI_LAUNCH_URL=";assert h.count(a)==1
+    h=h.replace(a,";Object.assign(window.MOKI_LAUNCH,"+json.dumps(_xl,ensure_ascii=False).replace("<","\\u003c").replace(">","\\u003e").replace("\u2028","\\u2028").replace("\u2029","\\u2029")+")"+a,1)
+    k=[{"id":m.group(1),"title":m.group(2),"added":_KDATE} for m in re.finditer(r'\bid: "([\w-]+)", title: "([^"]+)"',src)]
+    f=json.dumps({"v":1,"update":_upd,"games":(k+_games)[:12],"total":len(k)+len(_games)},ensure_ascii=False,separators=(",",":")).replace("<","\\u003c")
+    assert h.count(_FEED)==1;return h.replace(_FEED,f,1)
+_nn=_neu(_mit_kalender(h));open("moki_neu_seite.html","w",encoding="utf-8").write(_nn)
+_n=_lokal(_nn);open("moki_neu.html","w",encoding="utf-8").write(_n);print("moki_neu.html %.1f MB"%(len(_n.encode())/1048576))
 
 # ---------- Weihnachts-Ausgabe (moki_weinachten.html): gleiche Seite, dazu Winter-Design, Adventskalender, Weihnachts-Einleitung ----------
 _mi="<script>\n"+r("megaintro.js")+"\n</script>"
@@ -101,8 +123,6 @@ _mu=[("Jingle Bells","jingle-bells.mp3"),("Stille Nacht","stille-nacht.mp3"),("W
 def _m4a(f):
     o="/tmp/_moki_"+f+".m4a";subprocess.run(["ffmpeg","-y","-loglevel","error","-i","musik/"+f,"-c:a","aac","-b:a","48k","-ac","1","-vn",o],check=True);return open(o,"rb").read()
 _mj="window.MOKI_XMAS_MUSIC="+json.dumps([{"n":n,"u":_asset(_m4a(f),"m4a","musik")} for n,f in _mu if os.path.exists("musik/"+f)])+";"
-_xg=re.sub(r'"(xmas/[\w-]+\.jpg)"',lambda m:'"'+_wp(m.group(1))+'"',r("xmasgames.js"))
-_xl={f[:-5]:re.sub(r'<iframe\b[^>]*>',lambda m:re.sub(r' allow="[^"]*"','',m.group(0)).replace('<iframe','<iframe allow="autoplay *; fullscreen *; gamepad *; pointer-lock *; clipboard-write *"',1),open("xmas/launchers/"+f,encoding="utf-8").read()) for f in sorted(os.listdir("xmas/launchers")) if f.endswith(".html")}
 _xj=json.dumps(_xl,ensure_ascii=False).replace("<","\\u003c").replace(">","\\u003e").replace("\u2028","\\u2028").replace("\u2029","\\u2029")
 _xm="<script>\n"+_mj+"\n"+_xg+"\nwindow.MOKI_LAUNCH=Object.assign(window.MOKI_LAUNCH||{},"+_xj+");\n"+r("advent.js")+"\n"+r("stickmen.js")+"\n"+r("playground.js")+"\n</script>"
 if os.path.exists("xmasintro.js"): _xm+="\n<script>\n"+r("xmasintro.js")+"\n</script>"
@@ -150,3 +170,6 @@ _gate("moki_weinachten.html","moki-weihnachten-upload","index.html")
 shutil.rmtree("moki-weihnachten-neu-upload",ignore_errors=True);shutil.copytree("moki-weihnachten-upload","moki-weihnachten-neu-upload",ignore=shutil.ignore_patterns("moki-app-*.html","index.html"));_gate("moki_weihnachten_neu.html","moki-weihnachten-neu-upload","index.html")
 shutil.make_archive("moki-weihnachten-neu-upload","zip","moki-weihnachten-neu-upload");print("moki-weihnachten-neu-upload.zip %.1f MB"%(os.path.getsize("moki-weihnachten-neu-upload.zip")/1048576))
 shutil.make_archive("moki-weihnachten-upload","zip","moki-weihnachten-upload");print("moki-weihnachten-upload.zip %.1f MB"%(os.path.getsize("moki-weihnachten-upload.zip")/1048576))
+# ---------- Neues Design ohne Weihnachten als index.html (ab 25. Dezember) ----------
+shutil.rmtree("moki-neu-upload",ignore_errors=True);shutil.copytree("moki-weihnachten-upload","moki-neu-upload",ignore=shutil.ignore_patterns("moki-app-*.html","index.html","musik-*"));_gate("moki_neu_seite.html","moki-neu-upload","index.html")
+shutil.make_archive("moki-neu-upload","zip","moki-neu-upload");print("moki-neu-upload.zip %.1f MB"%(os.path.getsize("moki-neu-upload.zip")/1048576))

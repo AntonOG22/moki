@@ -316,7 +316,8 @@ const CHALLENGES = [
 ];
 const weekIdx = (d = berlinDay()) => Math.floor((d + 3) / 7);   // Montag-Wochen (1.1.1970 war ein Donnerstag)
 function weekGame(w = weekIdx()) {
-  const pool = games.filter(g => g.daily !== false && g.image).sort((a, b) => hashId(a.id + "w") - hashId(b.id + "w"));
+  const mon = new Date((w * 7 - 3) * 864e5).toISOString().slice(0, 10);   // Spiele mit "chFrom" kommen erst ab dieser Woche dran, damit eine laufende Challenge nicht wechselt
+  const pool = games.filter(g => g.daily !== false && g.image && !(g.chFrom > mon)).sort((a, b) => hashId(a.id + "w") - hashId(b.id + "w"));
   return pool[w % pool.length];
 }
 const weekTask = (w = weekIdx()) => CHALLENGES[(w * 7 + 3) % CHALLENGES.length];
