@@ -4,7 +4,7 @@
   var file = /\.html?$/i.test(location.pathname);
   function bad() {
     var p = location.pathname, h = location.hash;
-    var okPath = file || /^\/?(index)?$/.test(p) || (!STUDIO && (/^\/spiel\/[a-z0-9-]{1,80}\/?$/i.test(p) || /^\/(mokihandyapp|app)\/?$/i.test(p)));
+    var okPath = file || (window.MOKI_LOC && MOKI_LOC.known()) || /^\/?(index)?$/.test(p) || (!STUDIO && (/^\/spiel\/[a-z0-9-]{1,80}\/?$/i.test(p) || /^\/(mokihandyapp|app)\/?$/i.test(p)));
     var okHash = STUDIO || /^(#\/?)?$/.test(h) || /^#\/app\/?$/.test(h) || /^#\/spiel\/[a-z0-9-]{1,80}\/?$/i.test(h) || /^#\/g\/[a-z0-9-]{1,60}\/?$/i.test(h) || /^#\/play\/[a-z0-9-]{1,60}\/?$/i.test(h) || /^#\/geschenk\/[a-z0-9-]{1,60}\/?[^\/]{0,120}$/i.test(h);
     return !(okPath && okHash);
   }

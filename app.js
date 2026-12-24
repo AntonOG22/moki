@@ -531,10 +531,11 @@ function openPlayer(id, given) {
     try { if (window.MOKI_PREMIUM && MOKI_PREMIUM.active()) html = MOKI_PREMIUM.bar(html); } catch (e) {}
     try { if (window.MOKI_BAR && gm) html = MOKI_BAR(html, gm); } catch (e) {}   // neues Design: eigene Leiste im Spiel
   }
-  if (!html && (window.MOKI_LAUNCH_URL || {})[id] && !openPlayer._busy) {   // grosses Spiel: erst beim Start als Datei laden (bleibt danach im Browser-Cache)
-    openPlayer._busy = 1;
+  if (!html && (window.MOKI_LAUNCH_URL || {})[id] && openPlayer._busy === id) return;   // laedt schon: Adresse nicht anfassen
+  if (!html && (window.MOKI_LAUNCH_URL || {})[id]) {   // grosses Spiel: erst beim Start als Datei laden (bleibt danach im Browser-Cache)
+    openPlayer._busy = id;
     try { mtoast("Spiel wird geladen ..."); } catch (e) {}
-    fetch(MOKI_LAUNCH_URL[id]).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { window.MOKI_LAUNCH[id] = t; openPlayer._busy = 0; openPlayer(id); }).catch(() => { openPlayer._busy = 0; try { mtoast("Laden fehlgeschlagen, bitte nochmal versuchen"); } catch (e) {} });
+    fetch(MOKI_LAUNCH_URL[id]).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => { window.MOKI_LAUNCH[id] = t; if (openPlayer._busy === id) openPlayer._busy = 0; if (location.hash.toLowerCase().replace(/\/$/, "") === "#/play/" + id) openPlayer(id); }).catch(() => { openPlayer._busy = 0; if (location.hash.toLowerCase().replace(/\/$/, "") === "#/play/" + id) history.replaceState(null, "", location.pathname + location.search); try { mtoast("Laden fehlgeschlagen, bitte nochmal versuchen"); } catch (e) {} });
     return;
   }
   if (!html) { if (location.hash.startsWith("#/play/")) history.replaceState(null, "", location.pathname + location.search); return; }

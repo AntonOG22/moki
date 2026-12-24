@@ -116,13 +116,24 @@ _nn=_neu(_mit_kalender(h))
 # Moki Shop (nur in der normalen neuen Ausgabe, nicht in der Weihnachts-Ausgabe)
 _sm=r("neu/menus.js");assert _nn.count(_sm)==1
 _nn=_nn.replace(_sm,_sm+r("shop/hintergrund.js")+r("shop/drache.js")+r("shop/rahmen.js")+r("shop/shop-liste.js")+r("shop/shop.js"),1).replace("</head>","<style>\n"+r("shop/shop.css")+"\n</style>\n</head>",1)
+# Trailer "Das neue Moki": einmal pro Geraet, sobald nichts anderes offen ist
+_ss=r("shop/shop.js");assert _nn.count(_ss)==1
+_nn=_nn.replace(_ss,_ss+r("trailer/trailer.js")+'  document.addEventListener("DOMContentLoaded", () => TRL.auto());\n',1).replace("</head>","<style>\n"+r("trailer/trailer.css")+"\n</style>\n</head>",1)
+# Adressen (neu/adresse.js): alle Stellen, die location.hash lesen oder loeschen, laufen ueber MOKI_LOC. Die Zeile mit den Spiel-Dateien bleibt unberuehrt.
+def _adr(h):
+    z=h.split("\n");n=0
+    for i,l in enumerate(z):
+        if "location." not in l or "window.MOKI_LAUNCH=" in l: continue
+        l=l.replace('(PATHS.test(location.pathname) ? "/" : location.pathname) + location.search','location.pathname + location.search').replace('history.pushState(null, "", location.pathname + location.search + "#/app")','MOKI_LOC.hash = "#/app"')
+        l=l.replace('history.replaceState(null, "", location.pathname + location.search)','MOKI_LOC.clear()')
+        n+=l.count("location.hash");z[i]=l.replace("location.hash","MOKI_LOC.hash")
+    assert n>30,n
+    h="\n".join(z);t=r' || /^\/spiel\/([a-z0-9-]{1,80})\/?$/i.exec(location.pathname)';assert h.count(t)==1;h=h.replace(t,"")   # /spiel/<id> loest MOKI_LOC auf (Spiel oder Kreation)
+    assert "location.pathname + location.search)" not in h
+    k=h.index("<style>");assert 0<h.index("moki-build")<k<h.index("</head>");return h[:k]+"<script>\n"+r("neu/adresse.js")+"</script>\n"+h[k:]
+_nn=_adr(_nn).replace('"./moki-assets/','"/moki-assets/')   # Pfade wie /spiel/x: Dateien immer ab der Wurzel laden
 open("moki_neu_seite.html","w",encoding="utf-8").write(_nn)
 _n=_lokal(_nn);open("moki_neu.html","w",encoding="utf-8").write(_n);print("moki_neu.html %.1f MB"%(len(_n.encode())/1048576))
-
-# ---------- Test-Datei mit dem Trailer: gleiche Seite wie moki_neu.html, der Trailer startet hier bei jedem Oeffnen. Kommt in keinen Upload-Ordner ----------
-_ss=r("shop/shop.js");assert _nn.count(_ss)==1
-_tr=_nn.replace(_ss,_ss+r("trailer/trailer.js")+'  document.addEventListener("DOMContentLoaded", () => TRL.auto(true));\n',1).replace("</head>","<style>\n"+r("trailer/trailer.css")+"\n</style>\n</head>",1)
-open("moki_trailer_test.html","w",encoding="utf-8").write(_lokal(_tr));print("moki_trailer_test.html")
 
 # ---------- Weihnachts-Ausgabe (moki_weinachten.html): gleiche Seite, dazu Winter-Design, Adventskalender, Weihnachts-Einleitung ----------
 _mi="<script>\n"+r("megaintro.js")+"\n</script>"

@@ -137,7 +137,9 @@ ${limb("M6-22C16-16 14-6 10 2")}<ellipse cx="13" cy="4" rx="8" ry="5" fill="#fff
     return none("Dieses Spiel gibt es nicht", "Vielleicht ist der Link nicht vollständig oder das Spiel wurde entfernt.", "nogame");
   }
   function embed(path, me, who) {
-    let m; const p = path.replace(/^\/?(index\.html)?/i, "/").replace(/^\/(?=[?#])/, "");
+    let m, p = path.replace(/^\/?(index\.html)?/i, "/").replace(/^\/(?=[?#])/, "");
+    if (window.MOKI_LOC) { p = MOKI_LOC.toHash(p) || p; const c = MOKI_LOC.pageCat(p); if (c && c !== "Alle") return stat("site", "site", c === "__fav" ? "Favoriten" : c === "__shop" ? "Moki Shop" : c === "__prem" ? "Moki Premium" : c === "__board" ? "Bestenliste" : c === "__cre" ? "Kreationen" : c, "Eine Seite auf Moki.", "Ansehen", p); }
+    if (/^#\/app\/?$/i.test(p)) return stat("site", "site", "Moki für Android", "Moki als App auf dem Handy.", "Ansehen", "#/app");
     if ((m = /^#\/p\/([A-Za-z0-9]{16})\/?$/.exec(p))) return card(m[1], me, who);
     if (/^#\/p(\/|$)/.test(p)) return none("Kein gültiger Gutschein", "Diesen Premium-Link gibt es nicht.", "nocode");
     if ((m = /^#\/(?:play|g)\/([a-z0-9.-]+)\/?$/i.exec(p))) return gameCard(m[1].toLowerCase());
@@ -162,7 +164,7 @@ ${limb("M6-22C16-16 14-6 10 2")}<ellipse cx="13" cy="4" rx="8" ry="5" fill="#fff
     const l = [], seen = new Set(); const rest = String(t || "").replace(RX(), (all, a, u, path) => { if (l.length >= 3) return all; const [q, z] = cut(path), k = q || "/"; if (!seen.has(k)) { seen.add(k); l.push(embed(q, me, who)); } return a + " " + (z.length > 1 || /[!?]/.test(z) ? z : ""); }).replace(/\(\s*\)/g, " ").replace(/\s+/g, " ").replace(/ (?=[!?.,;:)])/g, "").trim();
     return l.length ? { rest: /[\p{L}\p{N}\p{S}!?]/u.test(rest) ? rest : "", html: l.join("") } : null;
   }
-  const plain = t => String(t || "").replace(RX(), (all, a, u, path) => { const q = cut(path)[0], m = /#\/(?:play|g)\/([a-z0-9.-]+)/i.exec(q), g = m && G_(m[1].toLowerCase()); return a + (/#\/p\//.test(q) ? "Premium-Link" : g ? g.title : "Moki-Link") + cut(path)[1]; }).trim();
+  const plain = t => String(t || "").replace(RX(), (all, a, u, path) => { const q0 = cut(path)[0], q = window.MOKI_LOC && MOKI_LOC.toHash(q0) || q0, m = /#\/(?:play|g)\/([a-z0-9.-]+)/i.exec(q), g = m && G_(m[1].toLowerCase()); return a + (/#\/p\//.test(q) ? "Premium-Link" : g ? g.title : "Moki-Link") + cut(path)[1]; }).trim();
 
   // ---------- Einloesen ----------
   let o = null, raf = 0;

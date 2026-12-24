@@ -164,6 +164,7 @@
   const creGrid = (l, st) => `<div class="grid">${l.map(creTile).join("")}${st ? studioTile() : ""}</div>`;
 
   home = function () {
+    if (window.MOKI_LOC) MOKI_LOC.page(category);
     loadTop(); chal(); renderSide();
     if (category !== lastCat) { fil = ""; if (category === "__fav") sort = "pop"; lastCat = category; }
     if (window.MOKI_EXT_VIEW && window.MOKI_EXT_VIEW[category]) { window.MOKI_EXT_VIEW[category](); clean(); return; }
@@ -215,6 +216,7 @@
   addEventListener("hashchange", () => { if (/^#\/(play|spiel)\//.test(location.hash)) hide(); });
   // Geschenk-Links aus dem Adventskalender gehen auch nach Weihnachten: dann oeffnet sich das Spiel
   const giftLink = () => { const m = !window.MOKI_XMAS && /^#\/geschenk\/([a-z0-9-]{1,60})/i.exec(location.hash); if (!m) return; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} const g = by(m[1].toLowerCase()); if (g) detail(g.id); };
+  addEventListener("moki-page", () => hide());
   addEventListener("hashchange", giftLink); document.addEventListener("DOMContentLoaded", () => setTimeout(giftLink, 300));
 
   function detail(id) {

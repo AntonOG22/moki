@@ -348,3 +348,4 @@ body .p-mod .p-card h3{color:#fff}
 .p-who .pav:has(.pim.cl):not([data-f]){background:none;box-shadow:none}.p-bn.cl{background:radial-gradient(circle at 85% 0,#ffffff30,#0000 55%),linear-gradient(120deg,#3d2a3a,#7a4238)}
 /* Zeichen hinter dem Namen in Chatliste und Chat */
 .n-cr b.n-nm,.n-ct b.n-nm{display:flex;align-items:center;overflow:visible}.n-nm>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.n-nm .pver,.n-nm .pcrown{flex:none;vertical-align:0;margin-left:6px}.n-nm .pcl{margin-left:4px}
+html.n-wait #app{visibility:hidden}
