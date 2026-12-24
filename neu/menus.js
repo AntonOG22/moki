@@ -91,14 +91,24 @@
 
   // ---------- Kleine Erklaerung zu den Zeichen neben dem Namen: mit der Maus darueber, am Handy antippen ----------
   const TIPS = { claude: ["Claude", "Offizielles Moki-Konto für Claude. Das ist die KI, die beim Bauen und Testen von Moki hilft."], ver: ["Verifiziert", "Dieses Konto ist echt und gehört zum Moki-Team."], prem: ["Moki Premium", "Hat alle Extras: Premium-Spiele, GIFs im Chat, animierte Rahmen und Namensfarben."], basic: ["Premium Basic", "Hat GIFs im Chat, animierte Rahmen, Namensfarben und Titel, aber keine Premium-Spiele."] };
-  let tipE = null, tipB = null, tipT = 0; const tipOff = () => { clearTimeout(tipT); if (tipE) tipE.remove(); tipE = tipB = null; };
+  let tipE = null, tipB = null, tipT = 0; const tipOff = () => { clearTimeout(tipT); tipT = 0; if (tipE) tipE.remove(); tipE = tipB = null; };
   function tipOn(b) {
-    const t = TIPS[b.dataset.tip]; if (!t || tipB === b) return; tipOff(); tipB = b; const e = tipE = document.createElement("div"); e.id = "n-tip"; e.setAttribute("role", "tooltip");
-    const art = b.cloneNode(true); art.removeAttribute("data-tip"); art.setAttribute("aria-hidden", "true"); e.append(art); e.insertAdjacentHTML("beforeend", `<div><b>${t[0]}</b><span>${t[1]}</span></div>`); document.body.appendChild(e);
+    const bd = b.dataset.bd && BBY[b.dataset.bd], t = bd ? [esc(bd[1]), (b.classList.contains("no") ? "Noch nicht geschafft: " : "") + esc(bd[2])] : TIPS[b.dataset.tip]; if (!t || tipB === b) return; tipOff(); tipB = b; const e = tipE = document.createElement("div"); e.id = "n-tip"; e.setAttribute("role", "tooltip");
+    const art = bd ? document.createElement("span") : b.cloneNode(true); if (bd) art.innerHTML = badgeSvg(bd); art.removeAttribute("data-tip"); art.setAttribute("aria-hidden", "true"); e.append(art); e.insertAdjacentHTML("beforeend", `<div><b>${t[0]}</b><span>${t[1]}</span></div>`); document.body.appendChild(e);
     const r = b.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight, up = r.top - h - 12 > 8, x = Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2));
     e.style.left = x + "px"; e.style.top = (up ? r.top - h - 12 : r.bottom + 12) + "px"; e.style.setProperty("--ax", r.left + r.width / 2 - x + "px"); e.classList.toggle("dn", !up);
   }
-  document.addEventListener("pointerover", e => { if (e.pointerType !== "mouse") return; const b = e.target.closest && e.target.closest("[data-tip]"); if (b === tipB && b) return; tipOff(); if (b) tipT = setTimeout(() => { if (b.isConnected) tipOn(b); }, 120); });
+  // Maus: Fenster kommt sofort und bleibt nach dem Verlassen noch kurz stehen, damit man es auch beim schnellen Drueberfahren sieht. Knapp daneben zaehlt auch.
+  let tipP = 0; document.addEventListener("pointerdown", e => { if (e.pointerType === "touch") tipP = Date.now(); }, true);   // nach dem Antippen schicken Handys noch eine falsche Mausbewegung
+  const tipHit = e => {
+    const t = e.target; if (!t || !t.closest) return null; const b = t.closest("[data-tip],[data-bd]"); if (b) return b; const w = t.closest(".brow,.n-row,.p-who,.n-ct,.n-fr,h2,button"); if (!w) return null;
+    return [...w.querySelectorAll("[data-tip]")].find(x => { const r = x.getBoundingClientRect(); return r.width && e.clientX > r.left - 5 && e.clientX < r.right + 5 && e.clientY > r.top - 9 && e.clientY < r.bottom + 9; }) || null;
+  };
+  const tipAt = e => {
+    if (e.pointerType === "touch" || Date.now() - tipP < 1000) return; const b = tipHit(e);
+    if (b) { clearTimeout(tipT); tipT = 0; if (b !== tipB) tipOn(b); } else if (tipB && !tipT) tipT = setTimeout(tipOff, 450);
+  };
+  document.addEventListener("pointerover", tipAt); document.addEventListener("pointermove", tipAt, { passive: true }); document.documentElement.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") tipOff(); });
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-tip]"); if (!b || b.closest("button")) return tipOff(); if (tipB === b) { if (e.pointerType !== "mouse") tipOff(); } else tipOn(b); }, true);
-  addEventListener("scroll", tipOff, true); document.addEventListener("keydown", e => { if (e.key === "Escape") tipOff(); });
+  addEventListener("scroll", e => { if (tipB && e.target.contains && e.target.contains(tipB)) tipOff(); }, true); document.addEventListener("keydown", e => { if (e.key === "Escape") tipOff(); });
   setInterval(() => { if (tipB && !tipB.isConnected) tipOff(); }, 400);

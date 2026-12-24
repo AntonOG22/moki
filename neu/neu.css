@@ -349,3 +349,4 @@ body .p-mod .p-card h3{color:#fff}
 /* Zeichen hinter dem Namen in Chatliste und Chat */
 .n-cr b.n-nm,.n-ct b.n-nm{display:flex;align-items:center;overflow:visible}.n-nm>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.n-nm .pver,.n-nm .pcrown{flex:none;vertical-align:0;margin-left:6px}.n-nm .pcl{margin-left:4px}
 html.n-wait #app{visibility:hidden}
+#n-tip>span>svg{width:100%;height:100%}
