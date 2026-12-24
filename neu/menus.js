@@ -1,0 +1,57 @@
+  // ---------- Fenster "Moki teilen" / Spiel teilen (ersetzt den alten Dialog aus app.js, gleiche Daten) ----------
+  const BR = {
+    wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8.3 8.3 0 1 1 8.3 18.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.3 8.2c-.9.5-1 1.7-.2 3a8 8 0 0 0 3.6 3.5c1.300.6 2.400.4 2.9-.5l-1.9-1.4-1 .7a5.5 5.5 0 0 1-2.2-2.2l.7-1z" fill="currentColor"/></svg>',
+    tg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 4.2L3.3 11c-.7.3-.7 1.1 0 1.3l4.2 1.4 1.7 5.2c.2.600.9.7 1.300.3l2.4-2.3 4.3 3.2c.500.4 1.100.1 1.3-.5L21.7 5c.1-.6-.5-1.1-1.2-.8z" fill="currentColor"/><path d="M8.2 13.6l8.6-5.5-6.7 6.8" fill="none" stroke="#229ed9" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M4 7.5l8 6 8-6"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg>'
+  };
+  async function clip(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+    const x = document.createElement("textarea"); x.value = t; x.style.cssText = "position:fixed;opacity:0"; (ov || document.body).appendChild(x); x.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} x.remove(); return ok;
+  }
+  window.shareDialog = function (o) {
+    const from = ov && $("[data-nfav]", ov), g = games.find(x => x.image && x.image === o.image), msg = o.text + " " + o.url, enc = encodeURIComponent, scene = !g && window.MOKI_LINK && MOKI_LINK.scene, id = from && from.dataset.nfav;
+    const b = show(`${X}${id ? `<button class="n-ib s-bk" type="button" data-s="back" data-esc aria-label="Zurück">${ic("back")}</button>` : ""}
+      ${scene ? `<div class="s-sc plc">${scene("site")}</div>` : `<div class="s-gm" style="--c:${g ? col(g) : "var(--panel2)"}"><img src="${esc(o.image || "")}" alt=""><div><b>${esc(o.title)}</b><span>${esc(o.sub || "")}</span></div></div>`}
+      <div class="s-bd"><h2>${esc(o.head)}</h2><p>${scene ? "Schick deinen Freunden den Link, dann können sie sofort mitspielen." : "Schick den Link, dann landet dein Freund direkt bei diesem Spiel."}</p>
+        <div class="s-ln"><span>${esc(o.url.replace(/^https?:\/\//, "").replace(/\/$/, ""))}</span><button class="n-b go" type="button" data-s="copy">Kopieren</button></div>
+        <div class="s-to"><a target="_blank" rel="noopener" href="https://wa.me/?text=${enc(msg)}"><i style="background:#1fa855">${BR.wa}</i>WhatsApp</a><a target="_blank" rel="noopener" href="https://t.me/share/url?url=${enc(o.url)}&text=${enc(o.text)}"><i style="background:#229ed9">${BR.tg}</i>Telegram</a><a href="mailto:?subject=${enc(o.title)}&body=${enc(msg)}"><i style="background:#6c5ce7">${BR.mail}</i>E-Mail</a>${navigator.share ? `<button type="button" data-s="more"><i>${BR.more}</i>Mehr</button>` : ""}</div></div>`, { cls: "n-box s-box", label: o.head });
+    let t; b.addEventListener("click", async e => {
+      const x = e.target.closest("[data-s]"); if (!x) return; const k = x.dataset.s;
+      if (k === "back") return detail(id);
+      if (k === "more") return navigator.share({ title: o.title, text: o.text, url: o.url }).catch(() => {});
+      const ok = await clip(o.url); if (!ok) return toast("Kopieren geht hier nicht."); clearTimeout(t); x.innerHTML = ic("check") + "Kopiert"; t = setTimeout(() => { x.textContent = "Kopieren"; }, 2200);
+    });
+    return b;
+  };
+
+  // ---------- Fenster "Konto verwalten" ----------
+  function accMenu() {
+    const a = A(); if (!a.name) return; const s = SO(), mb = x => (x / 1e6).toLocaleString("de", { maximumFractionDigits: 1 }) + " MB";
+    const top = (h, t) => `${X}<div class="k-hd"><button class="n-ib" type="button" data-k="back" data-esc aria-label="Zurück">${ic("back")}</button><div><h2>${h}</h2><p>${t}</p></div></div>`;
+    const bar = () => { const q = a.quota || 2e7, u = a.bytes || 0; return `<span>${mb(u)} von ${mb(q)} belegt</span><div class="n-bar"><i style="width:${Math.max(1, Math.min(100, u / q * 100))}%"></i></div>`; };
+    let del = false, b;
+    const paint = () => {
+      b = show(del
+        ? `${top("Konto löschen", "Das lässt sich nicht rückgängig machen.")}<div class="k-bd"><div class="k-warn"><b>Das wird gelöscht</b><ul><li>Deine gesicherten Spielstände im Konto</li><li>Freunde und Chats</li><li>Profil, Profilbild und Streak</li>${a.vip ? "<li>Dein Premium</li>" : ""}</ul><p>Spielstände auf diesem Gerät bleiben da.</p></div><form><label for="k-pw">Passwort zur Bestätigung</label><input id="k-pw" type="password" maxlength="72" autocomplete="current-password"><p class="k-er" role="alert"></p><div class="k-ac"><button class="n-b" type="button" data-k="back">Abbrechen</button><button class="n-b k-red" type="submit">Endgültig löschen</button></div></form></div>`
+        : `${top("Konto verwalten", "Angemeldet als " + esc(a.name))}<div class="k-bd"><div class="k-sv">${s ? s.avatar(Object.assign({}, a.p, { name: a.name }), 64) : ""}<div><b>Spielstände</b><div class="k-br">${bar()}</div></div></div><p class="k-hi">Wird automatisch gesichert und auf jedem Gerät geladen, auf dem du dich anmeldest.</p><button class="n-b go k-w" type="button" data-k="save">Jetzt sichern</button>
+          <div class="p-row k-r1"><div><b>Abmelden</b><span>Deine Spielstände bleiben hier und im Konto.</span></div><button class="n-b" type="button" data-k="out">Abmelden</button></div><div class="p-row"><div><b>Konto löschen</b><span>Entfernt dein Konto für immer.</span></div><button class="n-b k-rd" type="button" data-k="del">Löschen</button></div></div>`, { cls: "n-box k-box", label: del ? "Konto löschen" : "Konto verwalten" });
+      b.addEventListener("click", click); const f = $("form", b); if (f) { f.addEventListener("submit", kill); if (matchMedia("(hover:hover)").matches) $("#k-pw", b).focus(); }
+    };
+    const click = async e => {
+      const x = e.target.closest("[data-k]"); if (!x) return; const k = x.dataset.k;
+      if (k === "back") { if (del) { del = false; return paint(); } return myProfile({ tab: "acct" }); }
+      if (k === "del") { del = true; return paint(); }
+      x.disabled = true;
+      if (k === "out") { x.textContent = "Moment …"; await a.logout(); hide(); return toast("Abgemeldet."); }
+      x.textContent = "Sichere …"; const ok = await a.save(); if (!x.isConnected) return; if (!a.name) return hide();
+      $(".k-br", b).innerHTML = bar(); x.innerHTML = ok ? ic("check") + "Gesichert" : "Hat nicht geklappt"; if (!ok) toast("Sichern ging gerade nicht. Versuch es gleich nochmal."); setTimeout(() => { x.disabled = false; x.textContent = "Jetzt sichern"; }, 2200);
+    };
+    const kill = async e => {
+      e.preventDefault(); const i = $("#k-pw", b), er = $(".k-er", b), go = $("[type=submit]", b); er.textContent = ""; if (!i.value) { er.textContent = "Bitte gib dein Passwort ein."; return i.focus(); }
+      go.disabled = true; go.textContent = "Lösche …"; const r = await a.del(i.value); if (r === "ok") { hide(); return toast("Dein Konto ist gelöscht."); }
+      go.disabled = false; go.textContent = "Endgültig löschen"; er.textContent = r === "bad" ? "Das Passwort stimmt nicht." : r === "session" ? "Du bist nicht mehr angemeldet." : NET; i.select();
+    };
+    paint();
+  }
+  document.addEventListener("DOMContentLoaded", () => { if (window.MOKI_ACC) MOKI_ACC.menu = accMenu; });   // accounts.js laedt spaeter

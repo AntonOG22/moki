@@ -238,5 +238,5 @@ ${limb("M6-22C16-16 14-6 10 2")}<ellipse cx="13" cy="4" rx="8" ry="5" fill="#fff
   }, true);
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-plink]"); if (!b) return; e.preventDefault(); e.stopPropagation(); if (!b.classList.contains("wait")) { const i = (C[b.dataset.plink] || {}).i; if (i && (i.state === "open" || i.mine)) open(b.dataset.plink); } }, true);
   if (!fromHash() && (get() || fest())) later();
-  window.MOKI_LINK = { split, plain, open, card, NAME, G, date };
+  window.MOKI_LINK = { scene: k => SC[k], split, plain, open, card, NAME, G, date };
 })();

@@ -567,7 +567,7 @@
   // Escape schliesst im Spiel erst das offene Fenster, dann das Spiel
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape" || !inGame()) return; const m = $$(".modal").pop(); if (!m && !ov) return;
-    e.stopImmediatePropagation(); e.preventDefault(); if (m) (m.close || m.remove).call(m); else hide();
+    e.stopImmediatePropagation(); e.preventDefault(); if (m) (m.close || m.remove).call(m); else { const k = $("[data-esc]", ov); k ? k.click() : hide(); }
   }, true);
   const gameFocus = () => mokiGameFocus($("#player iframe,#play iframe"));
 
@@ -621,7 +621,7 @@
     if (inGame() && !ov) return;
     const m = $(".n-menu:not([hidden])");
     if (m) { if (e.key === "Escape") { const o = m.previousElementSibling; menus(); o.focus(); return; } if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const l = $$("button", m), i = l.indexOf(document.activeElement); l[(i + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length].focus(); return; } }
-    if (e.key === "Escape" && ov && !$(".modal,#epo,#lupd")) return hide();
+    if (e.key === "Escape" && ov && !$(".modal,#epo,#lupd")) { const k = $("[data-esc]", ov); return k ? k.click() : hide(); }   // erst einen Schritt zurueck
     if (e.key === "Tab" && ov && !$(".modal")) { const l = $$('button:not(:disabled),a[href],input,[tabindex="0"]', ov).filter(x => x.offsetParent), a = l[0], z = l[l.length - 1]; if (!ov.contains(document.activeElement)) { e.preventDefault(); a.focus(); } else if (e.shiftKey && (document.activeElement === a || document.activeElement === ov.firstChild)) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
     if (e.key === "/" && !ov && !$(".modal,#play") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); search.focus(); }
   });

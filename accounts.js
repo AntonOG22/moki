@@ -270,5 +270,9 @@
   window.MOKI_ACC = { menu: () => { if (acct) menuDialog(); }, auth: t => authDialog(t || "in"), get token() { return acct && acct.token; }, get dev() { return !!(acct && acct.p && acct.p.dev); }, get nik() { return !!(acct && acct.p && acct.p.nik); }, get wicht() { return !!(acct && acct.p && acct.p.wicht); }, get prem() { return !!(acct && acct.p && acct.p.prem); }, get basic() { return !!(acct && acct.p && acct.p.basic && !acct.p.prem); }, get vip() { return !!(acct && acct.p && (acct.p.prem || acct.p.basic)); }, get p() { return acct && acct.p || null; }, get quota() { return acct && acct.quota; }, get bytes() { return acct && acct.bytes; },
     call: (fn, a) => acct ? rpc(fn, Object.assign({ p_token: acct.token }, a || {})) : Promise.reject(new Error("kein Konto")), callAnon: (fn, a) => rpc(fn, a || {}),
     refresh: async () => { if (!acct) return; try { const w = await rpc("moki_acc_who", { p_token: acct.token }); if (w.ok) { acct.quota = w.quota || acct.quota; acct.bytes = w.bytes; setProf(w); J.set(KEY, acct); } else if (w.err === "session") { logoutLocal(); } } catch (e) {} },
+    // fuer das Konto-Fenster im neuen Design
+    save: async () => { for (let i = 0; busy && i < 60; i++) await new Promise(r => setTimeout(r, 250)); if (!acct || busy) return false; warned = false; hold = 0; await sync({ deep: true, force: true }); return !hold; },
+    logout: async () => { try { await rpc("moki_acc_logout", { p_token: acct.token }); } catch (e) {} logoutLocal(); },
+    del: async pw => { try { const r = await rpc("moki_acc_delete", { p_token: acct.token, p_pw: pw }); if (r.ok) { logoutLocal(); return "ok"; } return r.err === "bad" ? "bad" : "session"; } catch (e) { return "net"; } },
     html: { auth: authHtml, menu: menuHtml }, get name() { return acct && acct.name; }, get admin() { return !!(acct && isAdmin); }, get owner() { return !!(acct && isOwner); }, sync: () => sync({ deep: true, force: true }) };
 })();
