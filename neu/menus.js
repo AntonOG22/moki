@@ -90,7 +90,7 @@
   document.addEventListener("DOMContentLoaded", () => { if (window.MOKI_ACC) { MOKI_ACC.menu = accMenu; MOKI_ACC.auth = authUi; } });   // accounts.js laedt spaeter
 
   // ---------- Kleine Erklaerung zu den Zeichen neben dem Namen: mit der Maus darueber, am Handy antippen ----------
-  const TIPS = { ver: ["Verifiziert", "Dieses Konto ist echt und gehört zum Moki-Team."], prem: ["Moki Premium", "Hat alle Extras: Premium-Spiele, GIFs im Chat, animierte Rahmen und Namensfarben."], basic: ["Premium Basic", "Hat GIFs im Chat, animierte Rahmen, Namensfarben und Titel, aber keine Premium-Spiele."] };
+  const TIPS = { claude: ["Claude", "Offizielles Moki-Konto für Claude. Das ist die KI, die beim Bauen und Testen von Moki hilft."], ver: ["Verifiziert", "Dieses Konto ist echt und gehört zum Moki-Team."], prem: ["Moki Premium", "Hat alle Extras: Premium-Spiele, GIFs im Chat, animierte Rahmen und Namensfarben."], basic: ["Premium Basic", "Hat GIFs im Chat, animierte Rahmen, Namensfarben und Titel, aber keine Premium-Spiele."] };
   let tipE = null, tipB = null, tipT = 0; const tipOff = () => { clearTimeout(tipT); if (tipE) tipE.remove(); tipE = tipB = null; };
   function tipOn(b) {
     const t = TIPS[b.dataset.tip]; if (!t || tipB === b) return; tipOff(); tipB = b; const e = tipE = document.createElement("div"); e.id = "n-tip"; e.setAttribute("role", "tooltip");

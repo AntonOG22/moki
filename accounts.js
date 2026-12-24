@@ -20,7 +20,7 @@
   // Premium und Profil (vom Server bestaetigt; die Anzeige im Browser merkt es sich nur, damit es auch offline stimmt)
   function setProf(w) {
     if (!acct || !w) return;
-    const p = { prem: !!w.premium, until: w.prem_until || "", basic: !!w.basic, buntil: w.basic_until || "", dev: !!w.dev, nik: !!w.nik, wicht: !!w.wicht, avatar: w.avatar || "", frame: w.frame || "", title: w.title || "", ncol: w.ncol || "", bio: w.bio || "", secs: w.secs | 0, flakes: w.flakes | 0, stars: w.stars | 0, req: w.req || "", wait: w.wait | 0, waitAt: Date.now() };
+    const p = { prem: !!w.premium, until: w.prem_until || "", basic: !!w.basic, buntil: w.basic_until || "", dev: !!w.dev, claude: !!w.claude, nik: !!w.nik, wicht: !!w.wicht, avatar: w.avatar || "", frame: w.frame || "", title: w.title || "", ncol: w.ncol || "", bio: w.bio || "", secs: w.secs | 0, flakes: w.flakes | 0, stars: w.stars | 0, req: w.req || "", wait: w.wait | 0, waitAt: Date.now() };
     const was = JSON.stringify(acct.p || null); acct.p = p;
     if (JSON.stringify(p) !== was) { try { dispatchEvent(new Event("moki-acc")); } catch (e) {} }
   }
@@ -270,7 +270,7 @@
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#acc"); if (!b) return; e.preventDefault(); if (acct) { if (window.MOKI_SOCIAL) MOKI_SOCIAL.me(); else window.MOKI_ACC.menu(); } else window.MOKI_ACC.auth("in"); });
   renderBtn(); setTimeout(renderBtn, 600); setTimeout(() => { try { dispatchEvent(new Event("moki-acc")); } catch (e) {} }, 0);
   if (acct) setTimeout(() => sync({ first: true, force: true }), 1200);
-  window.MOKI_ACC = { menu: () => { if (acct) menuDialog(); }, auth: t => authDialog(t || "in"), get token() { return acct && acct.token; }, get dev() { return !!(acct && acct.p && acct.p.dev); }, get nik() { return !!(acct && acct.p && acct.p.nik); }, get wicht() { return !!(acct && acct.p && acct.p.wicht); }, get prem() { return !!(acct && acct.p && acct.p.prem); }, get basic() { return !!(acct && acct.p && acct.p.basic && !acct.p.prem); }, get vip() { return !!(acct && acct.p && (acct.p.prem || acct.p.basic)); }, get p() { return acct && acct.p || null; }, get quota() { return acct && acct.quota; }, get bytes() { return acct && acct.bytes; },
+  window.MOKI_ACC = { menu: () => { if (acct) menuDialog(); }, auth: t => authDialog(t || "in"), get token() { return acct && acct.token; }, get dev() { return !!(acct && acct.p && acct.p.dev); }, get claude() { return !!(acct && acct.p && acct.p.claude); }, get nik() { return !!(acct && acct.p && acct.p.nik); }, get wicht() { return !!(acct && acct.p && acct.p.wicht); }, get prem() { return !!(acct && acct.p && acct.p.prem); }, get basic() { return !!(acct && acct.p && acct.p.basic && !acct.p.prem); }, get vip() { return !!(acct && acct.p && (acct.p.prem || acct.p.basic)); }, get p() { return acct && acct.p || null; }, get quota() { return acct && acct.quota; }, get bytes() { return acct && acct.bytes; },
     call: (fn, a) => acct ? rpc(fn, Object.assign({ p_token: acct.token }, a || {})) : Promise.reject(new Error("kein Konto")), callAnon: (fn, a) => rpc(fn, a || {}),
     refresh: async () => { if (!acct) return; try { const w = await rpc("moki_acc_who", { p_token: acct.token }); if (w.ok) { acct.quota = w.quota || acct.quota; acct.bytes = w.bytes; setProf(w); J.set(KEY, acct); } else if (w.err === "session") { logoutLocal(); } } catch (e) {} },
     // fuer die Fenster im neuen Design; login gibt null (angemeldet) oder einen Fehlertext zurueck
