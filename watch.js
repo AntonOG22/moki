@@ -138,7 +138,7 @@
   // ---------- Live-Bilder direkt an den Render-Dienst ----------
   // Der Dienst bestimmt die erlaubte Rate (Bilder/s, 0 = pausiert, z.B. wenn ein anderes Geraet im Fokus ist) und haelt
   // die Bilder nur kurz im Arbeitsspeicher. Fragt jede Sekunde-ish /moki/ctl ab und liest x-mw aus jeder Antwort.
-  const RELAY = "https://game-gate-production-0361d0f5.up.railway.app";
+  const RELAY = "";   // leer: kein Live-Server (das Panel laeuft bei Cloudflare), die Geraete schicken Standbilder ueber die Datenbank
   // ---------- Veraltete Version: Popup, das nicht weggeht ----------
   // BUILD wird beim Bauen eingesetzt. Jedes Geraet meldet seine Version beim Relay; der Dienst merkt sich die hoechste und
   // sagt sie allen weiter. Ist die eigene aelter, kommt ein Vollbild-Hinweis ohne Schliessen-Knopf.
@@ -183,7 +183,7 @@
   let rate = 0, wid = 320, ctlAt = 0, relayFails = 0, snapP = null, snapMode = null, inflight = 0;
   const isGame = () => !!document.querySelector("#player iframe");
   const relayAlive = () => Date.now() - ctlAt < 6000 && relayFails < 5;
-  window.MOKI_WATCHED = () => active && rate > 0 && Date.now() - ctlAt < 6000;   // fuer die Premium-Leiste im Spiel: wird gerade zugeschaut?
+  window.MOKI_WATCHED = () => active && !RELAY || active && rate > 0 && Date.now() - ctlAt < 6000;   // fuer die Premium-Leiste im Spiel: wird gerade zugeschaut?
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function toBlob(url) { const b = atob(url.split(",")[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new Blob([a], { type: "image/jpeg" }); }
   async function pollCtl() {
@@ -244,7 +244,7 @@
       while (Date.now() < tEnd && isGame() === inGame && active) await sleep(Math.min(150, Math.max(5, tEnd - Date.now())));
     }
   }
-  frameLoop();
+  if (RELAY) frameLoop();
   // Format-Wechsel (Drehen, Fenstergroesse, Vollbild): laufende Aufnahme im alten Format verwerfen, neue gleich im neuen
   let rzT = 0; const onFmt = () => { clearTimeout(rzT); rzT = setTimeout(() => { snapP = null; }, 250); };
   addEventListener("resize", onFmt); addEventListener("orientationchange", onFmt);
