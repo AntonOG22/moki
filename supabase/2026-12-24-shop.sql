@@ -100,3 +100,28 @@ do $do$ declare s text; begin
   s := pg_get_functiondef('public.moki_soc_state(text,text)'::regprocedure);
   if s not like '%wear%' then s := replace(s, $a$'claude', m.claude,$a$, $b$'claude', m.claude, 'wear', m.wear,$b$); if s not like '%wear%' then raise exception 'soc'; end if; execute s; end if;
 end $do$;
+
+-- Jeder startet mit 0 Muenzen
+create or replace function public.moki_coin_book(a uuid, p_n int, p_why text, p_ref text) returns int language plpgsql security definer set search_path to '' as $$
+declare k int := p_n;
+begin
+  -- Start bei 0: solange es noch keine Startbuchung gibt, zaehlt alles schon Geschaffte 0 Muenzen
+  if not exists (select 1 from public.moki_coin_log where acc = a and ref = 'start') then k := 0; end if;
+  insert into public.moki_coin_log(acc, n, why, ref) values (a, k, p_why, p_ref) on conflict (acc, ref) do nothing; if not found then return 0; end if;
+  if k <> 0 then update public.moki_acc set coins = coins + k where id = a; end if; return k;
+end $$;
+do $do$ declare s text; begin
+  s := pg_get_functiondef('public.moki_coin_calc(uuid)'::regprocedure);
+  if s not like '%''start''%' then s := replace(s, E'  return n;\nend', E'  insert into public.moki_coin_log(acc, n, why, ref) values (a, 0, ''start'', ''start'') on conflict (acc, ref) do nothing;\n  return n;\nend'); if s not like '%''start''%' then raise exception 'calc'; end if; execute s; end if;
+  s := pg_get_functiondef('public.moki_shop_state(text)'::regprocedure);
+  if s not like '%n <> 0%' then
+    s := replace(s, 'from public.moki_coin_log where acc = a order by id desc limit 40', 'from public.moki_coin_log where acc = a and n <> 0 order by id desc limit 40');
+    s := replace(s, $a$'got', g,$a$, $b$'got', g, 'first', exists (select 1 from public.moki_coin_log where acc = a and ref = 'd:' || d and n = 0),$b$);
+    if s not like '%n <> 0%' or s not like '%''first''%' then raise exception 'state'; end if; execute s; end if;
+end $do$;
+
+-- Erst den Tag (Streak, Tages-Abzeichen) buchen, dann den Start bei 0
+do $do$ declare s text; begin
+  s := pg_get_functiondef('public.moki_shop_state(text)'::regprocedure);
+  if s not like '%moki_day%' then s := replace(s, 'perform public.moki_badge_calc(a);', 'perform public.moki_day(p_token); perform public.moki_badge_calc(a);'); execute s; end if;
+end $do$;
