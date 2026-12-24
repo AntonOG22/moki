@@ -117,7 +117,7 @@ _n=_lokal(_nn);open("moki_neu.html","w",encoding="utf-8").write(_n);print("moki_
 
 # ---------- Test-Datei mit dem Moki Shop: gleiche Seite wie moki_neu.html, kommt in keinen Upload-Ordner ----------
 _sm=r("neu/menus.js");assert _nn.count(_sm)==1
-_sh=_nn.replace(_sm,_sm+r("shop/shop-liste.js")+r("shop/shop.js"),1).replace("</head>","<style>\n"+r("shop/shop.css")+"\n</style>\n</head>",1)
+_sh=_nn.replace(_sm,_sm+r("shop/hintergrund.js")+r("shop/shop-liste.js")+r("shop/shop.js"),1).replace("</head>","<style>\n"+r("shop/shop.css")+"\n</style>\n</head>",1)
 open("moki_shop_test.html","w",encoding="utf-8").write(_lokal(_sh));print("moki_shop_test.html")
 
 # ---------- Weihnachts-Ausgabe (moki_weinachten.html): gleiche Seite, dazu Winter-Design, Adventskalender, Weihnachts-Einleitung ----------
