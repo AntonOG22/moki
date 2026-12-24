@@ -240,7 +240,7 @@ addEventListener("pageshow", e => { if (e.persisted) { recent = store.get("moki-
 // Freunde einladen (Teilen) und Wochenchallenge
 // ====================================================================
 const mokiBase = () => ((window.MOKI_CFG && window.MOKI_CFG.mokiUrl) || location.href.split("#")[0]).replace(/\/?$/, "/");
-const gameLink = id => mokiBase() + "#/g/" + id;
+const gameLink = id => { const n = window.MOKI_INVITE && window.MOKI_ACC && MOKI_ACC.name; return mokiBase() + "#/g/" + id + (n ? "/" + encodeURIComponent(n) : ""); };   // angemeldet: Name dahinter, der Freund sieht, von wem der Link ist
 function mtoast(msg) {
   const t = document.createElement("div"); t.className = "mtoast"; t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.classList.add("out"), 2200); setTimeout(() => t.remove(), 2700);
@@ -288,10 +288,11 @@ const inv = document.getElementById("inv");
 if (inv) inv.addEventListener("click", () => shareDialog({ head: "Freunde einladen", title: "Moki", sub: games.length + " Spiele", svg: MOKI_ICON_SVG, text: `Ich spiele auf Moki: ${games.length} Spiele direkt im Browser, ohne Werbung.`, url: mokiBase() }));
 // Eingehender Link #/g/<id>: Einladung anzeigen
 function handleInvite() {
-  const m = /^#\/g\/([a-z0-9-]{1,60})\/?$/i.exec(location.hash); if (!m) return;
+  const m = /^#\/g\/([a-z0-9-]{1,60})(?:\/([^\/]{0,120}))?\/?$/i.exec(location.hash); if (!m) return;
   const clear = () => history.replaceState(null, "", location.pathname + location.search);
   const g = games.find(x => x.id === m[1].toLowerCase());
   if (!g) return clear();
+  if (window.MOKI_INVITE) { let n = ""; try { n = decodeURIComponent(m[2] || ""); } catch (e) {} return MOKI_INVITE(g, n, clear); }   // neues Design
   const el = document.createElement("div"); el.className = "modal";
   el.innerHTML = `<div class="box shbox" role="dialog" aria-modal="true"><h3>${icon("share")}Ein Freund hat dir ein Spiel geschickt</h3>
     <div class="shgame big">${g.image ? `<img src="${esc(g.image)}" alt="">` : ""}<div><b>${esc(g.title)}</b><span>${esc(g.category || "")}</span></div></div>
@@ -305,7 +306,7 @@ function handleInvite() {
   document.body.appendChild(el); el.querySelector("[data-a=go]").focus();
 }
 addEventListener("hashchange", handleInvite);
-handleInvite();
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", handleInvite); else handleInvite();
 
 // ---- Wochenchallenge: jede Woche (Montag bis Sonntag, deutsche Zeit) ein Spiel mit einer Aufgabe ----
 const CHALLENGES = [

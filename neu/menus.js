@@ -25,6 +25,16 @@
     return b;
   };
 
+  // ---------- Einladung: ein Freund hat den Link zu einem Spiel geschickt (#/g/<spiel>/<name>) ----------
+  let ivN = 0; window.MOKI_INVITE = async function (g, name, clear) {
+    const my = ++ivN; let o = null; name = String(name || "").trim().slice(0, 40);
+    if (name && name !== A().name) o = await Promise.race([A().callAnon("moki_invite_who", { p_name: name }).catch(() => null), new Promise(r => setTimeout(r, 1500))]);   // unbekannte Namen zeigen wir nie an
+    const still = () => /^#\/g\//.test(location.hash); if (my !== ivN || !still()) return; if (!o || !o.ok) o = null;
+    const b = show(`${X}<div class="iv-h" style="--c:${col(g)}"><img class="iv-g" src="${esc(g.image || "")}" alt=""><img class="iv-m" src="${esc(g.image || "")}" alt=""></div>
+      <div class="iv-b"><p class="iv-n">${o ? nm(o) + " will mit dir spielen" : "Ein Freund will mit dir spielen"}</p><h2>${esc(g.title)}</h2><p>${esc(desc(g))}</p><button class="n-b go big" type="button" data-iv="go">${ic("play", "f")}Jetzt spielen</button><button class="iv-l" type="button" data-iv="all">Alle ${games.length} Spiele ansehen</button></div>`, { cls: "n-box iv-box", label: "Einladung: " + g.title, close: () => { if (still()) clear(); } });
+    b.addEventListener("click", e => { const x = e.target.closest("[data-iv]"); if (!x) return; e.stopPropagation(); hide(); if (x.dataset.iv === "go") openGame(g); });
+  };
+
   // ---------- Fenster "Konto verwalten" ----------
   function accMenu() {
     const a = A(); if (!a.name) return; const s = SO(), mb = x => (x / 1e6).toLocaleString("de", { maximumFractionDigits: 1 }) + " MB";
