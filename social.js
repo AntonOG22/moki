@@ -171,8 +171,7 @@
 .pav .pim.dv svg{filter:drop-shadow(0 0 5px #00ff9d);position:relative;z-index:1}
 @keyframes pv-scan{to{background-position:0 16px}}
 .nc-dev{background:linear-gradient(90deg,#00ff9d,#00c8ff,#a78bfa,#00ff9d);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:pv-txt 3.5s linear infinite;filter:drop-shadow(0 0 8px #00ff9d55)}
-.pdev{display:inline-flex;align-items:center;gap:5px;margin-left:7px;padding:1px 8px 1px 6px;border-radius:7px;vertical-align:.08em;font:800 .62em/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:#042a1c;background:linear-gradient(135deg,#00ff9d,#00c8ff);box-shadow:0 0 12px #00ff9d77;-webkit-text-fill-color:#042a1c}
-.pdev svg{width:1.25em;height:1.25em;stroke:currentColor;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pver{display:inline-block;width:.95em;height:.95em;margin-left:.3em;vertical-align:-.1em;line-height:0}.pver svg{display:block;width:100%;height:100%;overflow:visible}
 .ptitle.dv{color:#7dffc4;border-color:#00ff9d88;background:linear-gradient(90deg,#00ff9d22,#00c8ff22);text-shadow:0 0 8px #00ff9d77}
 .ptitle{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:999px;background:#ffffff1c;border:1px solid #ffffff2a;font-size:.72em;font-weight:700;color:var(--muted);vertical-align:.1em}
 /* Profilfenster */
@@ -222,7 +221,7 @@
 .brow.me{background:linear-gradient(90deg,#00e5a826,var(--panel))}
 .brow .rk{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;text-align:center;font-weight:800;font-size:16px;color:var(--muted)}
 .brow .rk.m1{background:linear-gradient(135deg,#fff1b0,#ffb300);color:#4a3200}.brow .rk.m2{background:linear-gradient(135deg,#f4f7ff,#9aa6c4);color:#26304a}.brow .rk.m3{background:linear-gradient(135deg,#ffd0a0,#b5651d);color:#3c1f07}
-.brow .nm{flex:1;min-width:0;line-height:1.25}.brow .nm span.pn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .nm{flex:1;min-width:0;line-height:1.25}.brow .nm span.pn{display:inline-block;max-width:calc(100% - 1.9em);vertical-align:bottom;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brow .nm .ptitle{display:table}
 .brow .vl{flex:none;font-weight:800;color:var(--accent2);font-size:17px}
 .bempty{padding:30px 0;color:var(--muted);font-size:17px}
 @media (max-width:560px){.brow{gap:10px;padding:9px 12px}.pbd{padding:0 16px 18px}}`;
@@ -238,7 +237,7 @@
     const ph = /^p:([a-f0-9]{32})$/.exec(o.avatar || ""), ai = /^i:(\w+)$/.exec(o.avatar || ""), dv = !!ai && ai[1] === "dev", inner = ph ? `<img class="pph" src="${(window.MOKI_CFG || {}).sbUrl}/storage/v1/object/public/moki-photos/${ph[1]}.jpg" alt="" draggable="false" onerror="this.remove()">` + esc(nm.trim().charAt(0).toUpperCase() || "?") : dv ? ico("code", Math.round((size || 64) * .5)) : ai && IC[ai[1]] ? ico(ai[1], Math.round((size || 64) * .5)) : esc(nm.trim().charAt(0).toUpperCase() || "?");
     return `<span class="pav" ${f ? `data-f="${esc(f)}"` : ""} style="--s:${size || 64}px"><i class="gl"></i><i class="rg"></i><i class="p1"></i><i class="p2"></i><i class="p3"></i><i class="p4"></i><b class="pim${dv ? " dv" : ""}" style="--c1:hsl(${h} 62% 46%);--c2:hsl(${(h + 50) % 360} 70% 36%)">${inner}</b></span>`;
   }
-  const DEVB = '<span class="pdev" title="Moki Entwickler" aria-label="Entwickler"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>DEV</span>';
+  const DEVB = '<span class="pver" role="img" aria-label="Verifiziert"><svg viewBox="0 0 24 24"><path d="M12.0 1.0L14.8 3.3L18.5 3.1L19.4 6.6L22.5 8.6L21.2 12.0L22.5 15.4L19.4 17.4L18.5 20.9L14.8 20.7L12.0 23.0L9.2 20.7L5.5 20.9L4.6 17.4L1.5 15.4L2.8 12.0L1.5 8.6L4.6 6.6L5.5 3.1L9.2 3.3z" fill="#2f9bff" stroke="#2f9bff" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.3 12.4l3.2 3.2 6.2-6.6" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';   // Dev-Konten tragen den Verifiziert-Haken
   const nameHtml = o => `<span class="pn${o.ncol ? " nc-" + esc(o.ncol) : ""}">${esc(o.name)}</span>${o.dev ? DEVB : o.prem ? CROWN : o.basic ? BASICB : ""}`;
   const titleHtml = (t, st) => t ? `<span class="ptitle${TITLES.some(x => x.n === t && x.dev) ? " dv" : ""}"${st ? ` style="${st}"` : ""}>${esc(t)}</span>` : "";
   const fmtSecs = s => { s = Math.max(0, s | 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + " Std " + m + " Min" : m ? m + " Min" : s + " Sek"; };
