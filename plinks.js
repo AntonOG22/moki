@@ -228,7 +228,7 @@ ${limb("M6-22C16-16 14-6 10 2")}<ellipse cx="13" cy="4" rx="8" ry="5" fill="#fff
 
   // ---------- Aufruf ueber die Adresse, nach dem Anmelden geht es von allein weiter ----------
   function fromHash() { const m = /^#\/p\/([A-Za-z0-9]{16})\/?$/.exec(location.hash); if (!m) return false; history.replaceState(null, "", location.pathname + location.search); put(m[1]); later(); return true; }
-  const busy = () => document.querySelector(".ann,.n-au,#moki-terms,#mi,#intro.on,#lupd,#wgu,#wgf,.agiftv,.modal,#player");
+  const busy = () => document.querySelector(".ann,.n-au,#n-trl,#moki-terms,#mi,#intro.on,#lupd,#wgu,#wgf,.agiftv,.modal,#player");
   let lT = 0; function later() { clearTimeout(lT); lT = setTimeout(() => { const c = get() || fest(); if (!c || o) return; if (busy()) return later(); open(c); }, 350); }
   addEventListener("hashchange", fromHash); let was = A.name || ""; addEventListener("moki-acc", () => { const n = A.name || ""; if (n && n !== was && get()) later(); was = n; if (o && o.querySelector('[data-pl="go"],[data-pl="copy"]') && C[cur] && !o.querySelector(".sp")) { const k = o.querySelector('[data-pl="go"]') ? 1 : 0, p = A.p || {}, ever = p.dev || (p.prem && !p.until) ? 0 : 1; if (k !== ever) paint(); } });
   document.addEventListener("click", e => {

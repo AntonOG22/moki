@@ -119,6 +119,11 @@ _nn=_nn.replace(_sm,_sm+r("shop/hintergrund.js")+r("shop/drache.js")+r("shop/rah
 open("moki_neu_seite.html","w",encoding="utf-8").write(_nn)
 _n=_lokal(_nn);open("moki_neu.html","w",encoding="utf-8").write(_n);print("moki_neu.html %.1f MB"%(len(_n.encode())/1048576))
 
+# ---------- Test-Datei mit dem Trailer: gleiche Seite wie moki_neu.html, der Trailer startet hier bei jedem Oeffnen. Kommt in keinen Upload-Ordner ----------
+_ss=r("shop/shop.js");assert _nn.count(_ss)==1
+_tr=_nn.replace(_ss,_ss+r("trailer/trailer.js")+'  document.addEventListener("DOMContentLoaded", () => TRL.auto(true));\n',1).replace("</head>","<style>\n"+r("trailer/trailer.css")+"\n</style>\n</head>",1)
+open("moki_trailer_test.html","w",encoding="utf-8").write(_lokal(_tr));print("moki_trailer_test.html")
+
 # ---------- Weihnachts-Ausgabe (moki_weinachten.html): gleiche Seite, dazu Winter-Design, Adventskalender, Weihnachts-Einleitung ----------
 _mi="<script>\n"+r("megaintro.js")+"\n</script>"
 assert _mi in h

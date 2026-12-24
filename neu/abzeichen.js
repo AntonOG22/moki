@@ -13,7 +13,7 @@
   }
   // Gewonnen: Karte oben, nie waehrend eines Spiels. Mehrere auf einmal werden zusammengefasst
   function bdNext() {
-    if (bdOn || !bdQ.length) return; if (playing() || document.hidden || document.querySelector(".ann,#moki-terms,.agiftv,#plo,#intro.on,.n-au")) return void setTimeout(bdNext, 2500);
+    if (bdOn || !bdQ.length) return; if (playing() || document.hidden || document.querySelector(".ann,#moki-terms,.agiftv,#plo,#intro.on,.n-au,#n-trl")) return void setTimeout(bdNext, 2500);
     bdOn = true; const l = bdQ.length > 2 ? bdQ.splice(0) : bdQ.splice(0, 1), one = l.length === 1 && BBY[l[0]], e = document.createElement("button"); e.type = "button"; e.id = "n-bdg"; e.className = one ? "" : "many";
     e.innerHTML = `<span class="im">${(one ? l : l.slice(-3)).map(i => badgeSvg(BBY[i])).join("")}</span><span class="tx"><small>${one ? "Neues Abzeichen" : "Neu: Abzeichen"}</small><b>${one ? esc(one[1]) : `Du hast schon ${l.length}`}</b><span>${one ? esc(one[2]) : "Schau sie dir in deinem Profil an."}</span></span>`;
     document.body.appendChild(e); const off = () => { if (!e.isConnected || e.classList.contains("out")) return; e.classList.add("out"); setTimeout(() => { e.remove(); bdOn = false; bdNext(); }, 260); }, t = setTimeout(off, one ? 6000 : 9000);
