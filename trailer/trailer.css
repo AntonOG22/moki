@@ -31,3 +31,4 @@ html.n-trl body>*:not(#n-trl){visibility:hidden!important}html.n-trl body>*:not(
 #n-trl .n-ov::before,#n-trl .modal::before{background:#05071acc!important}#n-trl .tw .n-drawer,#n-trl .tw .n-box,#n-trl .tw .modal .box{box-shadow:0 0 0 1px #ffffff1f!important}#n-trl .tw .pcrown{filter:none}
 #n-trl.ui .tbgl i{animation-play-state:paused}
 #n-trl .n-ms.nw,#n-trl .n-rx{animation:none}
+.tsk{min-width:184px;justify-content:center;font-variant-numeric:tabular-nums}.tsk[aria-disabled]{color:#ffffff8c;cursor:default}#n-trl .tsk[aria-disabled]:hover{background:#ffffff1f;transform:none}
