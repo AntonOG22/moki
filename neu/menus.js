@@ -54,4 +54,37 @@
     };
     paint();
   }
-  document.addEventListener("DOMContentLoaded", () => { if (window.MOKI_ACC) MOKI_ACC.menu = accMenu; });   // accounts.js laedt spaeter
+
+  // ---------- Fenster "Anmelden / Konto erstellen" ----------
+  const EYE = '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>';
+  function authUi(mode) {
+    mode = mode === "up" ? "up" : "in"; const sc = window.MOKI_LINK && MOKI_LINK.scene;
+    const b = show(`${X}${sc ? `<div class="s-sc plc">${sc("site").replace("xMidYMid", "xMidYMin")}</div>` : ""}<div class="a-bd"><h2></h2><p class="a-in"></p>
+      <div class="a-tb" role="group" aria-label="Anmelden oder neues Konto"><button type="button" data-m="in">Anmelden</button><button type="button" data-m="up">Neues Konto</button></div>
+      <form novalidate><label for="ac-n">Name</label><input id="ac-n" name="username" maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false"><p class="a-hi" id="a-h1"></p>
+        <label for="ac-p">Passwort</label><div class="a-pw"><input id="ac-p" name="password" type="password" maxlength="72"><button class="n-ib" type="button" data-eye aria-label="Passwort anzeigen" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${EYE}<path class="sl" d="M4 4l16 16"/></svg></button></div><p class="a-hi" id="a-h2"></p>
+        <p class="a-no">Merk dir dein Passwort gut. Ohne E-Mail kann es niemand zurücksetzen.</p><p class="k-er" role="alert"></p><button class="n-b go big" type="submit"></button></form></div>`, { cls: "n-box n-au", label: "Moki-Konto" });
+    const n = $("#ac-n", b), p = $("#ac-p", b), er = $(".k-er", b), go = $("[type=submit]", b); let busy = false;
+    const hint = () => {
+      const up = mode === "up", a = n.value.trim().length, w = p.value.length, set = (e, t, ok) => { e.hidden = !up; e.classList.toggle("ok", ok); e.innerHTML = (ok ? ic("check") : "") + t; };
+      set($("#a-h1", b), "3 bis 20 Zeichen", a >= 3); set($("#a-h2", b), "Mindestens 6 Zeichen", w >= 6);
+    };
+    const paint = () => {
+      const up = mode === "up"; b.classList.toggle("up", up); $("h2", b).textContent = up ? "Konto erstellen" : "Willkommen zurück"; $(".a-in", b).textContent = up ? "Mit Konto kannst du chatten und deine Spielstände auf jedem Gerät weiterspielen." : "Melde dich an, dann sind deine Spielstände und Freunde wieder da.";
+      $$("[data-m]", b).forEach(x => x.setAttribute("aria-pressed", x.dataset.m === mode)); p.autocomplete = up ? "new-password" : "current-password"; $(".a-no", b).hidden = !up; go.textContent = up ? "Konto erstellen" : "Anmelden"; er.textContent = ""; hint();
+    };
+    b.addEventListener("input", () => { er.textContent = ""; hint(); });
+    b.addEventListener("click", e => {
+      const m = e.target.closest("[data-m]"), y = e.target.closest("[data-eye]"); if (m && !busy) { mode = m.dataset.m; paint(); }
+      if (y) { const on = p.type === "password"; p.type = on ? "text" : "password"; y.setAttribute("aria-pressed", on); y.setAttribute("aria-label", on ? "Passwort verbergen" : "Passwort anzeigen"); p.focus(); }
+    });
+    $("form", b).addEventListener("submit", async e => {
+      e.preventDefault(); if (busy) return; const name = n.value.trim(), pw = p.value;
+      const bad = !name ? [n, "Bitte gib deinen Namen ein."] : !pw ? [p, "Bitte gib dein Passwort ein."] : mode === "up" && name.length < 3 ? [n, "Der Name braucht mindestens 3 Zeichen."] : mode === "up" && pw.length < 6 ? [p, "Das Passwort braucht mindestens 6 Zeichen."] : null;
+      if (bad) { er.textContent = bad[1]; return bad[0].focus(); }
+      busy = true; go.disabled = true; go.textContent = "Moment …"; const f = await A().login(mode, name, pw, () => { if (b.isConnected) hide(); }); if (!f || !b.isConnected) return;
+      busy = false; go.disabled = false; go.textContent = mode === "up" ? "Konto erstellen" : "Anmelden"; er.textContent = f;
+    });
+    paint(); if (matchMedia("(hover:hover)").matches) n.focus();
+  }
+  document.addEventListener("DOMContentLoaded", () => { if (window.MOKI_ACC) { MOKI_ACC.menu = accMenu; MOKI_ACC.auth = authUi; } });   // accounts.js laedt spaeter

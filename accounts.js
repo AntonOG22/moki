@@ -234,6 +234,10 @@
       <div class="tf-err" id="ac-e" role="alert"></div>
       <div class="acts amenu"><button class="btn" type="button" data-a="close">Schließen</button><button class="btn" type="button" id="ac-save">Jetzt sichern</button><button class="btn" type="button" id="ac-out">Abmelden</button><button class="btn" type="button" id="ac-del">Konto löschen</button></div>`;
   }
+  function signedIn(r, mode) {
+    setAdmin(r.admin, r.owner); acct = { name: r.name, token: r.token, bytes: r.bytes || 0, quota: r.quota || 20000000 }; J.set(KEY, acct); seq = 0; LS.setItem(SEQ, "0"); snap = {}; J.set(SNAP, snap);
+    renderBtn(); try { dispatchEvent(new Event("moki-acc")); } catch (e) {} toast(mode === "in" ? "Angemeldet als " + r.name : "Konto erstellt. Willkommen, " + r.name + "!"); hold = 0; warned = false; sync({ deep: true, first: true, force: true });
+  }
   function authDialog(tab) {
     const o = modal(authHtml("in"));
     let mode = tab || "in"; const $ = s => o.querySelector(s);
@@ -246,8 +250,7 @@
       try {
         const r = await rpc(mode === "in" ? "moki_acc_login" : "moki_acc_register", { p_name: name, p_pw: pw });
         if (!r.ok) { $("#ac-e").textContent = ERR[r.err] || "Das hat nicht geklappt."; bt.disabled = false; bt.textContent = mode === "in" ? "Anmelden" : "Konto erstellen"; return; }
-        setAdmin(r.admin, r.owner); acct = { name: r.name, token: r.token, bytes: r.bytes || 0, quota: r.quota || 20000000 }; J.set(KEY, acct); seq = 0; LS.setItem(SEQ, "0"); snap = {}; J.set(SNAP, snap);
-        renderBtn(); try { dispatchEvent(new Event("moki-acc")); } catch (e) {} o.close(); toast(mode === "in" ? "Angemeldet als " + r.name : "Konto erstellt. Willkommen, " + r.name + "!"); hold = 0; warned = false; sync({ deep: true, first: true, force: true });
+        o.close(); signedIn(r, mode);
       } catch (e) { $("#ac-e").textContent = ERR.net; bt.disabled = false; bt.textContent = mode === "in" ? "Anmelden" : "Konto erstellen"; }
     };
     $("#ac-go").addEventListener("click", go); o.querySelectorAll("input").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") go(); }));
@@ -264,13 +267,14 @@
       row.querySelector("#ac-dgo").addEventListener("click", async () => { try { const r = await rpc("moki_acc_delete", { p_token: acct.token, p_pw: $("#ac-dp").value }); if (r.ok) { logoutLocal(); o.close(); toast("Konto gelöscht."); } else $("#ac-e").textContent = r.err === "bad" ? "Das Passwort stimmt nicht." : ERR.session; } catch (e) { $("#ac-e").textContent = ERR.net; } });
     });
   }
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#acc"); if (!b) return; e.preventDefault(); if (acct) { if (window.MOKI_SOCIAL) MOKI_SOCIAL.me(); else menuDialog(); } else authDialog("in"); });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#acc"); if (!b) return; e.preventDefault(); if (acct) { if (window.MOKI_SOCIAL) MOKI_SOCIAL.me(); else window.MOKI_ACC.menu(); } else window.MOKI_ACC.auth("in"); });
   renderBtn(); setTimeout(renderBtn, 600); setTimeout(() => { try { dispatchEvent(new Event("moki-acc")); } catch (e) {} }, 0);
   if (acct) setTimeout(() => sync({ first: true, force: true }), 1200);
   window.MOKI_ACC = { menu: () => { if (acct) menuDialog(); }, auth: t => authDialog(t || "in"), get token() { return acct && acct.token; }, get dev() { return !!(acct && acct.p && acct.p.dev); }, get nik() { return !!(acct && acct.p && acct.p.nik); }, get wicht() { return !!(acct && acct.p && acct.p.wicht); }, get prem() { return !!(acct && acct.p && acct.p.prem); }, get basic() { return !!(acct && acct.p && acct.p.basic && !acct.p.prem); }, get vip() { return !!(acct && acct.p && (acct.p.prem || acct.p.basic)); }, get p() { return acct && acct.p || null; }, get quota() { return acct && acct.quota; }, get bytes() { return acct && acct.bytes; },
     call: (fn, a) => acct ? rpc(fn, Object.assign({ p_token: acct.token }, a || {})) : Promise.reject(new Error("kein Konto")), callAnon: (fn, a) => rpc(fn, a || {}),
     refresh: async () => { if (!acct) return; try { const w = await rpc("moki_acc_who", { p_token: acct.token }); if (w.ok) { acct.quota = w.quota || acct.quota; acct.bytes = w.bytes; setProf(w); J.set(KEY, acct); } else if (w.err === "session") { logoutLocal(); } } catch (e) {} },
-    // fuer das Konto-Fenster im neuen Design
+    // fuer die Fenster im neuen Design; login gibt null (angemeldet) oder einen Fehlertext zurueck
+    login: async (mode, name, pw, before) => { try { const r = await rpc(mode === "in" ? "moki_acc_login" : "moki_acc_register", { p_name: name, p_pw: pw }); if (!r.ok) return ERR[r.err] || "Das hat nicht geklappt."; if (before) before(); signedIn(r, mode); return null; } catch (e) { return ERR.net; } },
     save: async () => { for (let i = 0; busy && i < 60; i++) await new Promise(r => setTimeout(r, 250)); if (!acct || busy) return false; warned = false; hold = 0; await sync({ deep: true, force: true }); return !hold; },
     logout: async () => { try { await rpc("moki_acc_logout", { p_token: acct.token }); } catch (e) {} logoutLocal(); },
     del: async pw => { try { const r = await rpc("moki_acc_delete", { p_token: acct.token, p_pw: pw }); if (r.ok) { logoutLocal(); return "ok"; } return r.err === "bad" ? "bad" : "session"; } catch (e) { return "net"; } },
