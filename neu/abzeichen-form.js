@@ -1,0 +1,21 @@
+// Rahmen der Abzeichen (je Gruppe eine eigene Form) und die Bilder der Reaktionen
+const BFORM = (() => {
+  const pol = (n, a, b, off) => "M" + Array.from({ length: n * (b ? 2 : 1) }, (_, i) => { const q = (i * (b ? .5 : 1) / n * 2 + (off || 0)) * Math.PI - Math.PI / 2, k = b && i % 2 ? b : a; return (50 + k * Math.cos(q)).toFixed(1) + " " + (50 + k * Math.sin(q)).toFixed(1); }).join("L") + "z";
+  const petal = (n, k, r) => Array.from({ length: n }, (_, i) => { const q = i / n * 2 * Math.PI; return `M${(50 + k * Math.cos(q) - r).toFixed(1)} ${(50 + k * Math.sin(q)).toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`; }).join("") + "M14 50a36 36 0 1 0 72 0a36 36 0 1 0-72 0z";
+  return { circle: "M8 50a42 42 0 1 0 84 0a42 42 0 1 0-84 0z", hex: pol(6, 42), gear: pol(12, 43, 37), diamond: "M50 6L94 50 50 94 6 50z", shield: "M50 7C62 15 76 17 88 17V48C88 71 71 86 50 94 29 86 12 71 12 48V17C24 17 38 15 50 7z", flower: petal(8, 32, 13), bubble: "M24 10H76A15 15 0 0 1 91 25V65A15 15 0 0 1 76 80H44L26 94V80H24A15 15 0 0 1 9 65V25A15 15 0 0 1 24 10z", pent: pol(5, 45), burst: pol(16, 45, 36) };
+})();
+const badgeSvg = (b, s) => {
+  const d = BFORM[b[6]], k = z => `translate(50 50) scale(${z}) translate(-50 -50)`, dy = b[6] === "bubble" ? 45 : b[6] === "shield" ? 49 : b[6] === "pent" ? 52 : 50, z = b[6] === "hex" || b[6] === "burst" || b[6] === "pent" ? 1.02 : b[6] === "diamond" ? 1.05 : 1.12;
+  return `<svg class="bd" viewBox="0 0 100 100"${s ? ` width="${s}" height="${s}"` : ""} aria-hidden="true"><path d="${d}" transform="translate(0 3)" fill="#05071a" fill-opacity=".45" stroke="#05071a" stroke-opacity=".45" stroke-width="6" stroke-linejoin="round"/><path d="${d}" fill="${b[7]}" stroke="${b[7]}" stroke-width="6" stroke-linejoin="round"/><path d="${d}" transform="${k(.86)}" fill="${b[8]}" stroke="${b[8]}" stroke-width="6" stroke-linejoin="round"/><path d="M22 34C27 24 36 18 47 17" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="4" stroke-linecap="round"/><g transform="translate(50 ${dy}) scale(${z})">${b[9]}</g></svg>`;
+};
+const RXS = (() => {
+  const D = "#141a4a", disc = (f, g) => `<circle cx="20" cy="20" r="18" fill="${g}"/><circle cx="20" cy="19" r="17" fill="${f}"/><path d="M8 14a14 14 0 0 1 8-7" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.6" stroke-linecap="round"/>`, l = (d, s, w) => `<path d="${d}" fill="none" stroke="${s || D}" stroke-width="${w || 2.8}" stroke-linecap="round" stroke-linejoin="round"/>`, svg = s => `<svg viewBox="0 0 40 40" aria-hidden="true">${s}</svg>`;
+  return {
+    herz: svg(`<path d="M20 37C-6 17 5 1 14 4c4 1 6 4 6 6 0-2 2-5 6-6 9-3 20 13-6 33z" fill="#c9214a"/><path d="M20 35C-4 17 6 2 14 4c4 1 6 4 6 6 0-2 2-5 6-6 8-2 18 13-6 31z" fill="#ff4d6d"/>` + l("M9 13c0-3 2-5 4-5", "#fff", 3)),
+    lach: svg(disc("#ffd23f", "#d98f0f") + l("M9.5 16.500l4-3.5 4 3.500M22.5 16.500l4-3.5 4 3.5") + `<path d="M10 21H30C30 28 26 32 20 32S10 28 10 21z" fill="${D}"/><path d="M14.5 29.500C16 26.5 24 26.5 25.5 29.5 24 31.3 22 32 20 32S16 31.3 14.5 29.500z" fill="#ff4d6d"/>`),
+    daumen: svg(disc("#3da5ff", "#1b5fc0") + `<rect x="9" y="18" width="5" height="12" rx="1.5" fill="${D}"/><path d="M15.5 19C18 17 19.5 13 19.5 9.5 19.5 7 23.5 7 23.5 12L23 16.500H28C31 16.5 31.3 20 29.8 21 31 23 30.3 25 28.8 25.5 29.3 28 28 30 25.5 30H19C17.5 30 16.5 29 15.5 29z" fill="#fff"/>`),
+    wow: svg(disc("#2fd39a", "#128a63") + `<circle cx="13.5" cy="15.5" r="4" fill="#fff"/><circle cx="26.5" cy="15.5" r="4" fill="#fff"/><circle cx="13.5" cy="15.5" r="2" fill="${D}"/><circle cx="26.5" cy="15.5" r="2" fill="${D}"/><ellipse cx="20" cy="27" rx="4" ry="5" fill="${D}"/>`),
+    feuer: svg(`<path d="M22 2C27 11 36 16 34.5 26 33.5 34 27 39 20 39S5.5 34 5.5 25C5.5 19 9.5 15 10.5 10 14 12 15 14 15 17 20 13 22 9 22 2z" fill="#ff7a2e"/><path d="M20.5 20C25 24.5 27.5 27 26.3 32 25.3 36 23 37.5 20 37.500S13.5 35 13.5 30C13.5 25.5 18.5 25 20.5 20z" fill="#ffd23f"/>`),
+    traurig: svg(disc("#8fb4ff", "#4a6fc9") + l("M9.5 13.500l5-1.500M30.5 13.500l-5-1.5", D, 2.4) + `<circle cx="13.5" cy="18" r="2.3" fill="${D}"/><circle cx="26.5" cy="18" r="2.3" fill="${D}"/>` + l("M14 29q6-5 12 0") + `<path d="M29 21c3 4 4 6 2 8s-6 0-5-3c.5-1.5 2-3 3-5z" fill="#2f7bff"/>`)
+  };
+})();

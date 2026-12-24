@@ -8,10 +8,11 @@
     return `<div class="p-bn${o.dev ? " dv" : ""}" style="--b1:${bn[0]};--b2:${bn[1]}"></div><div class="p-cb"><div class="p-who">${s.avatar(o, 112)}<div><h2>${noTip(s.nameHtml(o))}</h2>${o.title ? noTip(s.titleHtml(o.title)) : ""}</div></div>
       <p class="p-bio${o.bio ? "" : " none"}">${o.bio ? esc(o.bio) : own ? "Schreib etwas über dich, dann steht es hier." : "Noch keine Beschreibung."}</p>
       <dl class="p-st">${st.map(x => `<div>${ic(x[0])}<dt>${x[1]}</dt><dd>${esc(x[2])}</dd></div>`).join("")}</dl>
+      ${bdCard(r, own)}
       ${r && (r.top || []).length ? `<h3>Lieblingsspiele</h3><div class="p-top">${r.top.map(t => { const g = by(t.g); return `<button type="button" ${g ? `data-det="${esc(t.g)}"` : "disabled"}>${g && g.image ? `<img src="${g.image}" alt="">` : ""}<span>${esc(g ? g.title : s.gameTitle(t.g))}</span></button>`; }).join("")}</div>` : ""}
       ${r ? `<p class="p-since">Dabei seit ${esc(new Date(r.since).toLocaleDateString("de-DE", { month: "long", year: "numeric" }))}</p>` : ""}</div>`;
   }
-  const getProf = n => Promise.all([act("moki_profile_get", { p_name: n }), act("moki_streak_of", { p_name: n })]).then(([r, s]) => { if (r && r.ok) r.st = s && s.ok ? s : null; return r; });
+  const getProf = n => Promise.all([act("moki_profile_get", { p_name: n }), act("moki_streak_of", { p_name: n }), act("moki_badges", { p_name: n })]).then(([r, s, b]) => { if (r && r.ok) { r.st = s && s.ok ? s : null; r.bd = b && b.ok ? b : null; if (r.bd) BDO[r.name] = r.bd; } return r; });
 
   async function viewProfile(name) {
     if (!A().name) { toast("Melde dich an, um Profile zu sehen."); return A().auth("in"); }
@@ -31,7 +32,7 @@
     box.querySelector(".p-card").innerHTML = cardHtml(r, r) + `<div class="p-act">${fr ? `<button class="n-b go" type="button" data-pf="chat" data-n="${esc(n)}">${ic("chat")}Schreiben</button>` : bl ? "" : `<button class="n-b go" type="button" data-pf="add" data-n="${esc(n)}"${out ? " disabled" : ""}>${out ? "Anfrage geschickt" : ic("plus") + "Freund hinzufügen"}</button>`}</div>`;
   }
 
-  const PT = [["avatar", "Avatar", "user"], ["frame", "Rahmen", "target"], ["name", "Name", "pal"], ["bio", "Über mich", "chat"], ["acct", "Konto", "gem"]];
+  const PT = [["avatar", "Avatar", "user"], ["frame", "Rahmen", "target"], ["name", "Name", "pal"], ["bad", "Abzeichen", "cup"], ["bio", "Über mich", "chat"], ["acct", "Konto", "gem"]];
   function myProfile(opts) {
     const a = A(); if (!a.name) return a.auth("in"); const s = SO(); opts = opts || {};
     const name = a.name, sv = Object.assign({ avatar: "", frame: "", title: "", ncol: "", bio: "" }, a.p), st = Object.assign({}, sv), prem = () => a.vip;
@@ -62,6 +63,7 @@
       frame: () => { const F = s.FRAMES, gift = F.filter(f => (f.nik && a.nik) || (f.wicht && a.wicht) || (f.dev && a.dev)); return `<h3>Für alle</h3>${fr(F.filter(f => f.free))}${gift.length ? `<h3>Nur für dich</h3>${fr(gift)}` : ""}<h3>Premium, animiert</h3>${fr(F.filter(f => !f.free && !f.nik && !f.wicht && !f.dev))}${a.nik && window.MOKI_NIK ? `<h3>Moki-Design</h3><div class="p-chips"><button type="button" data-pth="" aria-pressed="${!MOKI_NIK.theme()}">Standard</button><button type="button" data-pth="nik" aria-pressed="${!!MOKI_NIK.theme()}">Nikolaus</button></div>` : ""}`; },
       name: () => `<h3>Namensfarbe</h3><div class="p-cols">${s.NCOLS.filter(c => !c.dev || a.dev).map(c => opt("ncol", c.id, `<b class="pn${c.id ? " nc-" + c.id : ""}">${esc(name)}</b><small>${esc(c.n)}</small>`)).join("")}</div><h3>Titel</h3><div class="p-chips">${s.TITLES.filter(t => !t.dev || a.dev).map(t => opt("title", t.n, esc(t.n || "Kein Titel"))).join("")}</div>`,
       bio: () => `<label class="p-lab" for="p-bio">Das sehen andere, wenn sie dein Profil öffnen.</label><textarea id="p-bio" maxlength="140" placeholder="Zum Beispiel: Ich mag Rennspiele und suche Leute für Kart Bros.">${esc(st.bio)}</textarea><p class="p-cnt"><span>Schreib keine Adresse und keine Telefonnummer hinein.</span><span id="p-n">${st.bio.length} / 140</span></p>`,
+      bad: () => { if (BD && BD.n === name) return bdPanel(BD); bdLoad().then(d => { if (tab === "bad" && pan.isConnected) pan.innerHTML = d ? bdPanel(d) : `<p class="n-mut">${NET}</p>`; }); return `<p class="n-mut">Lade Abzeichen …</p>`; },
       acct: () => { const q = a.quota || 2e7, u = a.bytes || 0, mb = x => (x / 1e6).toLocaleString("de", { maximumFractionDigits: 1 }) + " MB"; return `<div class="p-row"><div><b>Spielstände</b><span>${mb(u)} von ${mb(q)} gesichert</span><div class="n-bar"><i style="width:${Math.max(1, Math.min(100, u / q * 100))}%"></i></div></div></div><div class="p-row"><div><b>${a.basic ? "Premium Basic" : "Moki Premium"}</b><span>${a.vip ? (a.p.until || a.basic ? "Aktiv bis " + new Date(a.basic ? a.p.buntil : a.p.until).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" }) + "." : "Ist für dein Konto aktiv.") : "GIFs im Chat, animierte Rahmen, Namensfarben und Premium-Spiele."}</span></div>${window.MOKI_PREMIUM ? `<button class="n-b" type="button" data-pp>${a.vip ? "Öffnen" : "Ansehen"}</button>` : ""}</div><div class="p-row"><div><b>Freunde und Chats</b><span>${S.friends.length ? S.friends.length + (S.friends.length === 1 ? " Freund" : " Freunde") : "Noch keine Freunde"}</span></div><button class="n-b" type="button" data-a="friends">Öffnen</button></div><div class="p-row"><div><b>Konto verwalten</b><span>Jetzt sichern, abmelden oder Konto löschen.</span></div><button class="n-b" type="button" data-pm>Verwalten</button></div>`; }
     };
     const paintTab = () => { $$("[data-pt]", b).forEach(x => { const on = x.dataset.pt === tab; x.setAttribute("aria-pressed", on); }); pan.innerHTML = PAN[tab](); pan.scrollTop = 0; };
@@ -76,7 +78,8 @@
     });
     b.addEventListener("input", e => { if (e.target.id !== "p-bio") return; st.bio = e.target.value; $("#p-n", b).textContent = st.bio.length + " / 140"; const p = $(".p-bio", card); p.textContent = st.bio || "Schreib etwas über dich, dann steht es hier."; p.classList.toggle("none", !st.bio); save(900); });
     if (typeof opts.frame === "string" && free.frame(opts.frame)) { st.frame = opts.frame; save(); }
-    paintCard(); paintTab(); status();
+    const onSh = () => { if (!b.isConnected) return removeEventListener("moki-bdshow", onSh); if (R && BD) R.bd = BD; paintCard(); if (tab === "bad") { const y = pan.scrollTop; paintTab(); pan.scrollTop = y; } }; addEventListener("moki-bdshow", onSh);
+    paintCard(); paintTab(); status(); if (BD && Date.now() - bdT > 15000) bdLoad().then(d => { if (d) onSh(); });
     getProf(name).then(r => { if (b.isConnected && r && r.ok) { R = r; paintCard(); } });
   }
 

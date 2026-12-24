@@ -197,7 +197,7 @@
     ov._x = o.close || null; ov.innerHTML = `<div class="${o.cls || "n-box"}" role="dialog" aria-modal="true" aria-label="${esc(o.label || "Moki")}" tabindex="-1">${html}</div>`;
     const b = ov.firstChild; if (o.focus !== false) b.focus({ preventScroll: true }); return b;
   }
-  function hide() { if (!ov) return; const o = ov; ov = null; if (o._x) o._x(); o.remove(); document.documentElement.classList.remove("n-lock"); if (inGame()) gameFocus(); else if (back && back.isConnected) back.focus({ preventScroll: true }); }
+  function hide() { if (!ov) return; rxOff(); const o = ov; ov = null; if (o._x) o._x(); o.remove(); document.documentElement.classList.remove("n-lock"); if (inGame()) gameFocus(); else if (back && back.isConnected) back.focus({ preventScroll: true }); }
   // Top 10 mit der Maus ziehen (am Handy scrollt der Finger von allein)
   let dr = null, drEnd = 0;
   document.addEventListener("pointerdown", e => { const r = e.pointerType === "mouse" && e.button === 0 && e.target.closest(".n-rail"); if (r) dr = { r, x: e.clientX, l: r.scrollLeft, on: false }; });
@@ -328,9 +328,9 @@
   }
   const mtime = m => m.w === 2 ? "Wartet auf Netz" : m.w ? "Wird gesendet" : clock(m.z);
   const gifHtml = f => `<span class="n-gif" style="aspect-ratio:${+f.w || 1}/${+f.h || 1}"><img src="${esc(f.u)}" alt="GIF"><small>GIPHY</small></span>`;
-  const lkHtml = m => { const l = m.t && window.MOKI_LINK && MOKI_LINK.split(m.t, m.me, m.me ? "" : m.n || cw); return l ? `<div class="n-ms n-pl${m.me ? " me" : ""}${m.w ? " wait" : ""}">${l.rest ? `<p>${esc(l.rest)}</p>` : ""}${l.html}<time>${mtime(m)}</time></div>` : ""; };
+  const lkHtml = m => { const l = m.t && window.MOKI_LINK && MOKI_LINK.split(m.t, m.me, m.me ? "" : m.n || cw); return l ? `<div class="n-ms n-pl${m.me ? " me" : ""}${m.w ? " wait" : ""}">${l.rest ? `<p>${esc(l.rest)}</p>` : ""}${l.html}${mTime(m)}</div>` : ""; };
   const gameCard = id => `<button class="n-gc" type="button" data-det="${esc(id)}">${by(id) ? `<img src="${by(id).image}" alt="">` : ""}<span><b>${esc(gname(id))}</b>${by(id) ? "Ansehen und spielen" : "Hier nicht verfügbar"}</span>${ic("play", "f")}</button>`; window.MOKI_GAME_CARD = gameCard;
-  const msgHtml = m => lkHtml(m) || (m.f && gUrl(m.f.u) ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}">${gifHtml(m.f)}<time>${mtime(m)}</time></div>` : m.g ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}">${gameCard(m.g)}<time>${mtime(m)}</time></div>` : `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}"><p>${esc(m.t)}</p><time>${mtime(m)}</time></div>`);
+  const msgHtml = m => lkHtml(m) || (m.f && gUrl(m.f.u) ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}">${gifHtml(m.f)}${mTime(m)}</div>` : m.g ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}">${gameCard(m.g)}${mTime(m)}</div>` : `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}"><p>${esc(m.t)}</p>${mTime(m)}</div>`);
   function chat(n) {
     const p = S.friends.find(f => f.name === n); if (!p) return friends(); p.un = 0; msgs = n === LAB ? [] : (cAcc().c[n] || []).slice(); loaded = false; help = false; nextGet = 0; fB = "";
     show(`<div class="n-ct"><button class="n-ib" type="button" data-a="friends" aria-label="Alle Chats">${ic("back")}</button><button class="who" type="button" data-prof="${esc(n)}" aria-label="Profil von ${esc(n)}"></button><div class="n-pick"><button class="n-ib" type="button" data-a="menu" aria-haspopup="true" aria-expanded="false" aria-label="Mehr">${ic("more")}</button><div class="n-menu" hidden></div></div><button class="n-ib" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button></div><div class="n-net" id="n-net" role="status" hidden></div><div class="n-warn" id="n-warn" role="note" hidden><b>Pass auf dich auf</b><span>In diesem Chat gab es auffällige Fragen. Schick keine Fotos von dir und verrate nicht, wo du wohnst. Zeig den Chat einem Erwachsenen, wenn dir etwas komisch vorkommt.</span></div><div class="n-cm" id="n-cm" role="log"><p class="n-mut" style="text-align:center;margin:auto">Lade Chat …</p></div><div class="n-tray" id="n-tray" hidden><label class="n-ts2">${ic("find")}<input id="n-tq" type="text" autocomplete="off" spellcheck="false" placeholder="Alle Spiele durchsuchen" aria-label="Spiel zum Schicken suchen"></label><div class="n-tg" id="n-tg"></div></div><div class="n-mod" id="n-mod" role="alert" hidden></div><div class="n-paus" id="n-lock" role="status" hidden><b></b><span>Du hast mehrmals gegen die Chat-Regeln verstoßen. Lesen kannst du weiterhin.</span></div><div class="n-tray" id="n-gifs" hidden></div><form class="n-cf" id="n-cf"><button type="button" class="n-ib" data-a="tray" aria-label="Spiel schicken" aria-expanded="false">${ic("pad")}</button><button type="button" class="n-ib n-gb" data-a="gif" aria-label="GIF schicken" aria-expanded="false">GIF</button><input id="n-ci" type="text" maxlength="300" autocomplete="off" placeholder="Nachricht an ${esc(n)}" aria-label="Nachricht an ${esc(n)}"><button class="n-ib n-snd" aria-label="Senden">${ic("send")}</button></form>`, { cls: "n-drawer ch" + (n === LAB ? " labr" : ""), label: "Chat mit " + n, close: () => { cw = null; mode = ""; } });
@@ -367,10 +367,11 @@
         const nw = r.msgs.filter(m => !msgs.some(x => x.i === m.i)), was = loaded; loaded = true; netState(true); nextGet = 0;
         if (nw.length) {
           msgs = msgs.concat(nw).sort((a, b) => a.i - b.i); const got = new Set(nw.map(m => m.c).filter(Boolean)); CH.q = CH.q.filter(m => !got.has(m.id) && !(m.i && nw.some(x => x.i === m.i)));
-          CH.c[n] = msgs.map(m => ({ i: m.i, me: m.me, t: m.t, g: m.g, f: m.f || undefined, z: m.z, a: m.a || undefined })); cSave();
+          CH.c[n] = msgs.map(m => ({ i: m.i, me: m.me, t: m.t, g: m.g, f: m.f || undefined, z: m.z, a: m.a || undefined, x: m.x || undefined })); cSave();
         }
         const pl = (r.plock || 0) > Date.now() ? r.plock : 0, pc = pl !== pLock; pLock = pl;
-        if (nw.length || !was || pc) paintMsgs(!was || nw.some(m => m.me));
+        const rc = rxSync(n, r.rx);
+        if (nw.length || !was || pc) paintMsgs(!was || nw.some(m => m.me)); else if (rc) rxPaint();
         $("#n-warn").hidden = !r.warn; if (init || (r.lock || 0) !== lockU) setLock(r.lock);   // Pause kann im Admin-Panel beendet werden
       }
     } catch (e) { if (cw === n) { netState(false); nextGet = Date.now() + Math.min(12000, 1500 * bad); } } finally { if (fB === n) fB = ""; }
@@ -432,7 +433,7 @@
     if (A().name && A().dev) l.unshift({ name: LAB, on: true, ago: 0, un: 0, avatar: "", frame: "", mute: !!lab.mute, last: x ? { me: x.by === "me", t: x.t || "GIF", g: x.g } : null });
     S = Object.assign({}, S, { friends: l });
   }
-  const labFor = me => lab.m.filter(m => !m.w || m.by === me).map(m => ({ i: m.i, me: m.by === me, t: m.t, g: m.g, f: m.f, z: m.z, w: m.w, n: m.by === "me" ? A().name : "Test", a: m.by === me ? null : m.a }));
+  const labFor = me => lab.m.filter(m => !m.w || m.by === me).map(m => ({ i: m.i, me: m.by === me, t: m.t, g: m.g, f: m.f, z: m.z, w: m.w, n: m.by === "me" ? A().name : "Test", a: m.by === me ? null : m.a, x: m.x2 }));
   let labQ = Promise.resolve();
   function labSend(by, m) {
     lab.h[by] = false; if (by === "t") lab.note = ""; const x = { i: ++lab.i, by, t: m.t, g: m.g, f: m.f, z: Date.now(), w: lab.net ? 2 : m.t ? 1 : 0 };
@@ -624,6 +625,7 @@
     if (inGame() && !ov) return;
     const m = $(".n-menu:not([hidden])");
     if (m) { if (e.key === "Escape") { const o = m.previousElementSibling; menus(); o.focus(); return; } if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const l = $$("button", m), i = l.indexOf(document.activeElement); l[(i + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length].focus(); return; } }
+    if (e.key === "Escape" && rxM) return rxOff();
     if (e.key === "Escape" && ov && !$(".modal,#epo,#lupd")) { const k = $("[data-esc]", ov); return k ? k.click() : hide(); }   // erst einen Schritt zurueck
     if (e.key === "Tab" && ov && !$(".modal")) { const l = $$('button:not(:disabled),a[href],input,[tabindex="0"]', ov).filter(x => x.offsetParent), a = l[0], z = l[l.length - 1]; if (!ov.contains(document.activeElement)) { e.preventDefault(); a.focus(); } else if (e.shiftKey && (document.activeElement === a || document.activeElement === ov.firstChild)) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
     if (e.key === "/" && !ov && !$(".modal,#play") && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); search.focus(); }
