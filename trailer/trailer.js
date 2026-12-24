@@ -13,7 +13,7 @@
     const LU = { name: "Luna", avatar: "i:star", prem: true, on: true }, MX = { name: "Maxi_07", avatar: "i:rocket", basic: true, on: true }, PX = { name: "Pixelheld", avatar: "i:ghost" };
     const day0 = Date.now(), got = "t1 t5 t10 s3 s7 g5 g10 g25 m1 m5 fa1 fa10 ge1 ka1 si1 f1 c1 c50 gif1 sh1 rx1 d7 d30 bio eve".split(" ");
     const bdD = show => ({ b: Object.fromEntries(got.map((x, i) => [x, day0 - (got.length - i) * 864e5])), show, v: { secs: 52000, best: 9, games: 38, one: 21000, fa: 41000, ge: 9000, ka: 6200, si: 5200, st: 2600, sp: 900, ab: 3100, de: 1500, cats: 7, friends: 3, msgs: 74, rget: 11, age: 34 } });
-    const IT = { "c-ozean": 200, "c-wald": 200, "c-kirsche": 200, "c-traube": 250, "c-sonne": 250, "c-zucker": 250, "c-nacht": 300, "c-gold": 300, "t-jaeger": 250, "t-fuchs": 250, "t-combo": 250, "t-pilz": 250, "t-kenner": 250, "b-berge": 500, "b-meer": 500, "b-stadt": 500, "b-all": 500, "b-pixel": 500, "f-blatt": 800, "f-donut": 800, "f-pixel": 800, "f-zahn": 800, "f-orbit": 1500, "f-lava": 1500, "f-bogen": 1500, "f-drache": 3000 };
+    const IT = { "c-ozean": 200, "c-wald": 200, "c-kirsche": 200, "c-traube": 250, "c-sonne": 250, "c-zucker": 250, "c-nacht": 300, "c-gold": 300, "t-jaeger": 250, "t-fuchs": 250, "t-combo": 250, "t-pilz": 250, "t-kenner": 250, "b-berge": 500, "b-meer": 500, "b-stadt": 500, "b-all": 500, "b-pixel": 500, "f-blatt": 800, "f-donut": 800, "f-pixel": 800, "f-zahn": 800, "f-orbit": 1500, "f-lava": 1500, "f-bogen": 800, "f-drache": 3000 };
     const shopD = (bal, own, done, t) => ({ bal, own: own || [], done: done || [], tasks: t || { s: 720, g: 2, k: 0 }, items: IT });
 
     // ---------- Echte Seite im Rahmen ----------

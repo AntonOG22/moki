@@ -10,7 +10,7 @@ revoke all on public.moki_play_day, public.moki_coin_log, public.moki_shop_item,
 insert into public.moki_shop_item(id, kind, price) values ('c-ozean','chat',200),('c-wald','chat',200),('c-kirsche','chat',200),('c-traube','chat',250),('c-sonne','chat',250),('c-zucker','chat',250),('c-nacht','chat',300),('c-gold','chat',300),
 ('t-jaeger','title',250),('t-fuchs','title',250),('t-combo','title',250),('t-pilz','title',250),('t-kenner','title',250),
 ('b-berge','bg',500),('b-meer','bg',500),('b-stadt','bg',500),('b-all','bg',500),('b-pixel','bg',500),
-('f-blatt','frame',800),('f-donut','frame',800),('f-pixel','frame',800),('f-zahn','frame',800),('f-orbit','frame',1500),('f-lava','frame',1500),('f-bogen','frame',1500),('f-drache','frame',3000) on conflict (id) do update set kind = excluded.kind, price = excluded.price;
+('f-blatt','frame',800),('f-donut','frame',800),('f-pixel','frame',800),('f-zahn','frame',800),('f-orbit','frame',1500),('f-lava','frame',1500),('f-bogen','frame',800),('f-drache','frame',3000) on conflict (id) do update set kind = excluded.kind, price = excluded.price;
 -- eine Buchung, jeder Grund (ref) nur einmal pro Konto
 create or replace function public.moki_coin_book(a uuid, p_n int, p_why text, p_ref text) returns int language plpgsql security definer set search_path to '' as $$
 begin
