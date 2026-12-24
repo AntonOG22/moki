@@ -115,6 +115,11 @@ def _mit_kalender(h):
 _nn=_neu(_mit_kalender(h));open("moki_neu_seite.html","w",encoding="utf-8").write(_nn)
 _n=_lokal(_nn);open("moki_neu.html","w",encoding="utf-8").write(_n);print("moki_neu.html %.1f MB"%(len(_n.encode())/1048576))
 
+# ---------- Test-Datei mit dem Moki Shop: gleiche Seite wie moki_neu.html, kommt in keinen Upload-Ordner ----------
+_sm=r("neu/menus.js");assert _nn.count(_sm)==1
+_sh=_nn.replace(_sm,_sm+r("shop/shop-liste.js")+r("shop/shop.js"),1).replace("</head>","<style>\n"+r("shop/shop.css")+"\n</style>\n</head>",1)
+open("moki_shop_test.html","w",encoding="utf-8").write(_lokal(_sh));print("moki_shop_test.html")
+
 # ---------- Weihnachts-Ausgabe (moki_weinachten.html): gleiche Seite, dazu Winter-Design, Adventskalender, Weihnachts-Einleitung ----------
 _mi="<script>\n"+r("megaintro.js")+"\n</script>"
 assert _mi in h

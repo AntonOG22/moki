@@ -20,7 +20,7 @@
   // Premium und Profil (vom Server bestaetigt; die Anzeige im Browser merkt es sich nur, damit es auch offline stimmt)
   function setProf(w) {
     if (!acct || !w) return;
-    const p = { prem: !!w.premium, until: w.prem_until || "", basic: !!w.basic, buntil: w.basic_until || "", dev: !!w.dev, claude: !!w.claude, nik: !!w.nik, wicht: !!w.wicht, avatar: w.avatar || "", frame: w.frame || "", title: w.title || "", ncol: w.ncol || "", bio: w.bio || "", secs: w.secs | 0, flakes: w.flakes | 0, stars: w.stars | 0, req: w.req || "", wait: w.wait | 0, waitAt: Date.now() };
+    const p = { prem: !!w.premium, until: w.prem_until || "", basic: !!w.basic, buntil: w.basic_until || "", dev: !!w.dev, claude: !!w.claude, wear: w.wear || {}, nik: !!w.nik, wicht: !!w.wicht, avatar: w.avatar || "", frame: w.frame || "", title: w.title || "", ncol: w.ncol || "", bio: w.bio || "", secs: w.secs | 0, flakes: w.flakes | 0, stars: w.stars | 0, req: w.req || "", wait: w.wait | 0, waitAt: Date.now() };
     const was = JSON.stringify(acct.p || null); acct.p = p;
     if (JSON.stringify(p) !== was) { try { dispatchEvent(new Event("moki-acc")); } catch (e) {} }
   }
