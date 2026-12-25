@@ -86,6 +86,7 @@
     try { g = await rpc("moki_get_published", { p_slug: slug }); } catch (e) { err = "Das Spiel konnte nicht geladen werden. Prüfe dein Internet."; }
     if (play !== me) return;   // inzwischen woanders hin
     const stage = el.querySelector(".pstage");
+    if (!g && !err && window.MOKI_404 && window.mokiNotFound) { closePlay(true); return mokiNotFound(); }   // neues Design: gibt es nicht -> 404-Seite
     if (!g) {
       el.querySelector(".pinfo b").textContent = "Spiel nicht gefunden";
       stage.innerHTML = `<div class="pmsg"><b>${esc(err ? "Fehler" : "Dieses Spiel gibt es nicht (mehr)")}</b><span>${esc(err || "Vielleicht wurde es zurückgezogen oder gelöscht.")}</span></div>`;

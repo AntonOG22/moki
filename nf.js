@@ -35,6 +35,7 @@
   function hide() { if (!el) return; cancelAnimationFrame(raf); el.remove(); el = null; document.documentElement.style.overflow = ''; }
   function show() {
     if (el) return;
+    if (!STUDIO && window.MOKI_404) { document.documentElement.style.overflow = 'hidden'; var sh = location.pathname + location.search + location.hash; try { sh = decodeURIComponent(sh); } catch (e) {} el = window.MOKI_404(sh.slice(0, 60)); return; }   // neues Design (neu/vierhundertvier.js)
     if (!document.getElementById('nf-css')) { var s = document.createElement('style'); s.id = 'nf-css'; s.textContent = css; document.head.appendChild(s); }
     el = document.createElement('div'); el.id = 'nf'; el.setAttribute('role', 'alert'); el.innerHTML = html; document.body.appendChild(el);
     document.documentElement.style.overflow = 'hidden';

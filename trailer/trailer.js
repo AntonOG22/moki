@@ -128,7 +128,7 @@
       addEventListener("resize", re); document.addEventListener("keydown", key, true); el.querySelector('[data-t="pause"]').innerHTML = ico2(false); el.focus({ preventScroll: true }); const idle = window.requestIdleCallback || (f => setTimeout(f, 60)), pre = [() => page("Alle"), brdP, shopP], nx = () => { if (!T || !pre.length) return; idle(() => { if (!T) return; try { pre.shift()(); } catch (e) {} nx(); }); }; scene(0); raf = requestAnimationFrame(step); setTimeout(() => { document.documentElement.classList.add("n-trl"); nx(); }, 550);
     }
     // Von allein: einmal, sobald nichts anderes offen ist
-    function auto(force) { if (!force && store.get("moki-trailer", 0)) return; let n = 0; const w = setInterval(() => { if (++n > 400) return clearInterval(w); if (document.hidden || inGame() || window.MOKI_LOC && MOKI_LOC.hash || ov || !window.MOKI_SOCIAL || !SO().CLP || document.querySelector(".ann,#moki-terms,.agiftv,#plo,.modal,#lupd,#wgu,#wgf,#n-bdg")) return; clearInterval(w); open(); }, 500); }
+    function auto(force) { if (!force && store.get("moki-trailer", 0)) return; let n = 0; const w = setInterval(() => { if (++n > 400) return clearInterval(w); if (document.hidden || inGame() || window.MOKI_LOC && MOKI_LOC.hash || ov || !window.MOKI_SOCIAL || !SO().CLP || document.querySelector(".ann,#moki-terms,.agiftv,#plo,.modal,#lupd,#wgu,#wgf,#n-bdg,#nf")) return; clearInterval(w); open(); }, 500); }
     return { open, auto };
   })();
   window.MOKI_TRAILER = TRL;
