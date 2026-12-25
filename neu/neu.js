@@ -261,6 +261,8 @@
   const hideHits = () => { hits.hidden = true; search.setAttribute("aria-expanded", "false"); };
   function openHit(i) { const x = hl[i]; if (!x) return; hideHits(); search.value = ""; search.blur(); if (x.g) detail(x.g.id); else location.hash = "#/spiel/" + x.c.slug; }
   document.addEventListener("input", e => { if (e.target === search) { e.stopPropagation(); paintHits(); } }, true);   // die Seite dahinter bleibt stehen, Treffer kommen im Feld
+  // Das Suchfeld liegt in der festen Kopfzeile, also im oben freigehaltenen Bereich (scroll-padding): sonst rollt der Browser bei jedem Buchstaben ein Stueck nach oben
+  search.addEventListener("focus", () => { document.documentElement.style.scrollPaddingTop = "0px"; }); search.addEventListener("blur", () => { document.documentElement.style.scrollPaddingTop = ""; });
   search.addEventListener("focus", paintHits);
   search.addEventListener("keydown", e => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!hl.length) return; e.preventDefault(); hi = (hi + (e.key === "ArrowDown" ? 1 : -1) + hl.length) % hl.length; $$(".n-hit", hits).forEach((b, i) => { b.classList.toggle("sel", i === hi); b.setAttribute("aria-selected", i === hi); if (i === hi) b.scrollIntoView({ block: "nearest" }); }); search.setAttribute("aria-activedescendant", "n-h" + hi); }
