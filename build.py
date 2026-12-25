@@ -9,7 +9,7 @@ def _wp(path):   # Bild -> WebP als data-URI
     from PIL import Image
     im=Image.open(path);im=im.convert("RGBA" if im.mode in("RGBA","LA","P") else "RGB");b=io.BytesIO();im.save(b,"WEBP",quality=80,method=6)
     return "data:image/webp;base64,"+base64.b64encode(b.getvalue()).decode()
-_BIGL=1000000   # Launcher ueber ~1 MB werden erst beim Spielstart nachgeladen
+_BIGL=300000   # Launcher ueber ~300 KB werden erst beim Spielstart nachgeladen (haelt die Seite klein)
 _LURL={}
 _L={}
 for _f in sorted(os.listdir("launchers")):
@@ -89,7 +89,7 @@ def _neu(h,xm=""):   # xm = Skripte der Weihnachts-Ausgabe: dann bleibt die Weih
     return h.replace("</head>","<style>\n"+css+"\n</style>\n</head>",1)
 def _lokal(_n):   # lokal (file://) klappt kein Nachladen: grosse Spiele direkt einbetten
   for _k,_u in _LURL.items():
-    _n=_n.replace("window.MOKI_LAUNCH=","window.MOKI_LAUNCH_BIG="+json.dumps({_k:open(_u,encoding="utf-8").read()},ensure_ascii=False).replace("<","\\u003c").replace("\u2028","\\u2028").replace("\u2029","\\u2029")+";window.MOKI_LAUNCH=",1).replace(";window.MOKI_LAUNCH_URL=",";Object.assign(window.MOKI_LAUNCH,window.MOKI_LAUNCH_BIG);window.MOKI_LAUNCH_URL=",1)
+    _n=_n.replace("window.MOKI_LAUNCH=","window.MOKI_LAUNCH_BIG=Object.assign(window.MOKI_LAUNCH_BIG||{},"+json.dumps({_k:open(_u,encoding="utf-8").read()},ensure_ascii=False).replace("<","\\u003c").replace("\u2028","\\u2028").replace("\u2029","\\u2029")+");window.MOKI_LAUNCH=",1).replace(";window.MOKI_LAUNCH_URL=",";Object.assign(window.MOKI_LAUNCH,window.MOKI_LAUNCH_BIG);window.MOKI_LAUNCH_URL=",1)
   return _n
 _xg=re.sub(r'"(xmas/[\w-]+\.jpg)"',lambda m:'"'+_wp(m.group(1))+'"',r("xmasgames.js"))
 _xl={f[:-5]:re.sub(r'<iframe\b[^>]*>',lambda m:re.sub(r' allow="[^"]*"','',m.group(0)).replace('<iframe','<iframe allow="autoplay *; fullscreen *; gamepad *; pointer-lock *; clipboard-write *"',1),open("xmas/launchers/"+f,encoding="utf-8").read()) for f in sorted(os.listdir("xmas/launchers")) if f.endswith(".html")}

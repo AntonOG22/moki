@@ -1291,6 +1291,30 @@ window.MOKI_GAMES = [
     description: "Angle am See: Auto-Angeln und eine lebendige Fangmechanik machen jeden Fang spannend.",
     added: "2026-12-01",
     featured: false
+  },
+  {
+    id: "jette-sturm",
+    title: "Jette Sturm und die dreizehnte Glocke",
+    url: "#/play/jette-sturm",
+    category: "Abenteuer",
+    image: "jette-sturm.jpg",
+    wide: true,
+    colors: ["#1d3f9e", "#f0b040"],
+    description: "Oma Meta ist im Nebel verschwunden, und niemand will etwas gesehen haben. Jette Sturm nimmt die Laterne und sucht sie: zwischen Zollgans, Krakendame und einem Baron aus Nebel. Ein lustiges Point-and-Click-Abenteuer im Pixel-Look der frühen 90er, mit drei Schwierigkeitsstufen und eigener Musik.",
+    added: "2026-12-25",
+    featured: false
+  },
+  {
+    id: "schwarzes-salz",
+    title: "Schwarzes Salz",
+    url: "#/play/schwarzes-salz",
+    category: "Abenteuer",
+    image: "schwarzes-salz.jpg",
+    wide: true,
+    colors: ["#1f5a4a", "#0c1a20"],
+    description: "Grauhaven, 1893. Am Kai liegt ein Mann, der seit sieben Jahren ertrunken sein soll, aber erst seit Stunden tot ist. In seiner Hand steckt ein Zettel für Ex-Ermittler Jonas Falk: \"Du hast den Falschen gehängt.\" Ein düsterer Krimi zum Klicken: Sammle Beweise, überführe Lügner im Verhör und entscheide, welches von drei Enden du bekommst.",
+    added: "2026-12-25",
+    featured: false
   }
 ];
 
