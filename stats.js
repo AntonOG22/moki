@@ -56,7 +56,7 @@
   function check() {
     const open = !!document.getElementById("player");
     const m = /^#\/play\/([a-z0-9-]{1,60})\/?$/i.exec(location.hash);
-    if (open && m) { const id = m[1].toLowerCase(); if (!cur || cur.id !== id) startPlay(id); }
+    if (open && m && !(window.MOKI_NUR_ICH && MOKI_NUR_ICH(m[1]))) { const id = m[1].toLowerCase(); if (!cur || cur.id !== id) startPlay(id); }
     else if (cur) stopPlay();
   }
   new MutationObserver(check).observe(document.body, { childList: true });

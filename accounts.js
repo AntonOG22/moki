@@ -7,7 +7,7 @@
   if (!CFG.sbUrl) return;
   const LS = localStorage;
   const KEY = "moki-acc", SNAP = "moki-acc-snap", SEQ = "moki-acc-seq";
-  const SKIP_LS = /^(moki-acc|moki-terms|moki-tester|moki-intro|moki-xmas-intro|moki-first|moki-ss|moki-side|moki-close|moki-ann-seen|moki-men|moki-prem-last)/;
+  const SKIP_LS = /^(moki-geheim|moki-acc|moki-terms|moki-tester|moki-intro|moki-xmas-intro|moki-first|moki-ss|moki-side|moki-close|moki-ann-seen|moki-men|moki-prem-last)/;
   const SKIP_DB = /cache|workbox|firebase|google|analytics|tracking|sentry/i;
   const J = { get(k, d) { try { const v = JSON.parse(LS.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { LS.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

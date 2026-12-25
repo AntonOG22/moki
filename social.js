@@ -361,7 +361,7 @@
 
   // ---------- Spielzeit zaehlen und melden ----------
   const secs = {}; let sent = 0, lastFlush = Date.now();
-  const cur = () => { const m = /^#\/play\/([\w.-]+)/.exec(location.hash); return m ? m[1] : (document.getElementById("player") ? "andere" : ""); };
+  const cur = () => { const m = /^#\/play\/([\w.-]+)/.exec(location.hash); return m && !(window.MOKI_NUR_ICH && MOKI_NUR_ICH(m[1])) ? m[1] : (document.getElementById("player") ? "andere" : ""); };
   setInterval(() => {
     if (!A.name || document.hidden || !document.getElementById("player")) return;
     const id = cur(); if (!id) return; secs[id] = (secs[id] || 0) + 1;

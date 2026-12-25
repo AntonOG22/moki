@@ -384,7 +384,13 @@ function applyPrivate() {
   });
   if (changed) { try { renderSide(); } catch (e) {} try { home(); } catch (e) {} }
 }
-addEventListener("moki-acc", () => { try { applyPrivate(); if (location.hash.startsWith("#/play/") && !document.getElementById("player")) playerFromHash(); } catch (e) {} });
+// Spiele, die nur einem Konto gehoeren: stehen nirgends in der Seite, Name und Bild kommen erst nach der Anmeldung vom Server (moki_meine), das Spiel selbst ueber moki_launch
+let meineVon = ""; window.MOKI_NUR_ICH = id => (window.MOKI_PRIVATE_GAMES || []).some(p => p.id === String(id).toLowerCase() && p.access === "owner");   // solche Spiele tauchen nirgends bei anderen auf
+function meineSpiele() {
+  const A = window.MOKI_ACC; if (!A || !A.owner || meineVon === A.name) return; meineVon = A.name;
+  A.call("moki_meine").then(r => { if (!r || !r.ok) return void (meineVon = ""); (r.spiele || []).forEach(g => { if (!MOKI_PRIVATE_GAMES.some(p => p.id === g.id)) MOKI_PRIVATE_GAMES.push(Object.assign({}, g, { url: "#/play/" + g.id, access: "owner" })); }); dispatchEvent(new Event("moki-priv")); }).catch(() => { meineVon = ""; });
+}
+addEventListener("moki-acc", () => { try { meineSpiele(); applyPrivate(); if (location.hash.startsWith("#/play/") && !document.getElementById("player")) playerFromHash(); } catch (e) {} });
 addEventListener("moki-priv", () => { applyPrivate(); if (location.hash.startsWith("#/play/")) playerFromHash(); });
 // Fuer "Wer ist da?" (watch.js): zwingt WebGL-Leinwaende, ihren Inhalt zu behalten (sonst beim Lesen von aussen
 // schwarz), und traegt sich selbst in jede verschachtelte Spiel-Ebene weiter (ueber den eigenen <script>-Text,
@@ -505,7 +511,7 @@ function mokiCanvasPatch(w) {
 }
 const MOKI_SNIP = "<script>(" + mokiCanvasPatch.toString() + ")(window);<\/script>";
 // Premium-Spiele (und Fruehzugriff vor dem Freigabetag) stecken nicht in der Seite: der Server gibt sie nur an Konten mit Premium heraus.
-function serverGame(id) { const p = (window.MOKI_PRIVATE_GAMES || []).find(x => x.id === id); return !!p && (p.access === "premium" || (!!p.early && !(window.MOKI_LAUNCH || {})[id])); }
+function serverGame(id) { const p = (window.MOKI_PRIVATE_GAMES || []).find(x => x.id === id); return !!p && (p.access === "premium" || p.access === "owner" || (!!p.early && !(window.MOKI_LAUNCH || {})[id])); }
 function fetchLocked(id) {
   if (openPlayer._pl === id) return; openPlayer._pl = id;
   const A = window.MOKI_ACC, done = m => { openPlayer._pl = ""; if (m) { if (location.hash === "#/play/" + id) history.replaceState(null, "", location.pathname + location.search); try { mtoast(m); } catch (e) {} } };

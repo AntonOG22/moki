@@ -49,6 +49,7 @@
         let id = h.indexOf("#/play/") === 0 ? decodeURIComponent(h.slice(7).split("/")[0]) : "";
         let title = id;
         try { const fr = document.querySelector("#player iframe"); const t = fr && fr.contentDocument && fr.contentDocument.querySelector("#moki-gt"); if (t && t.textContent) title = t.textContent; } catch (e) {}
+        if (window.MOKI_NUR_ICH && MOKI_NUR_ICH(id)) return { page: "Spielt", game: "" };
         return { page: "Spielt", game: title };
       }
       if (vis(document.getElementById("xm-pg"))) return { page: "Spielplatz", game: "" };

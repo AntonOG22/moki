@@ -301,7 +301,7 @@
     if (!A().name) { if (S.friends.length || S.inn.length) { S = { friends: [], inn: [], out: [], blocked: [] }; badge(); } first = true; return; }
     if (busy) return; busy = true; const who = A().name;
     try {
-      const m = playing() && /^#\/play\/([\w-]+)/.exec(location.hash), r = await slow(A().call("moki_soc_state", { p_game: m ? m[1].toLowerCase() : null }));
+      const m = playing() && /^#\/play\/([\w-]+)/.exec(location.hash), r = await slow(A().call("moki_soc_state", { p_game: m && !MOKI_NUR_ICH(m[1]) ? m[1].toLowerCase() : null }));
       if (r && r.ok && A().name === who) {
         const same = forN === who && !first, old = same ? S : null; S = r; first = false; forN = who; cAcc().f = { friends: r.friends.map(f => Object.assign({}, f, { on: false, game: null })), inn: r.inn, out: r.out, blocked: r.blocked }; cSave(); labIn();
         if (cw) { const f = S.friends.find(x => x.name === cw); if (f) f.un = 0; }
