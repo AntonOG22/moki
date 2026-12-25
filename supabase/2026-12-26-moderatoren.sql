@@ -1,0 +1,6 @@
+-- Moderatoren (moki_acc.mod). Der vollstaendige Text liegt in Supabase als Migration "moderatoren". Aufbau:
+--   moki_mod_login(token, passwort)        prueft Rolle und Passwort, gibt eine Freigabe fuer 2 Stunden (Tabelle moki_mod_sess, nur als Hash)
+--   moki_mod_data(token, freigabe)         alles fuer die Seite "Moderation", nur mit Rolle und gueltiger Freigabe; Meldungen ueber sich selbst und das Team bleiben verborgen
+--   moki_mod_tun(token, freigabe, akt, p)  die einzige Funktion, die etwas aendert; feste Liste erlaubter Aktionen, Konto-Sperren hoechstens 7 Tage, Team geschuetzt, jede Aktion landet in moki_mod_akt
+--   moki_admin_mods / _mod_set / _mod_restore   nur mit dem Geheimnis des Admin-Panels: ernennen, entfernen, Protokoll, Papierkorb (60 Tage)
+-- moki_mod_akt, moki_mod_sess, moki_acc haben keine Rechte fuer anon/authenticated. Niemand kann sich selbst zum Moderator machen, auch nicht ueber die API.

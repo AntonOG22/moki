@@ -100,7 +100,7 @@
   document.addEventListener("DOMContentLoaded", () => { if (window.MOKI_ACC) { MOKI_ACC.menu = accMenu; MOKI_ACC.auth = authUi; } });   // accounts.js laedt spaeter
 
   // ---------- Kleine Erklaerung zu den Zeichen neben dem Namen: mit der Maus darueber, am Handy antippen ----------
-  const TIPS = { claude: ["Claude", "Offizielles Moki-Konto für Claude. Das ist die KI, die beim Bauen und Testen von Moki hilft."], ver: ["Verifiziert", "Dieses Konto ist echt und gehört zum Moki-Team."], prem: ["Moki Premium", "Hat alle Extras: Premium-Spiele, GIFs im Chat, animierte Rahmen und Namensfarben."], basic: ["Premium Basic", "Hat GIFs im Chat, animierte Rahmen, Namensfarben und Titel, aber keine Premium-Spiele."] };
+  const TIPS = { mod: ["Moderator", "Hilft mit, dass Moki für alle gut bleibt: prüft Meldungen, Tester und selbst gebaute Spiele."], claude: ["Claude", "Offizielles Moki-Konto für Claude. Das ist die KI, die beim Bauen und Testen von Moki hilft."], ver: ["Verifiziert", "Dieses Konto ist echt und gehört zum Moki-Team."], prem: ["Moki Premium", "Hat alle Extras: Premium-Spiele, GIFs im Chat, animierte Rahmen und Namensfarben."], basic: ["Premium Basic", "Hat GIFs im Chat, animierte Rahmen, Namensfarben und Titel, aber keine Premium-Spiele."] };
   let tipE = null, tipB = null, tipT = 0; const tipOff = () => { clearTimeout(tipT); tipT = 0; if (tipE) tipE.remove(); tipE = tipB = null; };
   function tipOn(b) {
     const bd = b.dataset.bd && BBY[b.dataset.bd], t = bd ? [esc(bd[1]), (b.classList.contains("no") ? "Noch nicht geschafft: " : "") + esc(bd[2])] : TIPS[b.dataset.tip]; if (!t || tipB === b) return; tipOff(); tipB = b; const e = tipE = document.createElement("div"); e.id = "n-tip"; e.setAttribute("role", "tooltip");

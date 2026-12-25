@@ -194,14 +194,15 @@ a.btn:hover{filter:brightness(1.08)}a.btn.sec{background:#ffffff0d;color:var(--t
 .login button{width:100%;padding:12px}
 @media (max-width:640px){.nav{position:static}.nav .tabs{order:3;flex-basis:100%}h1{font-size:1.4rem}}
 `;
-const NAVTITLES = { "Zugangscodes": "/", "Moki-Spiele": "/moki", "Wer ist da?": "/moki/watch", "Chat-Meldungen": "/moki/chat", "Geschenk-Links": "/moki/links", "Spiele": "/moki/spiele" };
+const NAVTITLES = { "Zugangscodes": "/", "Moki-Spiele": "/moki", "Wer ist da?": "/moki/watch", "Chat-Meldungen": "/moki/chat", "Geschenk-Links": "/moki/links", "Spiele": "/moki/spiele", "Moderatoren": "/moki/mods" };
 const navHtml = (title) => `<nav class="nav"><a class="brand" href="/">${LOGO}<span class="sub">Admin</span></a><div class="tabs">
   <a class="t" href="/"${NAVTITLES[title] === "/" ? ' aria-current="page"' : ""}>Zugangscodes</a>
   <a class="t" href="/moki"${NAVTITLES[title] === "/moki" ? ' aria-current="page"' : ""}>Moki</a>
   <a class="t" href="/moki/watch"${NAVTITLES[title] === "/moki/watch" ? ' aria-current="page"' : ""}><i class="live"></i>Wer ist da?</a>
   <a class="t" href="/moki/chat"${NAVTITLES[title] === "/moki/chat" ? ' aria-current="page"' : ""}>Chat-Meldungen<b id="nv-chat" class="nvn" hidden></b></a>
   <a class="t" href="/moki/links"${NAVTITLES[title] === "/moki/links" ? ' aria-current="page"' : ""}>Geschenk-Links</a>
-  <a class="t" href="/moki/spiele"${NAVTITLES[title] === "/moki/spiele" ? ' aria-current="page"' : ""}>Spiele</a></div>
+  <a class="t" href="/moki/spiele"${NAVTITLES[title] === "/moki/spiele" ? ' aria-current="page"' : ""}>Spiele</a>
+  <a class="t" href="/moki/mods"${NAVTITLES[title] === "/moki/mods" ? ' aria-current="page"' : ""}>Moderatoren</a></div>
   <script>fetch("/moki/chat/count").then(function(r){return r.ok?r.json():null}).then(function(d){var e=document.getElementById("nv-chat");if(d&&d.n&&e){e.textContent=d.n;e.hidden=false}}).catch(function(){})</script>
   <form method="post" action="/logout"><button class="sec">Abmelden</button></form></nav>`;
 const shell = (title, body, extraHead = "") =>
@@ -1065,6 +1066,25 @@ async function premiumSection() {
     <div class="card"><h2>Spiele-Wünsche (${(d.wishes || []).filter((w) => !w.done).length} offen)</h2><div class="scroll"><table><tbody>${wish || `<tr><td class="mut">Noch keine Wünsche.</td></tr>`}</tbody></table></div></div>`;
 }
 
+// ---------- Moderatoren: ernennen, entfernen und jede ihrer Aktionen sehen. Was ein Moderator darf, prueft die Datenbank (moki_mod_tun) ----------
+const MOD_TAT = { login: "Freigabe geholt", pw_falsch: "Falsches Passwort bei der Freigabe", meldung_ok: "Meldung erledigt", meldung_frei: "Chat-Pause aufgehoben", pause_aus: "Chat-Pause beendet", tester_ja: "Tester angenommen", tester_nein: "Bewerbung abgelehnt", tester_weg: "Tester-Rang entzogen", test_ja: "Test bestätigt", test_nein: "Test nicht bestätigt", test_zurueck: "Bestätigung zurückgesetzt", test_freigeben: "Test freigegeben", spiel_zurueck: "Spiel zurückgezogen", spiel_weg: "Spiel gelöscht", macher_zu: "Vom Bauen ausgeschlossen", macher_auf: "Bauen wieder erlaubt", konto_zu: "Konto gesperrt", konto_auf: "Konto entsperrt", mod_an: "Zum Moderator gemacht", mod_aus: "Moderator entfernt", spiel_wieder: "Aus dem Papierkorb geholt" };
+const MOD_HART = new Set(["spiel_weg", "macher_zu", "konto_zu", "tester_weg", "pw_falsch"]);
+const MOD_CSS = `<style>.md{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:15px 0;border-top:1px solid var(--line)}.md:first-of-type{border-top:0}.md .i{flex:1 1 220px;min-width:0}.md .i b{display:block;font-size:1.05rem}.md .i small{color:var(--mut)}.md form{margin:0}.md a.btn{margin:0;padding:10px 16px;background:#ffffff12;color:var(--text);border:1px solid var(--line)}.lg{display:grid;grid-template-columns:120px minmax(90px,150px) minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.lg:first-of-type{border-top:0}.lg time{color:var(--mut);font-size:.88rem}.lg .w{overflow-wrap:anywhere}.lg .w small{display:block;color:var(--mut)}.lg .hart{color:#ffb3c0}.lg form{margin:0}
+.nm{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.nm button{padding:9px 16px;border-radius:99px;background:#ffffff0f;color:var(--text);border:1px solid var(--line);font-weight:650}.nm button:hover{background:#ffffff22;filter:none}.nm button[hidden]{display:none}@media(max-width:640px){.lg{grid-template-columns:1fr auto}.lg .w{grid-column:1/-1}}</style>`;
+async function modsPage(q) {
+  const nur = String(q.get("name") || "").slice(0, 20); let d; try { d = await rpc("moki_admin_mods", { p_admin: DB_SECRET, p_name: nur || null }); } catch (e) { return shell("Moderatoren", `<h1>Moderatoren</h1><div class="err">Die Moderatoren konnten nicht geladen werden. Bitte gleich nochmal versuchen.</div>`); }
+  const zeit = (t) => esc(dtf.format(Date.parse(t)).replace(/:\d\d$/, "")), dauer = (s) => s % 86400 === 0 ? s / 86400 + (s === 86400 ? " Tag" : " Tage") : s % 3600 === 0 ? s / 3600 + (s === 3600 ? " Stunde" : " Stunden") : Math.round(s / 60) + " Min", mods = d.mods || [], log = d.log || [];
+  const setz = (n, on, t, c) => `<form method="post" action="/moki/mods"><input type="hidden" name="name" value="${esc(n)}"><button class="${c}" name="act" value="${on ? "an" : "aus"}" data-sure="${on ? esc(n) + " wirklich ernennen?" : "Wirklich entfernen?"}">${t}</button></form>`;
+  const info = (k) => { const i = k.info || {}; return [i.von && "von " + i.von, i.tester && "Tester: " + i.tester, i.secs && "für " + dauer(+i.secs), i.grund && "Grund: " + i.grund, i.geloescht && i.geloescht + (i.geloescht === 1 ? " Spiel" : " Spiele") + " gelöscht"].filter(Boolean).join(", "); };
+  return shell("Moderatoren", `<h1>Moderatoren</h1>${q.get("msg") ? `<div class="okbox">${esc(q.get("msg"))}</div>` : ""}${q.get("err") ? `<div class="err">${esc(q.get("err"))}</div>` : ""}
+    <div class="card"><h2>Dein Team (${mods.length})</h2><p class="mut">Moderatoren sehen auf Moki die Seite „Moderation“: Chat-Meldungen, Tester, selbst gebaute Spiele und Konto-Sperren bis 7 Tage. Premium bekommen sie dadurch nicht.</p>
+      ${mods.map((m) => `<div class="md"><div class="i"><b>${esc(m.name)}</b><small>seit ${m.seit ? zeit(m.seit) : "?"} · ${m.n === 1 ? "1 Aktion" : m.n + " Aktionen"}${m.zuletzt ? " · zuletzt " + zeit(m.zuletzt) : ""}</small></div>${m.drin ? '<span class="tag t-ok">gerade freigeschaltet</span>' : ""}<a class="btn" href="/moki/mods?name=${encodeURIComponent(m.name)}#log">Protokoll</a>${setz(m.name, false, "Entfernen", "bad")}</div>`).join("") || '<p class="mut" style="margin:0">Noch niemand. Unten kannst du jemanden ernennen.</p>'}</div>
+    <div class="card"><h2>Moderator ernennen</h2><label for="ms">Konto suchen</label><input id="ms" type="search" placeholder="Name" autocomplete="off"><form method="post" action="/moki/mods" class="nm" id="ml"><input type="hidden" name="act" value="an">${(d.namen || []).map((n) => `<button name="name" value="${esc(n)}" data-sure="${esc(n)} ernennen?">${esc(n)}</button>`).join("")}</form></div>
+    <div class="card" id="log"><h2>Protokoll${nur ? " von " + esc(nur) : ""}</h2>${nur ? '<p style="margin-top:0"><a href="/moki/mods#log">Alle anzeigen</a></p>' : '<p class="mut">Jede Aktion mit Name und Uhrzeit. Moderatoren können hier nichts ändern oder löschen.</p>'}
+      ${log.map((k) => { const x = info(k); return `<div class="lg"><time>${zeit(k.z)}</time><b>${esc(k.name)}</b><div class="w"><span class="${MOD_HART.has(k.act) ? "hart" : ""}">${esc(MOD_TAT[k.act] || k.act)}</span>${k.ziel ? `: <strong>${esc(k.ziel)}</strong>` : ""}${x ? `<small>${esc(x)}</small>` : ""}</div>${k.papier ? `<form method="post" action="/moki/mods"><input type="hidden" name="id" value="${esc(k.id)}"><button class="sec" name="act" value="zurueck">Zurückholen</button></form>` : k.zurueck ? '<span class="tag t-ok">zurückgeholt</span>' : "<span></span>"}</div>`; }).join("") || '<p class="mut" style="margin:0">Noch keine Einträge.</p>'}</div>
+    <script>(function(){var s=document.getElementById("ms"),l=[].slice.call(document.querySelectorAll("#ml button"));s.addEventListener("input",function(){var q=s.value.trim().toLowerCase();l.forEach(function(b){b.hidden=b.value.toLowerCase().indexOf(q)<0})});
+    document.addEventListener("click",function(e){var b=e.target.closest("button[data-sure]");if(!b||b.dataset.ok)return;e.preventDefault();var o=b.textContent;b.dataset.ok=1;b.textContent=b.dataset.sure;setTimeout(function(){delete b.dataset.ok;b.textContent=o},4000)});if(/[?&](msg|err)=/.test(location.search))history.replaceState(null,"",location.pathname)})()</script>`, MOD_CSS);
+}
 // ---------- Spiele: wer darf die Spiele spielen, die auf dem Server liegen (Tabelle moki_launcher)? Gilt sofort, ohne neue Moki-Version ----------
 const SP_ART = { ich: ["Nur ich", "Nur dein Konto sieht und startet es."], premium: ["Premium", "Alle mit Moki Premium können es spielen."], alle: ["Alle", "Jeder kann es spielen, auch ohne Konto."] };
 const SP_CSS = `<style>.sp{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;padding:18px 0;border-top:1px solid var(--line)}.sp:first-of-type{border-top:0}.sp .bi{width:104px;height:60px;border-radius:14px;object-fit:cover;flex:none;background:linear-gradient(135deg,#1d2a7a,#0f6d62);display:grid;place-items:center;font-size:1.5rem;font-weight:800}
@@ -1586,6 +1606,24 @@ const server = http.createServer(async (req, res) => {
     if (p === "/moki/links" && req.method === "GET") {
       if (!admin) return redirect(res, "/");
       return send(res, 200, await linksPage(url.searchParams));
+    }
+    if (p === "/moki/mods" && req.method === "GET") {
+      if (!admin) return redirect(res, "/");
+      return send(res, 200, await modsPage(url.searchParams));
+    }
+    if (p === "/moki/mods" && req.method === "POST") {
+      if (!admin) return redirect(res, "/");
+      const f = await readForm(req), name = String(f.name || "").slice(0, 20); let msg = "", bad = "Das hat nicht geklappt. Bitte nochmal versuchen.";
+      try {
+        if (f.act === "an" || f.act === "aus") {
+          const r = await rpc("moki_admin_mod_set", { p_admin: DB_SECRET, p_name: name, p_on: f.act === "an" });
+          if (r && r.ok) msg = f.act === "an" ? r.name + " ist jetzt Moderator." : r.name + " ist kein Moderator mehr. Das gilt sofort."; else if (r && r.err === "name") bad = "Dieses Konto gibt es nicht."; else if (r && r.err === "schon") bad = "Das ist schon so eingestellt.";
+        } else if (f.act === "zurueck" && /^\d{1,15}$/.test(f.id || "")) {
+          const r = await rpc("moki_admin_mod_restore", { p_admin: DB_SECRET, p_id: +f.id });
+          if (r && r.ok) msg = r.n === 1 ? "Das Spiel ist wieder da." : r.n + " Spiele sind wieder da."; else bad = "Das liegt nicht mehr im Papierkorb.";
+        }
+      } catch (e) {}
+      return redirect(res, "/moki/mods?" + (msg ? "msg=" + encodeURIComponent(msg) : "err=" + encodeURIComponent(bad)));
     }
     if (p === "/moki/spiele" && req.method === "GET") {
       if (!admin) return redirect(res, "/");

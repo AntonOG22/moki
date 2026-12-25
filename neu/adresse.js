@@ -4,7 +4,7 @@
 // Lokal geoeffnete Datei (file://): dort gibt es keine Pfade, die Seiten stehen dann hinter dem #.
 window.MOKI_LOC = (function () {
   "use strict";
-  const web = /^https?:$/.test(location.protocol), N = { Alle: "", __fav: "favoriten", __board: "bestenliste", __cre: "kreationen", __prem: "premium", __shop: "shop" };
+  const web = /^https?:$/.test(location.protocol), N = { Alle: "", __fav: "favoriten", __board: "bestenliste", __cre: "kreationen", __prem: "premium", __shop: "shop", __mod: "moderation" };
   const slug = c => N[c] != null ? N[c] : String(c).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const all = () => (window.MOKI_GAMES || []).concat(window.MOKI_PRIVATE_GAMES || [], window.MOKI_XMAS_GAMES || []);
   const catOf = s => Object.keys(N).concat(all().map(g => g.category).filter(Boolean)).find(c => slug(c) === s.toLowerCase());

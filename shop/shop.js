@@ -34,7 +34,7 @@
   // Mit Beispieldaten zeichnen, ohne die echten anzufassen (Trailer)
   function shopDemo(d, f) { const c = CO, t = sTab; CO = Object.assign({ n: A().name || "", day: berlinDay(), log: [] }, d); demo = true; sTab = "alle"; try { return f(); } finally { CO = c; demo = false; sTab = t; } }
   // ---------- Shop-Seite ----------
-  const meO = w => { const p = A().p || {}; return Object.assign({ name: A().name || "Du", prem: A().prem, basic: A().basic, dev: A().dev, claude: A().claude }, p, { wear: Object.assign({}, wearOf(), w || {}) }); };
+  const meO = w => { const p = A().p || {}; return Object.assign({ name: A().name || "Du", prem: A().prem, basic: A().basic, dev: A().dev, mod: A().mod, claude: A().claude }, p, { wear: Object.assign({}, wearOf(), w || {}) }); };
   const own = id => !!(CO && CO.own && CO.own.includes(id)), price = id => CO && CO.items ? CO.items[id] : null, worn = x => wearOf()[x.k] === x.id;
   const bub = (id, t) => { const c = SHOPL.C[id]; return `<span class="s-bub" style="background:${c[0]};color:${c[1]}">${t}</span>`; };
   function pic(x) {
