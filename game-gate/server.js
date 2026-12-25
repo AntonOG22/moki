@@ -194,13 +194,14 @@ a.btn:hover{filter:brightness(1.08)}a.btn.sec{background:#ffffff0d;color:var(--t
 .login button{width:100%;padding:12px}
 @media (max-width:640px){.nav{position:static}.nav .tabs{order:3;flex-basis:100%}h1{font-size:1.4rem}}
 `;
-const NAVTITLES = { "Zugangscodes": "/", "Moki-Spiele": "/moki", "Wer ist da?": "/moki/watch", "Chat-Meldungen": "/moki/chat", "Geschenk-Links": "/moki/links" };
+const NAVTITLES = { "Zugangscodes": "/", "Moki-Spiele": "/moki", "Wer ist da?": "/moki/watch", "Chat-Meldungen": "/moki/chat", "Geschenk-Links": "/moki/links", "Spiele": "/moki/spiele" };
 const navHtml = (title) => `<nav class="nav"><a class="brand" href="/">${LOGO}<span class="sub">Admin</span></a><div class="tabs">
   <a class="t" href="/"${NAVTITLES[title] === "/" ? ' aria-current="page"' : ""}>Zugangscodes</a>
   <a class="t" href="/moki"${NAVTITLES[title] === "/moki" ? ' aria-current="page"' : ""}>Moki</a>
   <a class="t" href="/moki/watch"${NAVTITLES[title] === "/moki/watch" ? ' aria-current="page"' : ""}><i class="live"></i>Wer ist da?</a>
   <a class="t" href="/moki/chat"${NAVTITLES[title] === "/moki/chat" ? ' aria-current="page"' : ""}>Chat-Meldungen<b id="nv-chat" class="nvn" hidden></b></a>
-  <a class="t" href="/moki/links"${NAVTITLES[title] === "/moki/links" ? ' aria-current="page"' : ""}>Geschenk-Links</a></div>
+  <a class="t" href="/moki/links"${NAVTITLES[title] === "/moki/links" ? ' aria-current="page"' : ""}>Geschenk-Links</a>
+  <a class="t" href="/moki/spiele"${NAVTITLES[title] === "/moki/spiele" ? ' aria-current="page"' : ""}>Spiele</a></div>
   <script>fetch("/moki/chat/count").then(function(r){return r.ok?r.json():null}).then(function(d){var e=document.getElementById("nv-chat");if(d&&d.n&&e){e.textContent=d.n;e.hidden=false}}).catch(function(){})</script>
   <form method="post" action="/logout"><button class="sec">Abmelden</button></form></nav>`;
 const shell = (title, body, extraHead = "") =>
@@ -1064,6 +1065,19 @@ async function premiumSection() {
     <div class="card"><h2>Spiele-Wünsche (${(d.wishes || []).filter((w) => !w.done).length} offen)</h2><div class="scroll"><table><tbody>${wish || `<tr><td class="mut">Noch keine Wünsche.</td></tr>`}</tbody></table></div></div>`;
 }
 
+// ---------- Spiele: wer darf die Spiele spielen, die auf dem Server liegen (Tabelle moki_launcher)? Gilt sofort, ohne neue Moki-Version ----------
+const SP_ART = { ich: ["Nur ich", "Nur dein Konto sieht und startet es."], premium: ["Premium", "Alle mit Moki Premium können es spielen."], alle: ["Alle", "Jeder kann es spielen, auch ohne Konto."] };
+const SP_CSS = `<style>.sp{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;padding:18px 0;border-top:1px solid var(--line)}.sp:first-of-type{border-top:0}.sp .bi{width:104px;height:60px;border-radius:14px;object-fit:cover;flex:none;background:linear-gradient(135deg,#1d2a7a,#0f6d62);display:grid;place-items:center;font-size:1.5rem;font-weight:800}
+.sp .i{flex:1 1 220px;min-width:0}.sp .i b{display:block;font-size:1.08rem}.sp .i small{color:var(--mut);font-size:.88rem}.sg{display:inline-flex;gap:4px;padding:5px;border-radius:99px;background:#0005;margin:0}.sg button{padding:10px 20px;border-radius:99px;background:none;color:var(--text);font-weight:700}.sg button:hover{background:#ffffff1a;filter:none}.sg button[aria-pressed=true]{background:var(--mint);color:#06231c}.sg button:focus-visible{outline:3px solid #fff;outline-offset:2px}@media(max-width:560px){.sg{width:100%}.sg button{flex:1;padding:12px 4px}}</style>`;
+async function spielePage(q) {
+  let L; try { L = await rpc("moki_admin_spiele", { p_admin: DB_SECRET }); } catch (e) { return shell("Spiele", `<h1>Spiele</h1><div class="err">Die Spiele konnten nicht geladen werden. Bitte gleich nochmal versuchen.</div>`); }
+  const seit = (d) => d.split("-").reverse().map(Number).join(".");
+  const row = (g) => `<div class="sp">${/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(g.bild || "") ? `<img class="bi" src="${g.bild}" alt="">` : `<span class="bi" aria-hidden="true">${esc(String(g.titel).slice(0, 1))}</span>`}<div class="i"><b>${esc(g.titel)}</b><small>${SP_ART[g.art][1]}${g.art === "alle" && g.ab ? " Seit " + esc(seit(g.ab)) + "." : ""}</small></div>
+    <form method="post" action="/moki/spiele" class="sg" role="group" aria-label="Wer darf ${esc(g.titel)} spielen?"><input type="hidden" name="id" value="${esc(g.id)}">${Object.keys(SP_ART).map((a) => `<button name="art" value="${a}" aria-pressed="${g.art === a}">${SP_ART[a][0]}</button>`).join("")}</form></div>`;
+  return shell("Spiele", `<h1>Spiele</h1>${q.get("msg") ? `<div class="okbox">${esc(q.get("msg"))}</div>` : ""}${q.get("err") ? `<div class="err">${esc(q.get("err"))}</div>` : ""}
+    <div class="card"><h2>Wer darf spielen?</h2><p class="mut">Gilt sofort. Wer Moki schon offen hat, sieht es nach dem Neuladen.</p>${(L || []).map(row).join("") || '<p class="mut" style="margin:0">Noch keine Spiele auf dem Server.</p>'}</div>
+    <script>if(location.search)history.replaceState(null,"",location.pathname)</script>`, SP_CSS);
+}
 // ---------- Geschenk-Links: Einmal-Links fuer Premium Basic, Moki Premium auf Zeit und Muenzen (einloesen: /#/p/CODE in Moki) ----------
 const PL_URL = "https://mokiorg.netlify.app/#/p/", PL_NAME = { basic: "Premium Basic", premium: "Moki Premium", coins: "Münzen" }, PL_UNIT = { coin: ["", ""], day: ["Tag", "Tage"], week: ["Woche", "Wochen"], month: ["Monat", "Monate"], year: ["Jahr", "Jahre"] };
 const PL_GEM = { basic: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l9 18H23z" fill="#eaf2ff"/><path d="M32 4l-9 18H13z" fill="#b4d0ff"/><path d="M32 4l19 18H41z" fill="#86abff"/><path d="M13 22h10l9 38z" fill="#7c9dff"/><path d="M23 22h18l-9 38z" fill="#5b78f2"/><path d="M41 22h10L32 60z" fill="#6f55dd"/><path d="M32 4l19 18-19 38-19-38z" fill="none" stroke="#e6ecff" stroke-width="3" stroke-linejoin="round"/></svg>',
@@ -1572,6 +1586,19 @@ const server = http.createServer(async (req, res) => {
     if (p === "/moki/links" && req.method === "GET") {
       if (!admin) return redirect(res, "/");
       return send(res, 200, await linksPage(url.searchParams));
+    }
+    if (p === "/moki/spiele" && req.method === "GET") {
+      if (!admin) return redirect(res, "/");
+      return send(res, 200, await spielePage(url.searchParams));
+    }
+    if (p === "/moki/spiele" && req.method === "POST") {
+      if (!admin) return redirect(res, "/");
+      const f = await readForm(req), id = /^[a-z0-9-]{1,60}$/.test(f.id || "") ? f.id : ""; let msg = "", bad = "Das hat nicht geklappt. Bitte nochmal versuchen.";
+      if (id && Object.prototype.hasOwnProperty.call(SP_ART, f.art || "")) try {
+        const r = await rpc("moki_admin_spiel_set", { p_admin: DB_SECRET, p_id: id, p_art: f.art });
+        if (r && r.ok) { const g = ((await rpc("moki_admin_spiele", { p_admin: DB_SECRET })) || []).find((x) => x.id === id); msg = `${g ? g.titel : id}: ${SP_ART[f.art][1]}`; }
+      } catch (e) {}
+      return redirect(res, "/moki/spiele?" + (msg ? "msg=" + encodeURIComponent(msg) : "err=" + encodeURIComponent(bad)));
     }
     if (p === "/moki/links" && req.method === "POST") {
       if (!admin) return redirect(res, "/");

@@ -366,6 +366,7 @@ function releasedPrivate(pg) {   // ab dem Veroeffentlichungstag (deutsche Zeit)
   return berlinDay() >= Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000);
 }
 function privateOk(id) {
+  { const p = (window.MOKI_PRIVATE_GAMES || []).find(x => x.id === id); if (p && p.access === "frei") return "public"; if (p && p.access === "weg") return ""; }
   try { const pg = (window.MOKI_PRIVATE_GAMES || []).find(p => p.id === id); if (pg && pg.access !== "owner" && releasedPrivate(pg)) return "public"; } catch (e) {}
   try { const pg0 = (window.MOKI_PRIVATE_GAMES || []).find(q => q.id === id); if (pg0 && pg0.access === "owner") return window.MOKI_ACC && window.MOKI_ACC.owner ? "admin" : ""; } catch (e) {}   // nur der Besitzer: auch kein Adventskalender, kein Geschenk, keine Freigabe per Datum
   try { const pgp = (window.MOKI_PRIVATE_GAMES || []).find(q => q.id === id); if (pgp && (pgp.access === "premium" || pgp.early)) { if (window.MOKI_ACC && (window.MOKI_ACC.prem || window.MOKI_ACC.owner)) return "premium"; return ""; } } catch (e) {}   // Premium: exklusiv oder Frühzugang (nach dem Veröffentlichungstag für alle)
@@ -373,8 +374,8 @@ function privateOk(id) {
   try { if (window.MOKI_GIFT_OK === id) return "gift"; if (window.MOKI_XMAS_PRIVATE_OK && window.MOKI_XMAS_PRIVATE_OK(id)) return "xmas"; } catch (e) {}
   return "";
 }
-function applyPrivate() {
-  let changed = false;
+function applyPrivate(neu) {
+  let changed = !!neu && JSON.stringify(games.map(g => g.id)) !== applyPrivate.alt;
   (window.MOKI_PRIVATE_GAMES || []).forEach(pg => {
     let ok = privateOk(pg.id); if (ok === "gift") ok = "";   // ein Geschenk erlaubt nur das Spielen, es kommt nicht in die Liste
     const i = games.findIndex(x => x.id === pg.id), flags = { admin: ok === "admin", xmas: ok === "xmas", premium: ok === "premium", early: ok === "premium" && !!pg.early };
@@ -382,14 +383,27 @@ function applyPrivate() {
     else if (ok && i >= 0) { const g = games[i]; if (!!g.admin !== flags.admin || !!g.xmas !== flags.xmas || !!g.premium !== flags.premium) { g.admin = flags.admin; g.xmas = flags.xmas; g.premium = flags.premium; g.early = flags.early; changed = true; } }
     else if (!ok && i >= 0) { games.splice(i, 1); changed = true; }
   });
+  applyPrivate.alt = JSON.stringify(games.map(g => g.id));
   if (changed) { try { renderSide(); } catch (e) {} try { home(); } catch (e) {} }
 }
-// Spiele, die nur einem Konto gehoeren: stehen nirgends in der Seite, Name und Bild kommen erst nach der Anmeldung vom Server (moki_meine), das Spiel selbst ueber moki_launch
-let meineVon = ""; window.MOKI_NUR_ICH = id => (window.MOKI_PRIVATE_GAMES || []).some(p => p.id === String(id).toLowerCase() && p.access === "owner");   // solche Spiele tauchen nirgends bei anderen auf
+// Wer darf die Spiele vom Server (moki_launcher) spielen? Das stellt Anton im Admin-Panel ein: nur ich ("owner"), Premium ("premium") oder alle ("frei").
+// Fehlt eines in der Antwort, ist es fuer dieses Konto unsichtbar ("weg"). Spiele, die gar nicht in der Seite stehen, bringen Name und Bild mit.
+let meineVon = null; window.MOKI_NUR_ICH = id => (window.MOKI_PRIVATE_GAMES || []).some(p => p.id === String(id).toLowerCase() && p.access === "owner");   // solche Spiele tauchen nirgends bei anderen auf
 function meineSpiele() {
-  const A = window.MOKI_ACC; if (!A || !A.owner || meineVon === A.name) return; meineVon = A.name;
-  A.call("moki_meine").then(r => { if (!r || !r.ok) return void (meineVon = ""); (r.spiele || []).forEach(g => { if (!MOKI_PRIVATE_GAMES.some(p => p.id === g.id)) MOKI_PRIVATE_GAMES.push(Object.assign({}, g, { url: "#/play/" + g.id, access: "owner" })); }); dispatchEvent(new Event("moki-priv")); }).catch(() => { meineVon = ""; });
+  const A = window.MOKI_ACC, wer = A && A.name || ""; if (!A || meineVon === wer) return; meineVon = wer;
+  A.callAnon("moki_meine", { p_token: A.token || null }).then(r => {
+    if (!r || !r.ok) return void (meineVon = null); if ((A.name || "") !== wer) return;
+    const PG = MOKI_PRIVATE_GAMES, da = {}, setz = (p, acc) => { if (p.access === acc) return; p.access = acc; const i = games.findIndex(x => x.id === p.id); if (i >= 0) games.splice(i, 1); };
+    (r.spiele || []).forEach(g => {
+      const acc = { ich: "owner", premium: "premium", alle: "frei" }[g.art]; da[g.id] = 1; let p = PG.find(x => x.id === g.id);
+      if (!p) { if (!g.image) return; PG.push(p = Object.assign({}, g, { url: "#/play/" + g.id })); }
+      setz(p, acc); if (g.art === "alle" && g.seit) p.added = g.seit;
+    });
+    PG.forEach(p => { if (/^(owner|premium|frei)$/.test(p.access || "") && !da[p.id] && !(window.MOKI_LAUNCH || {})[p.id]) setz(p, "weg"); });
+    applyPrivate(true); if (location.hash.startsWith("#/play/") && !document.getElementById("player")) playerFromHash();
+  }).catch(() => { meineVon = null; });
 }
+setTimeout(meineSpiele, 1200);
 addEventListener("moki-acc", () => { try { meineSpiele(); applyPrivate(); if (location.hash.startsWith("#/play/") && !document.getElementById("player")) playerFromHash(); } catch (e) {} });
 addEventListener("moki-priv", () => { applyPrivate(); if (location.hash.startsWith("#/play/")) playerFromHash(); });
 // Fuer "Wer ist da?" (watch.js): zwingt WebGL-Leinwaende, ihren Inhalt zu behalten (sonst beim Lesen von aussen
@@ -511,7 +525,7 @@ function mokiCanvasPatch(w) {
 }
 const MOKI_SNIP = "<script>(" + mokiCanvasPatch.toString() + ")(window);<\/script>";
 // Premium-Spiele (und Fruehzugriff vor dem Freigabetag) stecken nicht in der Seite: der Server gibt sie nur an Konten mit Premium heraus.
-function serverGame(id) { const p = (window.MOKI_PRIVATE_GAMES || []).find(x => x.id === id); return !!p && (p.access === "premium" || p.access === "owner" || (!!p.early && !(window.MOKI_LAUNCH || {})[id])); }
+function serverGame(id) { const p = (window.MOKI_PRIVATE_GAMES || []).find(x => x.id === id); return !!p && (/^(owner|premium|frei|weg)$/.test(p.access || "") || (!!p.early && !(window.MOKI_LAUNCH || {})[id])); }
 function fetchLocked(id) {
   if (openPlayer._pl === id) return; openPlayer._pl = id;
   const A = window.MOKI_ACC, done = m => { openPlayer._pl = ""; if (m) { if (location.hash === "#/play/" + id) history.replaceState(null, "", location.pathname + location.search); try { mtoast(m); } catch (e) {} } };
