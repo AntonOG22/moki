@@ -108,17 +108,21 @@
     const r = b.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight, up = r.top - h - 12 > 8, x = Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2));
     e.style.left = x + "px"; e.style.top = (up ? r.top - h - 12 : r.bottom + 12) + "px"; e.style.setProperty("--ax", r.left + r.width / 2 - x + "px"); e.classList.toggle("dn", !up);
   }
-  // Maus: Fenster kommt sofort und bleibt nach dem Verlassen noch kurz stehen, damit man es auch beim schnellen Drueberfahren sieht. Knapp daneben zaehlt auch.
-  let tipP = 0; document.addEventListener("pointerdown", e => { if (e.pointerType === "touch") tipP = Date.now(); }, true);   // nach dem Antippen schicken Handys noch eine falsche Mausbewegung
+  // Maus: Fenster kommt sofort und geht sofort wieder weg, wenn man runtergeht. Knapp daneben zaehlt noch dazu.
+  let tipM = false, tipX = 0, tipY = 0, tipP = 0; document.addEventListener("pointerdown", e => { if (e.pointerType === "touch") tipP = Date.now(); }, true);   // nach dem Antippen schicken Handys noch eine falsche Mausbewegung
   const tipHit = e => {
     const t = e.target; if (!t || !t.closest) return null; const b = t.closest("[data-tip],[data-bd]"); if (b) return b; const w = t.closest(".brow,.n-row,.p-who,.n-ct,.n-fr,h2,button"); if (!w) return null;
-    return [...w.querySelectorAll("[data-tip]")].find(x => { const r = x.getBoundingClientRect(); return r.width && e.clientX > r.left - 5 && e.clientX < r.right + 5 && e.clientY > r.top - 9 && e.clientY < r.bottom + 9; }) || null;
+    return [...w.querySelectorAll("[data-tip]")].find(x => { const r = x.getBoundingClientRect(); return r.width && e.clientX > r.left - 9 && e.clientX < r.right + 5 && e.clientY > r.top - 9 && e.clientY < r.bottom + 9; }) || null;
   };
   const tipAt = e => {
-    if (e.pointerType === "touch" || Date.now() - tipP < 1000 || !matchMedia("(any-hover:hover)").matches) return; const b = tipHit(e);
-    if (b) { clearTimeout(tipT); tipT = 0; if (b !== tipB) tipOn(b); } else if (tipB && !tipT) tipT = setTimeout(tipOff, 450);
+    if (e.pointerType === "touch" || Date.now() - tipP < 1000) return; const b = tipHit(e); tipX = e.clientX; tipY = e.clientY;
+    if (b) { clearTimeout(tipT); tipT = 0; if (b !== tipB && matchMedia("(any-hover:hover)").matches) tipOn(b); tipM = true; } else if (tipB && !tipT) tipT = setTimeout(tipOff, 60);   // 60 ms: kein Flackern an der Kante
   };
   document.addEventListener("pointerover", tipAt); document.addEventListener("pointermove", tipAt, { passive: true }); document.documentElement.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") tipOff(); });
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-tip]"); if (!b || b.closest("button")) return tipOff(); if (tipB === b) { if (e.pointerType !== "mouse") tipOff(); } else tipOn(b); }, true);
   addEventListener("scroll", e => { if (tipB && e.target.contains && e.target.contains(tipB)) tipOff(); }, true); document.addEventListener("keydown", e => { if (e.key === "Escape") tipOff(); });
-  setInterval(() => { if (tipB && !tipB.isConnected) tipOff(); }, 400);
+  setInterval(() => {   // Absicherung: Zeichen weg, verdeckt oder Maus laengst woanders
+    if (!tipB) { tipM = false; return; } if (!tipB.isConnected) return tipOff(); if (!tipM) return;
+    const t = document.elementFromPoint(tipX, tipY); if (!t || tipHit({ target: t, clientX: tipX, clientY: tipY }) !== tipB) tipOff();
+  }, 250);
+  addEventListener("blur", () => { if (tipM) tipOff(); });
