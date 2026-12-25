@@ -19,6 +19,7 @@
       if (r.got && !quiet) later(`${nf(r.got)} Münzen verdient`); coPaint();
     } catch (e) {} finally { coB = false; } return CO;
   }
+  window.MOKI_COINS = () => coLoad(true);   // nach einem Münzen-Link neu laden
   function coPaint() {
     if (!playing()) { renderSide(); if (category === "__shop") shopView(); else paintToday(); }
   }
@@ -41,7 +42,7 @@
     if (x.k === "chat") return `<span class="s-ch">${bub(x.id, "Spielen wir was?")}${bub(x.id, "Bin gleich da")}</span>`; return `<span class="s-ti">${noTip(SO().titleHtml(x.n))}</span>`;
   }
   const card = x => { const o = own(x.id), p = price(x.id); return `<button type="button" class="s-it ${x.k}${o ? " own" : ""}" data-shop="${x.id}" aria-label="${esc(x.n)}, ${SKN[x.k]}, ${o ? "gehört dir" : nf(p) + " Münzen"}"><span class="pv">${pic(x)}</span><span class="nm"><b>${esc(x.n)}</b><span class="ln">${o ? `<i class="ok">${worn(x) ? ic("check") + "Angelegt" : "Gehört dir"}</i>` : `<i class="pr${CO.n && CO.bal < p ? " no" : ""}">${COIN}${nf(p)}</i>`}${x.a ? "<em>Animiert</em>" : ""}</span></span></button>`; };
-  const WHYT = { tag: "Moki geöffnet", aufgabe: "Tagesaufgabe geschafft", alle: "Alle Tagesaufgaben geschafft", streak: "Streak", admin: "Vom Moki-Team" };
+  const WHYT = { tag: "Moki geöffnet", aufgabe: "Tagesaufgabe geschafft", alle: "Alle Tagesaufgaben geschafft", streak: "Streak", admin: "Vom Moki-Team", link: "Geschenk-Link eingelöst" };
   const logT = l => l.w === "abzeichen" ? "Abzeichen: " + ((BBY[l.r.slice(2)] || [])[1] || "neu") : l.w === "kauf" ? "Gekauft: " + ((SBY[l.r.slice(2)] || {}).n || "") : l.w === "streak" ? `Streak: ${l.r.split(":")[1]} Tage` : WHYT[l.w] || l.w;
   function shopView() {
     if (!CO || !CO.items) { app.innerHTML = `<section class="shop"><div class="n-sh"><div><h2>Moki Shop</h2></div></div><p class="n-hint">Lade Shop …</p></section>`; coLoad(true).then(c => { if (!c && category === "__shop") app.innerHTML = `<section class="shop"><div class="n-empty"><h3>Der Shop lädt gerade nicht</h3><p>${NET}</p><button class="n-b go" type="button" data-sre>Nochmal versuchen</button></div></section>`; }); return; }

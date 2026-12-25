@@ -1,4 +1,4 @@
-// Premium-Links: https://mokiorg.netlify.app/#/p/CODE. Einmal einloesbar, erzeugen kann sie nur das Admin-Panel (moki_admin_link_make).
+// Geschenk-Links (Premium, Basic und Münzen): https://mokiorg.netlify.app/#/p/CODE. Einmal einloesbar, erzeugen kann sie nur das Admin-Panel (moki_admin_link_make).
 // Hier: Karte im Chat (MOKI_LINK.split / card), Einloese-Fenster und Feier. Geprueft und gutgeschrieben wird nur auf dem Server (moki_link_redeem).
 (function () {
   "use strict";
@@ -7,10 +7,10 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // Jede Moki-Adresse im Text (kein Lookbehind, das kennen aeltere iPads nicht)
   const RX = () => /(^|[^\w.@-])((?:https?:\/\/)?mokiorg\.netlify\.app(?![\w-]|\.\w)((?:[\/?#]\S*)?))/gi;
-  const NAME = { basic: "Premium\u00a0Basic", premium: "Moki\u00a0Premium" };
+  const NAME = { basic: "Premium\u00a0Basic", premium: "Moki\u00a0Premium", coins: "Münzen" };
   const UN = { day: ["Tag", "Tage"], week: ["Woche", "Wochen"], month: ["Monat", "Monate"], year: ["Jahr", "Jahre"] };
-  const len2 = i => len(i) + " " + NAME[i.tier];
-  const len = i => i.n + " " + UN[i.unit][i.n === 1 ? 0 : 1];
+  const nf = n => Number(n || 0).toLocaleString("de-DE"), COINS = i => i.tier === "coins", len2 = i => COINS(i) ? len(i) : len(i) + " " + NAME[i.tier];
+  const len = i => i.tier === "coins" ? nf(i.n) + (i.n === 1 ? "\u00a0Münze" : "\u00a0Münzen") : i.n + " " + UN[i.unit][i.n === 1 ? 0 : 1];
   const date = u => new Date(u).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
   const hour = u => date(u) + (new Date(u) - Date.now() < 2 * 864e5 ? ", " + new Date(u).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr" : "");
   const G = { basic: '<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,4 41,22 23,22" fill="#eaf2ff"/><polygon points="32,4 23,22 13,22" fill="#b4d0ff"/><polygon points="32,4 51,22 41,22" fill="#86abff"/><polygon points="13,22 23,22 32,60" fill="#7c9dff"/><polygon points="23,22 41,22 32,60" fill="#5b78f2"/><polygon points="41,22 51,22 32,60" fill="#6f55dd"/><polygon points="32,4 51,22 32,60 13,22" fill="none" stroke="#e6ecff" stroke-width="2.6" stroke-linejoin="round"/></svg>',
@@ -30,6 +30,7 @@
 <linearGradient id="plN3" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#0d2f4a"/><stop offset="0.6" stop-color="#14665c"/><stop offset="1" stop-color="#3fa37e"/></linearGradient>
 <linearGradient id="plN4" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#2a1a5e"/><stop offset="0.6" stop-color="#7a3aa0"/><stop offset="1" stop-color="#ff9a6a"/></linearGradient>
 <linearGradient id="plL" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="362" y2="0"><stop offset="0" stop-color="#00e5a8"/><stop offset="1" stop-color="#ffd23f"/></linearGradient>
+<linearGradient id="plN5" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#3a1a5e"/><stop offset="0.6" stop-color="#a8456a"/><stop offset="1" stop-color="#ffb35c"/></linearGradient>
 <radialGradient id="plG"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs></svg>`;
   const cloud = (x, y, k, o) => `<path transform="translate(${x} ${y}) scale(${k})" fill="#fff" opacity="${o}" d="M0 30a14 14 0 0 1 3-27 20 20 0 0 1 37-5 16 16 0 0 1 27 7 12.5 12.5 0 0 1 3 25z"/>`;
   const line = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" fill="none" stroke="#fff" stroke-opacity=".42" stroke-width="1.6" stroke-linecap="round" d="M2 22h46M8 22a9 9 0 0 1 3-17 13 13 0 0 1 24-2 10 10 0 0 1 9 19"/>`;
@@ -62,7 +63,13 @@ ${limb("M6-22C16-16 14-6 10 2")}<ellipse cx="13" cy="4" rx="8" ry="5" fill="#fff
   const ring = eye => `<circle r="25" fill="url(#plR)"/><path d="M-17-13a21.5 21.5 0 0 1 14-8" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="4" stroke-linecap="round"/><circle r="15.5" fill="#0f1547"/><g fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">${eye}</g>`;
   const foot = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="7.5" ry="4.5" fill="#fff"/>`;
   const bg = id => `<rect width="292" height="170" fill="url(#${id})"/>`;
+  // Münze wie im Shop, dazu die Truhe
+  const coin = (x, y, r, a) => `<g transform="translate(${x} ${y}) rotate(${a || 0}) scale(${r / 20})"><circle cy="2" r="19" fill="#a86400"/><circle r="19" fill="#ffc22e"/><circle r="15" fill="#ffdc70"/><circle r="8" fill="none" stroke="#c97f00" stroke-width="5"/><path d="M-2.2-4L4.2 0-2.2 4z" fill="#c97f00" stroke="#c97f00" stroke-width="1.6" stroke-linejoin="round"/><path d="M-12-6a13.5 13.5 0 0 1 7-6.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/></g>`;
   const SC2 = {
+    // Münzen: die Moki-Figur steht neben einer offenen Truhe und wirft eine Münze hoch
+    coins: () => `<svg class="sc" viewBox="0 0 292 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${bg("plN5")}${stars([[30, 28, 1], [84, 16, .7], [268, 62, .9], [152, 24, .8], [250, 20, 1.1]])}<circle cx="196" cy="92" r="84" fill="url(#plG)" opacity=".55"/><path d="M-10 142C60 128 120 146 180 138S270 134 302 142V180H-10z" fill="#5a2a12"/><path d="M-10 146C60 134 120 152 180 144S270 140 302 148V180H-10z" fill="#74381a"/>
+<g transform="translate(200 112)"><ellipse cy="38" rx="62" ry="7" fill="#2a1208" opacity=".5"/><path d="M-50-4L-58-44Q-56-60-40-60H40Q56-60 58-44L50-4z" fill="#8a4318"/><path d="M-44-8L-51-42Q-49-52-38-52H38Q49-52 51-42L44-8z" fill="#3d1a0a"/><path d="M-50-4L-58-44Q-56-60-40-60H40Q56-60 58-44L50-4" fill="none" stroke="#ffc22e" stroke-width="5" stroke-linejoin="round"/>${[[-34, -4, 11, -14], [34, -6, 11, 12], [-14, -10, 12, 8], [14, -11, 12, -8], [0, -22, 12, 4], [-25, -18, 10, 20], [25, -20, 10, -16]].map(q => coin(...q)).join("")}<rect x="-52" y="0" width="104" height="38" rx="6" fill="#a8551f"/><path d="M-52 12H52" stroke="#7a3a12" stroke-width="3"/><rect x="-52" y="0" width="104" height="38" rx="6" fill="none" stroke="#ffc22e" stroke-width="5"/><rect x="-11" y="-5" width="22" height="22" rx="5" fill="#ffdc70" stroke="#c97f00" stroke-width="2.5"/><path d="M0 2v6" stroke="#7a4a00" stroke-width="4.5" stroke-linecap="round"/></g>${coin(134, 146, 9, -20)}${coin(270, 150, 9, 18)}${coin(118, 152, 7, 12)}
+<g transform="translate(117 34)"><g class="gm">${coin(0, 0, 14, 12)}</g></g><g class="tw" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="M96 24l-6-5M96 44l-7 3"/></g><g class="fl"><g transform="translate(74 96)">${limb("M-9 20C-11 30-11 36-12 41")}${limb("M9 20C11 30 11 36 12 41")}${foot(-15, 42)}${foot(15, 42)}${limb("M-20 2C-28 8-31 14-30 21")}${glove(-30, 22)}${limb("M19-6C30-10 34-20 35-32")}${glove(35, -34)}${head}</g></g></svg>`,
     // Spiel: Der Automat ist aus, die Figur haelt den Stecker in der Hand
     nogame: () => `<svg class="sc" viewBox="0 0 292 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${bg("plN1")}<g fill="#fff" opacity=".07"><rect x="16" y="22" width="46" height="70" rx="8"/><rect x="250" y="34" width="60" height="84" rx="8"/><rect x="104" y="14" width="40" height="44" rx="8"/></g><ellipse cx="206" cy="66" rx="74" ry="64" fill="url(#plG)" opacity=".28"/><rect y="138" width="292" height="40" fill="#0a1636"/><rect y="138" width="292" height="4" fill="#fff" opacity=".13"/><ellipse cx="206" cy="142" rx="50" ry="7" fill="#000" opacity=".35"/><ellipse cx="82" cy="142" rx="28" ry="5" fill="#000" opacity=".35"/>
 <path d="M172 128C150 152 122 154 112 132 106 118 118 112 113 98" fill="none" stroke="#05091f" stroke-width="5" stroke-linecap="round"/>
@@ -83,9 +90,9 @@ ${limb("M6-22C16-16 14-6 10 2")}<ellipse cx="13" cy="4" rx="8" ry="5" fill="#fff
 <g class="fl"><g transform="translate(100 94)">${limb("M-9 20C-11 30-11 36-12 42")}${limb("M9 20C11 30 11 36 12 42")}${foot(-15, 43)}${foot(15, 43)}${limb("M-20 2C-28 8-31 14-30 21")}${glove(-30, 22)}${limb("M20 0C30 2 35-6 34-15")}<g transform="translate(35 -18) rotate(24)"><rect x="-2.5" y="-24" width="5" height="32" rx="2.5" fill="#c98a4b"/><rect x="-12" y="-33" width="24" height="12" rx="4" fill="#c9d0f3"/></g>${glove(34, -16)}${ring('<path d="M-4.5-4.5a4.8 4.8 0 1 1 7.2 4.2C.5 1 0 2 0 3.5M0 9.2v.1"/>')}<path d="M-26-11A26 24 0 0 1 26-11z" fill="#ffd23f"/><path d="M-5-34h10v22H-5z" fill="#ffb01f"/><rect x="-31" y="-15" width="62" height="7.5" rx="3.7" fill="#ffc21f"/><path class="tw" d="M34 6c5 6 5 11 0 11s-5-5 0-11z" fill="#8fdcff"/></g></g></svg>`
   };
   for (const k in SC2) SC[k] = SC2[k]();
-  const PERKS = { basic: ["10 animierte Profilrahmen", "Namensfarben und Titel", "15 Farbwelten für ganz Moki", "10 animierte Hintergründe", "GIFs im Chat und eigenes Abzeichen"], premium: ["Alles aus Premium Basic", "Exklusive Spiele", "Frühzugriff auf neue Spiele", "50 MB Speicher und Spiele-Wünsche", "Statistik und Premium-Edelstein"] };
+  const PERKS = { basic: ["10 animierte Profilrahmen", "Namensfarben und Titel", "15 Farbwelten für ganz Moki", "10 animierte Hintergründe", "GIFs im Chat und eigenes Abzeichen"], coins: ["Animierte Rahmen wie der Drache", "Hintergründe, Chat-Farben und Titel", "Was du kaufst, gehört dir für immer"], premium: ["Alles aus Premium Basic", "Exklusive Spiele", "Frühzugriff auf neue Spiele", "50 MB Speicher und Spiele-Wünsche", "Statistik und Premium-Edelstein"] };
   const css = `.plc{--a:#7aa2ff;--b:#8b5cf6;--ink:#0a0f2e;all:unset;box-sizing:border-box;position:relative;display:block;width:min(292px,100%);overflow:hidden;isolation:isolate;border-radius:22px;background:#1c2463;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s cubic-bezier(.2,.8,.3,1),filter .3s}
-.plc.premium{--a:#00e5a8;--b:#ffd23f}.plc:hover{transform:translateY(-2px)}.plc:active{transform:scale(.98)}.plc:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.plc.premium{--a:#00e5a8;--b:#ffd23f}.plc.coins{--a:#ffd23f;--b:#ff8a3d}.plc:hover{transform:translateY(-2px)}.plc:active{transform:scale(.98)}.plc:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .plc .t{position:relative;display:block;height:160px;overflow:hidden;background:#17205c}svg.sc{position:absolute;inset:0;display:block;width:100%;height:100%}
 .sc .fl{animation:pl-ride 5s ease-in-out infinite}.sc .dr{animation:pl-dr 16s ease-in-out infinite alternate}.sc .dr2{animation:pl-dr 24s ease-in-out infinite alternate-reverse}.sc .fm{transform-box:fill-box;transform-origin:100% 50%;animation:pl-fm .32s ease-in-out infinite alternate}.sc .fm.b{animation-duration:.21s}.sc .gm{animation:pl-gm 3s ease-in-out infinite}.sc .tw{transform-box:fill-box;transform-origin:center;animation:pl-tw 3.4s ease-in-out infinite}.sc .ey{transform-box:fill-box;transform-origin:center;animation:pl-ey 5.5s infinite}
 .plc .c{position:relative;display:block;padding:14px 16px 16px}.plc b{display:block;text-wrap:balance;font-size:17px;font-weight:800;line-height:1.25}.plc small{display:block;margin-top:3px;font-size:14px;line-height:1.4;color:#ccd3f5;overflow-wrap:anywhere}.plc small strong{color:#fff;font-weight:750}.plc .ex{margin-top:10px;font-size:12.5px;text-align:center;color:#a9b2de}
@@ -97,7 +104,7 @@ ${limb("M6-22C16-16 14-6 10 2")}<ellipse cx="13" cy="4" rx="8" ry="5" fill="#fff
 .pl-i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 @keyframes pl-ride{0%,100%{transform:translate(-2px,2px) rotate(-1deg)}50%{transform:translate(3px,-4px) rotate(1deg)}}.sc .fl{transform-origin:146px 90px}@keyframes pl-dr{from{transform:translateX(-10px)}to{transform:translateX(12px)}}@keyframes pl-fm{from{transform:scaleX(.82)}to{transform:scaleX(1.06)}}@keyframes pl-gm{50%{transform:scale(1.09)}}@keyframes pl-tw{50%{opacity:.25}}@keyframes pl-ey{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}@keyframes pl-in{from{opacity:0}}@keyframes pl-up{from{opacity:0;transform:translateY(26px) scale(.96)}}@keyframes pl-spin{to{transform:rotate(360deg)}}
 #plo{--a:#7aa2ff;--b:#8b5cf6;position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;overflow:auto;overscroll-behavior:contain;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:radial-gradient(70% 60% at 50% 24%,color-mix(in srgb,var(--a) 26%,transparent),transparent 72%),#060922;color:#fff;font-family:inherit;animation:pl-in .25s}
-#plo.premium{--a:#00e5a8;--b:#ffd23f}#plo canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+#plo.premium{--a:#00e5a8;--b:#ffd23f}#plo.coins{--a:#ffc22e;--b:#ff8a3d}#plo .cn{display:block;font-size:58px;font-weight:850;line-height:1;letter-spacing:-.04em;color:#ffdc70;font-variant-numeric:tabular-nums;margin-bottom:6px}#plo canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 #plo .w{position:relative;z-index:2;width:min(420px,100%);text-align:center;animation:pl-up .5s cubic-bezier(.2,.9,.3,1)}
 #plo .x{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));z-index:4;display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:50%;background:#ffffff1a;color:#fff;cursor:pointer}#plo .x:hover{background:#ffffff30}
 #plo .pl-s{perspective:900px;margin:0 auto 22px;width:min(330px,86vw)}
@@ -151,10 +158,10 @@ ${limb("M6-22C16-16 14-6 10 2")}<ellipse cx="13" cy="4" rx="8" ry="5" fill="#fff
   }
   function card(c, me, who) {
     const x = C[c], i = x && x.i, d = `data-plink="${c}" data-me="${me ? 1 : ""}" data-w="${esc(who || "")}"`; if (!x || Date.now() - x.z > 19000) ask(c);
-    if (!i) return `<button type="button" class="plc wait" ${d} aria-label="Premium-Link wird geladen"><span class="t"></span><span class="c"><b>Moki</b><small>Lädt</small><span class="go">Lädt</span></span></button>`;
+    if (!i) return `<button type="button" class="plc wait" ${d} aria-label="Geschenk-Link wird geladen"><span class="t"></span><span class="c"><b>Moki</b><small>Lädt</small><span class="go">Lädt</span></span></button>`;
     const op = i.state === "open", t = i.tier || "basic", w = i.unit ? `<strong>${len2(i)}</strong>` : "";
     const h = i.state === "none" ? "Kein gültiger Gutschein" : i.mine ? "Das gehört jetzt dir" : op ? me ? "Dein Geschenk ist unterwegs" : "Du hast ein Geschenk!" : i.state === "used" ? "Schon ausgepackt" : i.state === "expired" ? "Leider zu spät" : "Zurückgezogen";
-    const b = i.state === "none" ? "Diesen Premium-Link gibt es nicht." : op ? me ? `Du verschenkst ${w}. Wer zuerst einlöst, bekommt es.` : `${who ? `<strong>${esc(who)}</strong> schenkt dir` : "Für dich:"} ${w}.` : i.mine ? `${w}, läuft bis ${date(i.until)}.` : `${w}`;
+    const b = i.state === "none" ? "Diesen Geschenk-Link gibt es nicht." : op ? me ? `Du verschenkst ${w}. Wer zuerst einlöst, bekommt ${COINS(i) ? "sie" : "es"}.` : `${who ? `<strong>${esc(who)}</strong> schenkt dir` : "Für dich:"} ${w}.` : i.mine ? COINS(i) ? `${w} sind auf deinem Konto.` : `${w}, läuft bis ${date(i.until)}.` : `${w}`;
     return `<button type="button" class="plc ${i.state === "none" ? "none" : t}${op ? "" : " off"}${i.mine ? " mine" : ""}" ${d}${op || i.mine ? "" : ' aria-disabled="true"'}><span class="t">${SC[i.state === "none" ? "nocode" : t]}</span><span class="c"><b>${h}</b><small>${b}</small>${i.state === "none" ? "" : `<span class="go">${op ? me ? "Ansehen" : "Annehmen" : i.mine ? I.ok + "Eingelöst" : OFF[i.state]}</span>`}${op && i.exp ? `<small class="ex">Noch ${left(i.exp).replace("Tagen", "Tage")} einlösbar</small>` : ""}</span></button>`;
   }
   const redraw = e => { const n = card(e.dataset.plink, e.dataset.me, e.dataset.w); if (e.outerHTML !== n) e.outerHTML = n; };
@@ -164,7 +171,7 @@ ${limb("M6-22C16-16 14-6 10 2")}<ellipse cx="13" cy="4" rx="8" ry="5" fill="#fff
     const l = [], seen = new Set(); const rest = String(t || "").replace(RX(), (all, a, u, path) => { if (l.length >= 3) return all; const [q, z] = cut(path), k = q || "/"; if (!seen.has(k)) { seen.add(k); l.push(embed(q, me, who)); } return a + " " + (z.length > 1 || /[!?]/.test(z) ? z : ""); }).replace(/\(\s*\)/g, " ").replace(/\s+/g, " ").replace(/ (?=[!?.,;:)])/g, "").trim();
     return l.length ? { rest: /[\p{L}\p{N}\p{S}!?]/u.test(rest) ? rest : "", html: l.join("") } : null;
   }
-  const plain = t => String(t || "").replace(RX(), (all, a, u, path) => { const q0 = cut(path)[0], q = window.MOKI_LOC && MOKI_LOC.toHash(q0) || q0, m = /#\/(?:play|g)\/([a-z0-9.-]+)/i.exec(q), g = m && G_(m[1].toLowerCase()); return a + (/#\/p\//.test(q) ? "Premium-Link" : g ? g.title : "Moki-Link") + cut(path)[1]; }).trim();
+  const plain = t => String(t || "").replace(RX(), (all, a, u, path) => { const q0 = cut(path)[0], q = window.MOKI_LOC && MOKI_LOC.toHash(q0) || q0, m = /#\/(?:play|g)\/([a-z0-9.-]+)/i.exec(q), g = m && G_(m[1].toLowerCase()); return a + (/#\/p\//.test(q) ? "Geschenk-Link" : g ? g.title : "Moki-Link") + cut(path)[1]; }).trim();
 
   // ---------- Einloesen ----------
   let o = null, raf = 0;
@@ -172,7 +179,7 @@ ${limb("M6-22C16-16 14-6 10 2")}<ellipse cx="13" cy="4" rx="8" ry="5" fill="#fff
   function close(keep) { if (!keep) { put(""); fest(""); } cancelAnimationFrame(raf); if (o) { const b = o._b; o.remove(); o = null; removeEventListener("keydown", key, true); if (b && b.isConnected) b.focus({ preventScroll: true }); } }
   function key(e) { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); } else if (e.key === "Tab" && o) { const l = [...o.querySelectorAll("button:not(:disabled)")], a = l[0], z = l[l.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } else e.stopPropagation(); }
   function shell(cls, face, body) {
-    const b = o ? o._b : document.activeElement; if (!o) { o = document.createElement("div"); o.id = "plo"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Premium-Link einlösen"); document.body.appendChild(o); addEventListener("keydown", key, true);
+    const b = o ? o._b : document.activeElement; if (!o) { o = document.createElement("div"); o.id = "plo"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Geschenk-Link einlösen"); document.body.appendChild(o); addEventListener("keydown", key, true);
       o.addEventListener("click", e => { const t = e.target.closest("[data-pl]"); if (e.target === o) return close(); if (t) act(t.dataset.pl, t); e.stopPropagation(); });
       o.addEventListener("pointermove", e => { const f = o.querySelector(".pl-c"); if (!f || e.pointerType === "touch") return; const r = f.getBoundingClientRect(), x = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)), y = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1)); f.style.cssText = `--ry:${(x * 11).toFixed(1)}deg;--rx:${(-y * 9).toFixed(1)}deg;--mx:${50 + x * 50}%;--my:${50 + y * 50}%`; }); }
     o._b = b; o.className = cls; o.innerHTML = `<button class="x" type="button" data-pl="x" aria-label="Schließen">${I.x}</button><div class="w"><div class="pl-s"><div class="pl-c"><div class="pl-f">${face}</div></div></div>${body}</div>`;
@@ -192,21 +199,23 @@ ${limb("M6-22C16-16 14-6 10 2")}<ellipse cx="13" cy="4" rx="8" ry="5" fill="#fff
   function paint() {
     const i = inf = C[cur].i; if (i.mine && fest() === cur) return won(i);
     if (i.state === "none") return shell("", SC.nocode, `<h2>Diesen Link gibt es nicht</h2><p class="p">Prüfe, ob du den ganzen Link geöffnet hast.</p>${btn("x", "Schließen")}`);
+    if (i.mine && COINS(i)) return shell(i.tier, face(i), `<h2>Den hast du schon eingelöst</h2><p class="p">${len(i)} sind auf deinem Konto.</p>${btn("shop", "Zum Shop")}`);
     if (i.mine) return shell(i.tier, face(i), `<h2>Den hast du schon eingelöst</h2><p class="p">${NAME[i.tier]} läuft bei dir bis ${hour(i.until)}.</p>${btn("page", "Zu meinem Premium")}`);
     if (i.state === "used" && !A.name && fest() === cur) return shell(i.tier, face(i), `<h2>Eingelöst</h2><p class="p">Melde dich an, dann ist alles da.</p>${btn("in", "Anmelden")}`);
     if (i.state !== "open") return shell("bad " + i.tier, face(i), `<h2>${OFF[i.state]}</h2><p class="p">${i.state === "used" ? "Jemand war schneller. Jeder Link geht nur ein einziges Mal." : i.state === "expired" ? "Die Zeit zum Einlösen ist vorbei." : "Dieser Link wurde zurückgezogen."}</p>${btn("x", "Schließen")}`);
-    const p = A.p || {}, ever = A.name && (p.dev || (p.prem && !p.until));
-    const head = `<h2>${len(i)} ${NAME[i.tier]}</h2>`;
+    const p = A.p || {}, ever = !COINS(i) && A.name && (p.dev || (p.prem && !p.until));
+    const head = `<h2>${len2(i)}</h2>`;
     if (!A.name) return shell(i.tier, face(i), `${head}<p class="p">Mit einem Moki-Konto kannst du den Link einlösen. Das Konto ist kostenlos, und der Link wartet hier auf dich.</p>${perks(i.tier)}${btn("up", "Konto erstellen")}${btn("in", "Ich habe schon ein Konto", 1)}`);
     if (ever) return shell(i.tier, face(i), `${head}<p class="p">Dein Konto hat Premium schon für immer. Der Link bleibt gültig, du kannst ihn verschenken.</p>${btn("copy", I.copy + "Link kopieren")}`);
-    const add = i.tier === "premium" ? p.prem ? `Dein Premium läuft noch bis ${date(p.until)}. Die Zeit kommt oben drauf.` : p.basic ? "Dein Basic macht solange Pause und läuft danach weiter." : "" : p.prem ? `Basic startet, wenn dein Premium am ${date(p.until)} endet.` : p.basic ? `Dein Basic läuft noch bis ${date(p.buntil)}. Die Zeit kommt oben drauf.` : "";
-    shell(i.tier, face(i), `${head}${add ? `<p class="p">${add}</p>` : ""}${perks(i.tier)}${btn("go", "Jetzt einlösen")}<p class="n">Geht an dein Konto ${esc(A.name)}. Endet von allein, kostet nichts.${i.exp ? " Einlösbar bis " + hour(i.exp) + "." : ""}</p><p class="e" role="alert"></p>`);
+    const add = COINS(i) ? "Für den Moki Shop. Du kannst sie sofort ausgeben." : i.tier === "premium" ? p.prem ? `Dein Premium läuft noch bis ${date(p.until)}. Die Zeit kommt oben drauf.` : p.basic ? "Dein Basic macht solange Pause und läuft danach weiter." : "" : p.prem ? `Basic startet, wenn dein Premium am ${date(p.until)} endet.` : p.basic ? `Dein Basic läuft noch bis ${date(p.buntil)}. Die Zeit kommt oben drauf.` : "";
+    shell(i.tier, face(i), `${head}${add ? `<p class="p">${add}</p>` : ""}${perks(i.tier)}${btn("go", "Jetzt einlösen")}<p class="n">Geht an dein Konto ${esc(A.name)}. ${COINS(i) ? "Kostet nichts." : "Endet von allein, kostet nichts."}${i.exp ? " Einlösbar bis " + hour(i.exp) + "." : ""}</p><p class="e" role="alert"></p>`);
   }
   async function act(k, b) {
     if (k === "x") return close(); if (k === "again") return open(cur);
     if (k === "up" || k === "in") { const c = cur; close(true); put(c); return A.auth(k); }
     if (k === "copy") { try { await navigator.clipboard.writeText(BASE + cur); b.innerHTML = I.ok + "Kopiert"; } catch (e) { b.textContent = "Kopieren geht hier nicht"; } return; }
     if (k === "page" || k === "look" || k === "prof") { close(); document.querySelectorAll('.n-ov [data-a="close"]').forEach((e, n) => { if (!n) e.click(); }); if (k === "prof") return S.edit({ tab: "frame" }); return window.MOKI_PREMIUM && MOKI_PREMIUM.page(k === "look" ? "look" : "over"); }
+    if (k === "shop") { close(); document.querySelectorAll('.n-ov [data-a="close"]').forEach((e, n) => { if (!n) e.click(); }); location.hash = "#/shop"; return; }
     if (k !== "go") return;
     b.disabled = true; b.innerHTML = '<i class="sp"></i>Wird eingelöst'; fest(cur); let r; try { r = await A.call("moki_link_redeem", { p_code: cur }); } catch (e) { r = { err: "net" }; }
     if (!o) { A.refresh(); return; }
@@ -214,10 +223,16 @@ ${limb("M6-22C16-16 14-6 10 2")}<ellipse cx="13" cy="4" rx="8" ry="5" fill="#fff
     if (r.ok) { C[cur] = { i: Object.assign({}, inf, { state: "used", mine: true, until: r.until }), z: Date.now() }; document.querySelectorAll(`[data-plink="${cur}"]`).forEach(redraw); await A.refresh(); if (o) won(r); return; }
     if (["used", "revoked", "expired", "none"].includes(r.err)) { C[cur] = { i: r.err === "none" ? { state: "none" } : Object.assign({}, inf, { state: r.err }), z: Date.now() }; return paint(); }
     if (r.err === "have") { await A.refresh(); if (o) paint(); return; }
-    b.disabled = false; b.textContent = "Jetzt einlösen"; const e = o.querySelector(".e"); if (e) e.textContent = r.err === "session" ? "Bitte melde dich neu an." : r.err === "ban" ? "Dein Konto ist gerade gesperrt." : r.err === "long" ? "Du hast schon Zeit für viele Jahre. Verschenk den Link lieber." : "Keine Verbindung. Der Link ist noch gültig, versuch es nochmal.";
+    b.disabled = false; b.textContent = "Jetzt einlösen"; const e = o.querySelector(".e"); if (e) e.textContent = r.err === "session" ? "Bitte melde dich neu an." : r.err === "ban" ? "Dein Konto ist gerade gesperrt." : r.err === "long" ? COINS(inf || {}) ? "Mehr Münzen passen nicht auf dein Konto." : "Du hast schon Zeit für viele Jahre. Verschenk den Link lieber." : "Keine Verbindung. Der Link ist noch gültig, versuch es nochmal.";
   }
   function won(r) {
-    put(""); setTimeout(() => fest(""), 4000);   // startet Moki gerade neu (erste Anmeldung), geht die Feier danach weiter
+    put(""); setTimeout(() => fest(""), 4000);
+    if (COINS(r)) {   // Münzen: die Zahl zählt hoch
+      shell("coins done", SC.coins, `<h2><span class="cn" aria-label="${nf(r.n)}">0</span>${r.n === 1 ? "Münze gehört dir" : "Münzen gehören dir"}</h2><p class="p">${r.bal != null ? `Auf deinem Konto sind jetzt ${nf(r.bal)}.` : "Sie sind schon auf deinem Konto."}</p>${btn("shop", "Zum Shop")}${btn("x", "Später", 1)}`);
+      const e = o.querySelector(".cn"), t0 = performance.now(), D = matchMedia("(prefers-reduced-motion:reduce)").matches ? 1 : 1300, f = t => { if (!e.isConnected) return; const q = Math.min(1, Math.max(0, t - t0) / D); e.textContent = nf(Math.round(r.n * (1 - Math.pow(1 - q, 3)))); if (q < 1) requestAnimationFrame(f); }; requestAnimationFrame(f);
+      try { if (window.MOKI_COINS) MOKI_COINS(); } catch (x) {} return;
+    }
+       // startet Moki gerade neu (erste Anmeldung), geht die Feier danach weiter
     shell(r.tier + " done", SC[r.tier], `<h2>${r.later ? "Gutgeschrieben" : "Viel Spaß damit!"}</h2><p class="p">${r.later ? `Basic startet nach deinem Premium und läuft bis ${hour(r.until)}.` : `${NAME[r.tier]} ist jetzt aktiv und läuft bis ${hour(r.until)}. Danach endet es von allein.`}</p>${btn("prof", "Rahmen aussuchen")}${btn("look", "Farben und Hintergrund wählen", 1)}`);
     burst(r.tier === "premium" ? ["#00e5a8", "#7dffd9", "#ffd23f", "#fff3b0", "#ffffff"] : ["#7aa2ff", "#b4d0ff", "#8b5cf6", "#d9ccff", "#ffffff"]);
   }
