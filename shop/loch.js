@@ -1,4 +1,4 @@
-// Rahmen "Schwarzes Loch". Ein gemeinsamer WebGL-Zeichner fuer alle Stellen auf der Seite; jede Stelle ist nur eine Kopie davon.
+// Rahmen "Schwarzes Loch" (Technik: shop/glrahmen.js)
 // Laengen im Bild: 1 = Rand des Profilbilds. Im Raum: 1 = Ereignishorizont; der Schatten eines Schwarzen Lochs ist 2,598-mal so gross.
 const LOCH = window.MOKI_LOCH = (() => {
   "use strict";
@@ -65,33 +65,10 @@ void main(){
   col*=1.12;col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);float lum=max(col.r,max(col.g,col.b));al=clamp(max(al,lum*smoothstep(${EXT.toFixed(2)},2.05,R0)),0.,1.);float cut=1.-smoothstep(2.22,${(EXT - .01).toFixed(2)},R0);
   gl_FragColor=vec4(min(col,vec3(1.))*cut,al*cut);
 }`;
-  let cv, gl, U, W = 0, ok = null; const places = new Set(), CY = 12.5;
-  function init() {
-    if (ok !== null) return ok; cv = document.createElement("canvas"); gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true, powerPreference: "low-power" }); if (!gl) return ok = false; cv.addEventListener("webglcontextlost", e => { e.preventDefault(); ok = null; W = 0; c0 = false; });
-    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    try { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}")); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const l = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0); U = {}; ["T", "Q", "EV", "KIND", "JET", "RES"].forEach(n => { U[n] = gl.getUniformLocation(p, n); }); ok = true; } catch (e) { console.warn("Schwarzes Loch", e.message); ok = false; }
-    return ok;
-  }
+  const CY = 12.5;
   // t in Sekunden. Ablauf: 12,5 s je Runde; ein Planet faellt hinein (0 bis 7,4 s), dann Welle; jede dritte Runde Strahlen an den Polen
-  function render(t, size) {
-    if (!init()) return false; if (W !== size) { W = cv.width = cv.height = size; gl.viewport(0, 0, size, size); }
+  return glRahmen({ cls: "lo-c", fs: [FS], un: ["T", "Q", "EV", "KIND", "JET", "RES"], EXT, CY, set(gl, U, t, size) {
     const n = Math.floor(t / CY), c = t - n * CY, e = c < .6 ? -1 : c < 7.4 ? (c - .6) / 6.8 : c < 9.4 ? 1 + (c - 7.4) / 2 : -1, j = n % 3 === 2 && c > 7.5 ? Math.min(1, (c - 7.5) * 3) * Math.max(0, Math.min(1, (11.6 - c) / 1.4)) : 0;
-    gl.uniform1f(U.T, t % 900); gl.uniform1f(U.Q, size > 260 ? 1 : 1.25); gl.uniform1f(U.EV, e); gl.uniform1f(U.KIND, n % 3); gl.uniform1f(U.JET, j); gl.uniform2f(U.RES, size, size); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
-  }
-  // ---------- Stellen auf der Seite: jede <canvas class="lo-c"> wird von allein gefunden und bekommt eine Kopie ----------
-  let run = false, t0 = performance.now() - 900, last = 0, prev = 0, slow = 0, q = 1, fixed = null; const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, live = document.getElementsByClassName("lo-c");
-  const copy = c => { const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(c.clientWidth * d); if (!w || !W) return; if (c.width !== w) c.width = c.height = w; const x = c.getContext("2d"); x.clearRect(0, 0, w, w); x.imageSmoothingQuality = "high"; x.drawImage(cv, 0, 0, w, w); };
-  function frame(now) {
-    places.forEach(c => { if (!c.isConnected) { places.delete(c); if (io) io.unobserve(c); } }); if (!places.size) { run = false; return; } requestAnimationFrame(frame); if (document.hidden) { prev = 0; return; }
-    const game = document.documentElement.classList.contains("player-open"); let big = 0; places.forEach(c => { c._go = c._on && (!game || !!c.closest(".n-ov,.modal")); if (c._go) big = Math.max(big, c.clientWidth); }); if (!big) { prev = 0; return; }
-    const d = prev ? now - prev : 16; prev = now; if (d < 400) { slow = slow * .95 + d * .05; if (slow > 34 && q > .4) { q *= .72; slow = 18; } }   // Geraet kommt nicht mit: kleiner rechnen
-    if (calm && c0 || now - last < (q < .6 ? 48 : big < 150 ? 30 : 0)) { places.forEach(c => { if (c._go && !c._dr) { copy(c); c._dr = 1; } }); return; } last = now;
-    const s = Math.max(96, Math.min(576, Math.round(big * Math.min(devicePixelRatio || 1, 2) * q / 16) * 16)); if (!render(fixed != null ? fixed : calm ? 3 : Math.max(0, (now - t0) / 1000), s)) return; c0 = true; places.forEach(c => { if (c._go) { copy(c); c._dr = 1; } });
-  }
-  let c0 = false; const io = "IntersectionObserver" in window ? new IntersectionObserver(l => l.forEach(e => { e.target._on = e.isIntersecting; })) : null;
-  function add(c) { if (places.has(c)) return; if (!init()) return c.classList.add("no"); c._on = true; if (io) io.observe(c); places.add(c); if (c0) copy(c); if (!run) { run = true; requestAnimationFrame(frame); } }
-  const find = () => { for (let i = 0; i < live.length; i++) if (!places.has(live[i]) && !live[i].classList.contains("no")) add(live[i]); };
-  new MutationObserver(() => { if (live.length) find(); }).observe(document.documentElement, { childList: true, subtree: true });
-  setTimeout(find, 0);
-  return { add, render, EXT, CY, clock: () => fixed != null ? fixed : calm ? 3 : Math.max(0, (performance.now() - t0) / 1000), now: () => (performance.now() - t0) / 1000, ok: init, canvas: () => cv, freeze: t => { fixed = t; }, seek: t => { t0 = performance.now() - t * 1000; } };
+    gl.uniform1f(U.T, t % 900); gl.uniform1f(U.Q, size > 260 ? 1 : 1.25); gl.uniform1f(U.EV, e); gl.uniform1f(U.KIND, n % 3); gl.uniform1f(U.JET, j); gl.uniform2f(U.RES, size, size);
+  } });
 })();
