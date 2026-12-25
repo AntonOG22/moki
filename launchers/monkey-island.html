@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monkey Island</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d14; color: #e9e4d4; font: 16px system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #bar { flex: 0 0 auto; display: flex; justify-content: flex-end; padding: 6px 12px; background: #0b0d14; }
+  #moki-back {
+    padding: 9px 16px; border-radius: 999px;
+    background: linear-gradient(90deg, #00e5a8, #ffd23f);
+    color: #04201a; font: 800 14px "Segoe UI", system-ui, sans-serif;
+    text-decoration: none; box-shadow: 0 3px 12px rgba(0, 0, 0, .5); opacity: .92;
+  }
+  #moki-back:hover { opacity: 1; transform: scale(1.05); }
+  #monkey { flex: 1 1 auto; min-height: 0; }
+</style>
+</head>
+<body>
+<div id="bar"><a id="moki-back" href="https://mokiorg.netlify.app">&larr; Back to Moki</a></div>
+<div id="monkey"></div>
+<script>
+// Monkey Island: Die Spieldateien (spiel.js, Emulator, monkey1.zip) liegen in einem PRIVATEN GitHub-Repo.
+// Der Spieler gibt seinen eigenen GitHub-Key ein; er bleibt nur im Browser (localStorage).
+// Hier das eigene Repo eintragen (Format "owner/repo"), Zweig und Ordner bei Bedarf anpassen.
+(function(){
+ var REPO='DEIN-NAME/DEINE-REPO', ZWEIG='main', ORDNER='';
+ var box=document.getElementById('monkey'),K='monkey-github-key';
+ function laden(name){return fetch('https://api.github.com/repos/'+REPO+'/contents/'+ORDNER+name+'?ref='+encodeURIComponent(ZWEIG),{headers:{Accept:'application/vnd.github.raw+json',Authorization:'Bearer '+localStorage.getItem(K)}})}
+ function fragen(meldung){box.innerHTML='<form style="padding:24px;max-width:26em;margin:auto"><p></p><input type="password" aria-label="GitHub-Key" placeholder="GitHub-Key" autocomplete="off" required style="font-size:16px;padding:12px;width:100%;box-sizing:border-box"><button style="font-size:16px;padding:12px 20px;margin-top:12px">Weiter</button></form>';
+  box.querySelector('p').textContent=meldung;box.querySelector('form').onsubmit=function(e){e.preventDefault();localStorage.setItem(K,box.querySelector('input').value.trim());los()}}
+ async function los(){if(!localStorage.getItem(K))return fragen('GitHub-Key eingeben. Er bleibt nur in diesem Browser.');
+  box.textContent='Wird geladen …';var r;try{r=await laden('spiel.js')}catch(e){box.textContent='Keine Verbindung zu GitHub.';return}
+  if(!r.ok){if(r.status==401)localStorage.removeItem(K);return fragen(r.status==401?'Der Key ist ungültig oder abgelaufen.':'Nicht gefunden oder kein Zugriff ('+r.status+'). Stimmen Repo-Name, Zweig und Key?')}
+  window.MI_OPTIONEN={laden:laden};var s=document.createElement('script');s.textContent=await r.text();document.head.appendChild(s);box.textContent='';MonkeyStart(box)}
+ los();
+})();
+</script>
+</body>
+</html>
