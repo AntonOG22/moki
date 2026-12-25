@@ -79,7 +79,7 @@ void main(){
     gl.uniform1f(U.T, t % 900); gl.uniform1f(U.Q, size > 260 ? 1 : 1.25); gl.uniform1f(U.EV, e); gl.uniform1f(U.KIND, n % 3); gl.uniform1f(U.JET, j); gl.uniform2f(U.RES, size, size); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
   }
   // ---------- Stellen auf der Seite: jede <canvas class="lo-c"> wird von allein gefunden und bekommt eine Kopie ----------
-  let run = false, t0 = 0, last = 0, prev = 0, slow = 0, q = 1, fixed = null; const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, live = document.getElementsByClassName("lo-c");
+  let run = false, t0 = performance.now() - 900, last = 0, prev = 0, slow = 0, q = 1, fixed = null; const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, live = document.getElementsByClassName("lo-c");
   const copy = c => { const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(c.clientWidth * d); if (!w || !W) return; if (c.width !== w) c.width = c.height = w; const x = c.getContext("2d"); x.clearRect(0, 0, w, w); x.imageSmoothingQuality = "high"; x.drawImage(cv, 0, 0, w, w); };
   function frame(now) {
     places.forEach(c => { if (!c.isConnected) { places.delete(c); if (io) io.unobserve(c); } }); if (!places.size) { run = false; return; } requestAnimationFrame(frame); if (document.hidden) { prev = 0; return; }
@@ -89,8 +89,9 @@ void main(){
     const s = Math.max(96, Math.min(576, Math.round(big * Math.min(devicePixelRatio || 1, 2) * q / 16) * 16)); if (!render(fixed != null ? fixed : calm ? 3 : Math.max(0, (now - t0) / 1000), s)) return; c0 = true; places.forEach(c => { if (c._go) { copy(c); c._dr = 1; } });
   }
   let c0 = false; const io = "IntersectionObserver" in window ? new IntersectionObserver(l => l.forEach(e => { e.target._on = e.isIntersecting; })) : null;
-  function add(c) { if (places.has(c)) return; if (!init()) return c.classList.add("no"); c._on = true; if (io) io.observe(c); places.add(c); if (c0) copy(c); if (!run) { run = true; t0 = t0 || performance.now() - 900; requestAnimationFrame(frame); } }
+  function add(c) { if (places.has(c)) return; if (!init()) return c.classList.add("no"); c._on = true; if (io) io.observe(c); places.add(c); if (c0) copy(c); if (!run) { run = true; requestAnimationFrame(frame); } }
   const find = () => { for (let i = 0; i < live.length; i++) if (!places.has(live[i]) && !live[i].classList.contains("no")) add(live[i]); };
   new MutationObserver(() => { if (live.length) find(); }).observe(document.documentElement, { childList: true, subtree: true });
-  return { add, render, EXT, CY, now: () => (performance.now() - t0) / 1000, ok: init, canvas: () => cv, freeze: t => { fixed = t; }, seek: t => { t0 = performance.now() - t * 1000; } };
+  setTimeout(find, 0);
+  return { add, render, EXT, CY, clock: () => fixed != null ? fixed : calm ? 3 : Math.max(0, (performance.now() - t0) / 1000), now: () => (performance.now() - t0) / 1000, ok: init, canvas: () => cv, freeze: t => { fixed = t; }, seek: t => { t0 = performance.now() - t * 1000; } };
 })();
