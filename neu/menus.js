@@ -115,7 +115,7 @@
     return [...w.querySelectorAll("[data-tip]")].find(x => { const r = x.getBoundingClientRect(); return r.width && e.clientX > r.left - 5 && e.clientX < r.right + 5 && e.clientY > r.top - 9 && e.clientY < r.bottom + 9; }) || null;
   };
   const tipAt = e => {
-    if (e.pointerType === "touch" || Date.now() - tipP < 1000) return; const b = tipHit(e);
+    if (e.pointerType === "touch" || Date.now() - tipP < 1000 || !matchMedia("(any-hover:hover)").matches) return; const b = tipHit(e);
     if (b) { clearTimeout(tipT); tipT = 0; if (b !== tipB) tipOn(b); } else if (tipB && !tipT) tipT = setTimeout(tipOff, 450);
   };
   document.addEventListener("pointerover", tipAt); document.addEventListener("pointermove", tipAt, { passive: true }); document.documentElement.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") tipOff(); });
