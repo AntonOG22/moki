@@ -4292,7 +4292,7 @@ function drawToasts(){
    ===================================================================== */
 function adminFreigeschaltet(){
   // Nur Moki-Konten, die der Server bestaetigt hat. Ausserhalb von Moki immer false.
-  try{ var a=window.parent&&window.parent!==window&&window.parent.MOKI_ACC; return !!(a&&a.admin); }catch(e){ return false; }
+  try{ var a=window.parent&&window.parent!==window&&window.parent.MOKI_ACC; return !!(a&&(a.admin||a.flucht)); }catch(e){ return false; }
 }
 const ADM={god:false,startStars:0,timeScale:1,forceEvent:null,unlock:false};
 const EVENT_NAMES={money:'Geldtransporter',blitz:'Blitzer',works:'Baustelle',gold:'Goldrausch',ramps:'Rampenpark',convoy:'Polizei-Konvoi',boss:'Panzerwagen'};

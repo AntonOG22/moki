@@ -12,7 +12,7 @@
   const J = { get(k, d) { try { const v = JSON.parse(LS.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { LS.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const toast = msg => { if (typeof mtoast === "function") mtoast(msg); };
-  let isAdmin = false, isOwner = false; const setAdmin = (v, o) => { v = !!v; o = !!o; if (v !== isAdmin || o !== isOwner) { isAdmin = v; isOwner = o; try { dispatchEvent(new Event("moki-priv")); } catch (e) {} } };
+  let isAdmin = false, isOwner = false, isFlucht = false; const setAdmin = (v, o, f) => { v = !!v; o = !!o; isFlucht = !!f; if (v !== isAdmin || o !== isOwner) { isAdmin = v; isOwner = o; try { dispatchEvent(new Event("moki-priv")); } catch (e) {} } };
      // nur im Speicher, wird vom Server bestaetigt (nicht aus localStorage gelesen)
   let acct = J.get(KEY, null), snap = J.get(SNAP, {}), seq = +LS.getItem(SEQ) || 0, busy = false, lastPush = 0, lastRun = 0, nextPull = 0, hold = 0, holdN = 0, warned = false, sent = [];
   const SKIP = {};
@@ -156,7 +156,7 @@
     if (!acct) return 0;
     const w = await rpc("moki_acc_who", { p_token: acct.token });
     if (w.err === "session") { logoutLocal(); toast("Du wurdest abgemeldet. Bitte melde dich neu an."); return 0; }
-    setAdmin(w.admin, w.owner); acct.name = w.name; acct.bytes = w.bytes; acct.quota = w.quota || acct.quota; setProf(w); J.set(KEY, acct); renderBtn();
+    setAdmin(w.admin, w.owner, w.flucht); acct.name = w.name; acct.bytes = w.bytes; acct.quota = w.quota || acct.quota; setProf(w); J.set(KEY, acct); renderBtn();
     if (!(w.seq > seq)) return 0;
     const r = await rpc("moki_sync_pull", { p_token: acct.token, p_since: seq });
     if (!r.ok) return 0;
@@ -235,7 +235,7 @@
       <div class="acts amenu"><button class="btn" type="button" data-a="close">Schließen</button><button class="btn" type="button" id="ac-save">Jetzt sichern</button><button class="btn" type="button" id="ac-out">Abmelden</button><button class="btn" type="button" id="ac-del">Konto löschen</button></div>`;
   }
   function signedIn(r, mode) {
-    setAdmin(r.admin, r.owner); acct = { name: r.name, token: r.token, bytes: r.bytes || 0, quota: r.quota || 20000000 }; J.set(KEY, acct); seq = 0; LS.setItem(SEQ, "0"); snap = {}; J.set(SNAP, snap);
+    setAdmin(r.admin, r.owner, r.flucht); acct = { name: r.name, token: r.token, bytes: r.bytes || 0, quota: r.quota || 20000000 }; J.set(KEY, acct); seq = 0; LS.setItem(SEQ, "0"); snap = {}; J.set(SNAP, snap);
     renderBtn(); try { dispatchEvent(new Event("moki-acc")); } catch (e) {} toast(mode === "in" ? "Angemeldet als " + r.name : "Konto erstellt. Willkommen, " + r.name + "!"); hold = 0; warned = false; sync({ deep: true, first: true, force: true });
   }
   function authDialog(tab) {
@@ -278,5 +278,6 @@
     save: async () => { for (let i = 0; busy && i < 60; i++) await new Promise(r => setTimeout(r, 250)); if (!acct || busy) return false; warned = false; hold = 0; await sync({ deep: true, force: true }); return !hold; },
     logout: async () => { try { await rpc("moki_acc_logout", { p_token: acct.token }); } catch (e) {} logoutLocal(); },
     del: async pw => { try { const r = await rpc("moki_acc_delete", { p_token: acct.token, p_pw: pw }); if (r.ok) { logoutLocal(); return "ok"; } return r.err === "bad" ? "bad" : "session"; } catch (e) { return "net"; } },
-    html: { auth: authHtml, menu: menuHtml }, get name() { return acct && acct.name; }, get admin() { return !!(acct && isAdmin); }, get owner() { return !!(acct && isOwner); }, sync: () => sync({ deep: true, force: true }) };
+    html: { auth: authHtml, menu: menuHtml }, get name() { return acct && acct.name; }, get admin() { return !!(acct && isAdmin); }, get owner() { return !!(acct && isOwner); }, get flucht() { return !!(acct && isFlucht); },   // flucht: Admin-Menue nur in Flucht!
+     sync: () => sync({ deep: true, force: true }) };
 })();

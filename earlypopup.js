@@ -36,7 +36,7 @@
   }
   function check() {
     try {
-      const A = window.MOKI_ACC; if (!A || !A.name || !(A.prem || A.admin) || el) return;
+      const A = window.MOKI_ACC; if (!A || !A.name || !(A.prem || A.owner) || el) return;
       const seen = jget(), gs = list().filter(g => !seen.includes(g.id)); if (!gs.length) return;
       if (/^#\/(spiel|geschenk|play)\//.test(location.hash)) return;
       show(list().filter(g => games_ok(g)));

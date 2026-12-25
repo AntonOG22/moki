@@ -368,7 +368,7 @@ function releasedPrivate(pg) {   // ab dem Veroeffentlichungstag (deutsche Zeit)
 function privateOk(id) {
   try { const pg = (window.MOKI_PRIVATE_GAMES || []).find(p => p.id === id); if (pg && pg.access !== "owner" && releasedPrivate(pg)) return "public"; } catch (e) {}
   try { const pg0 = (window.MOKI_PRIVATE_GAMES || []).find(q => q.id === id); if (pg0 && pg0.access === "owner") return window.MOKI_ACC && window.MOKI_ACC.owner ? "admin" : ""; } catch (e) {}   // nur der Besitzer: auch kein Adventskalender, kein Geschenk, keine Freigabe per Datum
-  try { const pgp = (window.MOKI_PRIVATE_GAMES || []).find(q => q.id === id); if (pgp && (pgp.access === "premium" || pgp.early)) { if (window.MOKI_ACC && (window.MOKI_ACC.prem || window.MOKI_ACC.admin)) return "premium"; return ""; } } catch (e) {}   // Premium: exklusiv oder Frühzugang (nach dem Veröffentlichungstag für alle)
+  try { const pgp = (window.MOKI_PRIVATE_GAMES || []).find(q => q.id === id); if (pgp && (pgp.access === "premium" || pgp.early)) { if (window.MOKI_ACC && (window.MOKI_ACC.prem || window.MOKI_ACC.owner)) return "premium"; return ""; } } catch (e) {}   // Premium: exklusiv oder Frühzugang (nach dem Veröffentlichungstag für alle)
   try { if (window.MOKI_ACC && window.MOKI_ACC.admin) return "admin"; } catch (e) {}
   try { if (window.MOKI_GIFT_OK === id) return "gift"; if (window.MOKI_XMAS_PRIVATE_OK && window.MOKI_XMAS_PRIVATE_OK(id)) return "xmas"; } catch (e) {}
   return "";
