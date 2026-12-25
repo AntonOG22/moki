@@ -1,5 +1,6 @@
 // Rahmen "Portal" (Technik: shop/glrahmen.js): ein Riss in der Luft hinter dem Profilbild. Dahinter fliegt eine Kamera durch vier 3D-Welten, alle 9 s eine andere.
 // Laengen: 1 = Rand des Profilbilds. Jede Welt ist ein eigenes Programm (WORLD 0 Lava, 1 Riff, 2 Stadt, 3 Himmelsinseln).
+let WELTEN;   // die Welten benutzt auch der Hintergrund shop/bruch.js
 const PORTAL = window.MOKI_PORTAL = (() => {
   "use strict";
   const EXT = 2.36, WT = 9, CY = WT * 4;
@@ -109,6 +110,7 @@ void main(){
   vec4 fr=front(p,R0);vec3 fc=tone(fr.rgb);col=mix(col,fc/max(fr.a,.001),0.)*(1.-fr.a)+fc;al=al+fr.a*(1.-al);
   float cut=1.-smoothstep(2.12,${(EXT - .01).toFixed(2)},R0);gl_FragColor=vec4(min(col,vec3(1.))*cut,clamp(al,0.,1.)*cut);
 }`;
+  WELTEN = { HEAD, W: [W0, W1, W2, W3], WT };
   return glRahmen({ cls: "po-c", fs: [W0, W1, W2, W3].map(w => HEAD + w + MAIN), un: ["T", "O", "F", "CL", "RES"], EXT, CY, max: 448, pick: t => Math.floor(t / WT) % 4, set(gl, U, t, size) {
     const c = t % WT, u = Math.min(1, c / .95), o = c > WT - .6 ? Math.pow(Math.max(0, (WT - c) / .6), 1.6) : u >= 1 ? 1 : 1 - Math.pow(1 - u, 3) * Math.cos(u * 5.2);
     gl.uniform1f(U.T, t % 720 + 3); gl.uniform1f(U.O, o); gl.uniform1f(U.F, Math.exp(-c * 3.4) + Math.max(0, 1 - (WT - c) / .5) * .7); gl.uniform1f(U.CL, c); gl.uniform2f(U.RES, size, size);
