@@ -56,7 +56,7 @@
       });
     }
     const save = ms => { clearTimeout(tm); tm = setTimeout(save1, ms || 350); };
-    const opt = (k, v, inner, cls, lab) => `<button type="button" class="${cls || ""}${free[k](v) ? "" : " lk"}" data-pk="${k}" data-v="${esc(v)}" aria-pressed="${st[k] === v}"${lab ? ` aria-label="${esc(lab)}"` : ""}>${inner}${free[k](v) ? "" : lockI()}</button>`;
+    const opt = (k, v, inner, cls, lab) => `<button type="button" class="${cls || ""}${free[k](v) ? "" : " lk"}" data-pk="${k}" data-v="${esc(v)}" aria-pressed="${st[k] === v && !(window.MOKI_SHOPX && (A().p && A().p.wear || {})[k])}"${lab ? ` aria-label="${esc(lab)}"` : ""}>${inner}${free[k](v) ? "" : lockI()}</button>`;
     const fr = l => `<div class="p-frs">${l.map(f => opt("frame", f.id, `${s.avatar(obj({ frame: f.id, wear: null }), 62)}<span>${esc(f.n)}</span>`)).join("")}</div>`;
     const PAN = {
       avatar: () => { const own = /^p:/.test(st.avatar); return `<div class="p-own">${s.avatar(obj(own ? { frame: "", wear: null } : { avatar: "", frame: "", wear: null }), 64)}<div><b>Eigenes Bild</b><span>${own ? "Dein Bild ist aktiv. Wählst du unten etwas anderes, wird es gelöscht." : "Lade ein eigenes Bild hoch. Es wird vorher geprüft."}</span></div><button class="n-b${own ? "" : " go"}" type="button" data-pu>${own ? "Ändern" : "Hochladen"}</button></div><h3>Symbole</h3><div class="p-avs">${["", ...(a.claude ? ["i:claude"] : []), ...(a.dev ? ["i:dev"] : []), ...s.AVATARS.map(x => "i:" + x)].map((v, i) => opt("avatar", v, s.avatar({ name, avatar: v }, 68), "", v ? "Symbol " + i : "Anfangsbuchstabe")).join("")}</div>`; },
@@ -78,7 +78,7 @@
     });
     b.addEventListener("input", e => { if (e.target.id !== "p-bio") return; st.bio = e.target.value; $("#p-n", b).textContent = st.bio.length + " / 140"; const p = $(".p-bio", card); p.textContent = st.bio || "Schreib etwas über dich, dann steht es hier."; p.classList.toggle("none", !st.bio); save(900); });
     if (typeof opts.frame === "string" && free.frame(opts.frame)) { st.frame = opts.frame; save(); }
-    const onSh = () => { if (!b.isConnected) return removeEventListener("moki-bdshow", onSh); if (R && BD) R.bd = BD; paintCard(); if (tab === "bad") { const y = pan.scrollTop; paintTab(); pan.scrollTop = y; } }; addEventListener("moki-bdshow", onSh);
+    const onSh = () => { if (!b.isConnected) return removeEventListener("moki-bdshow", onSh); if (R && BD) R.bd = BD; paintCard(); if (["bad", "frame", "name"].includes(tab)) { const y = pan.scrollTop; paintTab(); pan.scrollTop = y; } }; addEventListener("moki-bdshow", onSh);
     paintCard(); paintTab(); status(); if (BD && Date.now() - bdT > 15000) bdLoad().then(d => { if (d) onSh(); });
     getProf(name).then(r => { if (b.isConnected && r && r.ok) { R = r; paintCard(); } });
   }
