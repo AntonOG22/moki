@@ -26,7 +26,7 @@
 // Der Spieler gibt seinen eigenen GitHub-Key ein; er bleibt nur im Browser (localStorage).
 // Hier das eigene Repo eintragen (Format "owner/repo"), Zweig und Ordner bei Bedarf anpassen.
 (function(){
- var REPO='DEIN-NAME/DEINE-REPO', ZWEIG='main', ORDNER='';
+ var REPO='AntonOG22/moki-privat', ZWEIG='main', ORDNER='';
  var box=document.getElementById('monkey'),K='monkey-github-key';
  function laden(name){return fetch('https://api.github.com/repos/'+REPO+'/contents/'+ORDNER+name+'?ref='+encodeURIComponent(ZWEIG),{headers:{Accept:'application/vnd.github.raw+json',Authorization:'Bearer '+localStorage.getItem(K)}})}
  function fragen(meldung){box.innerHTML='<form style="padding:24px;max-width:26em;margin:auto"><p></p><input type="password" aria-label="GitHub-Key" placeholder="GitHub-Key" autocomplete="off" required style="font-size:16px;padding:12px;width:100%;box-sizing:border-box"><button style="font-size:16px;padding:12px 20px;margin-top:12px">Weiter</button></form>';
