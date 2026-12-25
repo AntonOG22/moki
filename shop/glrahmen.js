@@ -1,7 +1,7 @@
 // Gemeinsame Technik fuer live berechnete Rahmen (Schwarzes Loch, Portal). Je Rahmen ein WebGL-Zeichner; jede <canvas class="cls"> auf der Seite ist nur eine Kopie davon.
 // fs = Liste von Fragment-Programmen (erst uebersetzt, wenn gebraucht), un = Namen der Uniforms, set(gl, U, t, size) stellt sie ein, pick(t) waehlt das Programm.
 const GL_T0 = performance.now() - 900;
-function glRahmen({ cls, fs, un, set, pick = () => 0, max = 576, EXT, CY }) {
+function glRahmen({ cls, fs, un, set, pick = () => 0, max = 576, ss = 1, EXT, CY }) {
   let cv, gl, P = [], W = 0, ok = null, warm = false, t0 = GL_T0; const places = new Set();
   // Uebersetzen anstossen, ohne auf das Ergebnis zu warten; geprueft wird erst beim ersten Benutzen
   function start(i) {
@@ -30,7 +30,7 @@ function glRahmen({ cls, fs, un, set, pick = () => 0, max = 576, EXT, CY }) {
     const game = document.documentElement.classList.contains("player-open"); let big = 0; places.forEach(c => { c._go = c._on && (!game || !!c.closest(".n-ov,.modal")); if (c._go) big = Math.max(big, c.clientWidth); }); if (!big) { prev = 0; return; }
     const d = prev ? now - prev : 16; prev = now; if (d < 400) { slow = slow * .95 + d * .05; if (slow > 34 && q > .4) { q *= .72; slow = 18; } }   // Geraet kommt nicht mit: kleiner rechnen
     if (calm && c0 || now - last < (q < .6 ? 48 : big < 150 ? 30 : 0)) { places.forEach(c => { if (c._go && !c._dr) { copy(c); c._dr = 1; } }); return; } last = now;
-    const s = Math.max(96, Math.min(max, Math.round(big * Math.min(devicePixelRatio || 1, 2) * q / 16) * 16)); if (!render(fixed != null ? fixed : calm ? 3 : Math.max(0, (now - t0) / 1000), s)) return; c0 = true; places.forEach(c => { if (c._go) { copy(c); c._dr = 1; } });
+    const s = Math.max(96, Math.min(max, Math.round(big * Math.min(devicePixelRatio || 1, 2) * ss * q / 16) * 16)); if (!render(fixed != null ? fixed : calm ? 3 : Math.max(0, (now - t0) / 1000), s)) return; c0 = true; places.forEach(c => { if (c._go) { copy(c); c._dr = 1; } });
   }
   let c0 = false; const io = "IntersectionObserver" in window ? new IntersectionObserver(l => l.forEach(e => { e.target._on = e.isIntersecting; })) : null;
   function add(c) { if (places.has(c)) return; if (!init()) return c.classList.add("no"); c._on = true; if (io) io.observe(c); places.add(c); if (c0) copy(c); if (!run) { run = true; requestAnimationFrame(frame); } }

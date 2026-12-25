@@ -115,7 +115,7 @@ def _mit_kalender(h):
 _nn=_neu(_mit_kalender(h))
 # Moki Shop (nur in der normalen neuen Ausgabe, nicht in der Weihnachts-Ausgabe)
 _sm=r("neu/menus.js");assert _nn.count(_sm)==1
-_nn=_nn.replace(_sm,_sm+r("shop/hintergrund.js")+r("shop/drache.js")+r("shop/rahmen.js")+r("shop/glrahmen.js")+r("shop/loch.js")+r("shop/glflaeche.js")+r("shop/flut.js")+r("shop/portal.js")+r("shop/bruch.js")+r("shop/shop-liste.js")+r("shop/shop.js"),1).replace("</head>","<style>\n"+r("shop/shop.css")+"\n</style>\n</head>",1)
+_nn=_nn.replace(_sm,_sm+r("shop/hintergrund.js")+r("shop/drache.js")+r("shop/rahmen.js")+r("shop/glrahmen.js")+r("shop/loch.js")+r("shop/glflaeche.js")+r("shop/flut.js")+r("shop/portal.js")+r("shop/bruch.js")+r("shop/kristall.js")+r("shop/shop-liste.js")+r("shop/shop.js"),1).replace("</head>","<style>\n"+r("shop/shop.css")+"\n</style>\n</head>",1)
 # Trailer "Das neue Moki": einmal pro Geraet, sobald nichts anderes offen ist
 _ss=r("shop/shop.js");assert _nn.count(_ss)==1
 _nn=_nn.replace(_ss,_ss+r("trailer/trailer.js")+'  document.addEventListener("DOMContentLoaded", () => TRL.auto());\n',1).replace("</head>","<style>\n"+r("trailer/trailer.css")+"\n</style>\n</head>",1)
