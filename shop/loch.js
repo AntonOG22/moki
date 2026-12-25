@@ -18,22 +18,22 @@ vec3 heat(float t){return mix(mix(vec3(.55,.06,.16),vec3(1.,.36,.06),smoothstep(
 const float RI=3.55,RO=6.15;
 // Planet: kreist, faellt, wird in die Laenge gezogen
 vec3 ppos(float e){float r=mix(8.4,2.7,pow(e,1.6)),a=3.35+e*3.6+e*e*e*e*9.;return vec3(cos(a)*r,(.62+.5*sin(e*9.))*(1.-e*e)*1.15,sin(a)*r);}
-vec4 planet(vec3 p,vec3 rd,float e,out float d){vec3 c=ppos(e),tn=normalize(ppos(min(1.,e+.004))-ppos(max(0.,e-.004)));float st=1.+2.6*pow(e,5.),R=mix(.8,.2,smoothstep(.45,1.,e))*smoothstep(1.,.95,e)*smoothstep(0.,.06,e);vec3 q=p-c;float l=dot(q,tn);q-=tn*l*(1.-1./st);d=length(q)-R;vec3 n=normalize(q);float la=dot(n,normalize(-c));float li=.2+1.25*smoothstep(-.35,.85,la)+.25*smoothstep(.1,-.9,dot(n,rd));vec3 A,B;if(KIND<.5){A=vec3(.16,.72,.62);B=vec3(.9,1.,.86);}else if(KIND<1.5){A=vec3(.62,.36,.95);B=vec3(1.,.72,.9);}else{A=vec3(.95,.45,.2);B=vec3(1.,.84,.55);}float lt=q.y/max(R,.01);float b=ns(vec2(lt*4.6+ns(vec2(lt*3.,q.x*5.))*.9,T*.15))*.7+.3*ns(q.xz*9.+T*.3);vec3 k=mix(A,B,smoothstep(.32,.66,b))*li;k*=.45+.75*smoothstep(0.,.8,-dot(n,rd));k+=mix(B,vec3(1.,.8,.5),.4)*pow(1.-clamp(-dot(n,rd),0.,1.),3.5)*1.1*smoothstep(-.5,.6,la);k=mix(k,vec3(1.,.62,.24)*(1.1+.7*b),smoothstep(.8,.99,e)*.85);return vec4(k,1.);}
+vec4 planet(vec3 p,vec3 rd,float e,vec3 c,vec3 tn,float st,float R,out float d){vec3 q=p-c;float l=dot(q,tn);q-=tn*l*(1.-1./st);d=length(q)-R;if(d>=.3)return vec4(0.);vec3 n=normalize(q);float la=dot(n,normalize(-c));float li=.2+1.25*smoothstep(-.35,.85,la)+.25*smoothstep(.1,-.9,dot(n,rd));vec3 A,B;if(KIND<.5){A=vec3(.16,.72,.62);B=vec3(.9,1.,.86);}else if(KIND<1.5){A=vec3(.62,.36,.95);B=vec3(1.,.72,.9);}else{A=vec3(.95,.45,.2);B=vec3(1.,.84,.55);}float lt=q.y/max(R,.01);float b=ns(vec2(lt*4.6+ns(vec2(lt*3.,q.x*5.))*.9,T*.15))*.7+.3*ns(q.xz*9.+T*.3);vec3 k=mix(A,B,smoothstep(.32,.66,b))*li;k*=.45+.75*smoothstep(0.,.8,-dot(n,rd));k+=mix(B,vec3(1.,.8,.5),.4)*pow(1.-clamp(-dot(n,rd),0.,1.),3.5)*1.1*smoothstep(-.5,.6,la);k=mix(k,vec3(1.,.62,.24)*(1.1+.7*b),smoothstep(.8,.99,e)*.85);return vec4(k,1.);}
 vec3 stars(vec3 d){vec3 s=vec3(0);for(int i=0;i<2;i++){float k=i==0?17.:31.;vec3 q=d*k,c=floor(q);float h=h3(c+float(i)*9.1);if(h>.87){vec3 o=fract(q)-.5;float m=exp(-dot(o,o)*(i==0?46.:70.));s+=mix(vec3(.7,.82,1.),vec3(1.,.86,.7),fract(h*37.))*m*(.65+.5*sin(T*1.6+h*90.))*1.7;}}float nb=fbm(d.xy*2.3+d.z)*fbm(d.yz*3.1+4.);s+=(vec3(.34,.12,.62)*nb+vec3(.05,.32,.36)*nb*nb*2.2)*.85;return s;}
 void main(){
-  vec2 p=(gl_FragCoord.xy/RES*2.-1.)*${EXT.toFixed(2)};float R0=length(p);
+  vec2 p=(gl_FragCoord.xy/RES*2.-1.)*${EXT.toFixed(2)};float R0=length(p);if(R0>2.352){gl_FragColor=vec4(0.);return;}
   // Welle nach dem Verschlucken: laeuft nach aussen und verzerrt alles
   float w=EV>1.?(EV-1.):-1.;float wr=.9+w*2.6,wv=w>=0.?exp(-pow((R0-wr)*6.5,2.))*(1.-smoothstep(.3,.62,w)):0.;p+=normalize(p+1e-4)*wv*.075;
   vec2 v=rot(-.27+.045*sin(T*.23))*p*2.598;
   float inc=1.1+.045*sin(T*.31);vec3 f=vec3(0.,cos(inc),sin(inc)),up=vec3(0.,sin(inc),-cos(inc)),rt=vec3(1.,0.,0.);
   vec3 pos=f*15.+rt*v.x+up*v.y,dir=-f,vel=-f;float h2=dot(cross(pos,dir),cross(pos,dir));
   vec3 col=vec3(0);float al=0.,mr=99.,gl=0.;bool fell=false;float ev=clamp(EV,0.,1.);float flare=1.+(w>=0.?1.15*exp(-w*3.4):0.);
-  vec3 pc=ppos(ev);float pg=0.;
+  vec3 pc=ppos(ev),ptn=vec3(0.);float pg=0.,pst=1.,pR=0.;bool pl=EV>=0.&&EV<1.;if(pl){ptn=normalize(ppos(min(1.,ev+.004))-ppos(max(0.,ev-.004)));pst=1.+2.6*pow(ev,5.);pR=mix(.8,.2,smoothstep(.45,1.,ev))*smoothstep(1.,.95,ev)*smoothstep(0.,.06,ev);}float evs=.8+2.6*pow(ev,6.);bool weg=h2<6.3&&JET<=0.&&!pl;
   // Lichtstrahl rueckwaerts verfolgen
   for(int i=0;i<190;i++){
-    float r2=dot(pos,pos),r=sqrt(r2);mr=min(mr,r);if(r<1.02){fell=true;break;}if(i>8&&r>15.5&&dot(pos,dir)>0.)break;
-    float st=clamp((r-.8)*.115,.04,1.)*Q;if(JET>0.&&dot(pos.xz,pos.xz)<2.2)st=min(st,.26);if(EV>=0.&&EV<1.)st=min(st,max(.07,(length(pos-pc)-.8-2.6*pow(ev,6.))*.8));float dt=st/length(vel);vec3 k1=-1.5*h2*pos/(r2*r2*r),md=vel+k1*dt*.5,mp=pos+vel*dt*.5;float m2=dot(mp,mp);vec3 np=pos+md*dt,nd=vel-1.5*h2*mp/(m2*m2*sqrt(m2))*dt;
-    if(EV>=0.&&EV<1.){float d;vec3 mid=(pos+np)*.5;vec4 k=planet(mid,dir,ev,d);pg+=exp(-max(d,0.)*3.2)*st*.05;if(d<.3){float a=smoothstep(.1,-.03,d);col+=k.rgb*a*(1.-al);al+=a*(1.-al);}}
+    float r2=dot(pos,pos),r=sqrt(r2);mr=min(mr,r);if(r<1.02||(weg&&r<3.)){fell=true;break;}if(i>8&&r>15.5&&dot(pos,dir)>0.)break;
+    float st=clamp((r-.8)*.115,.04,1.)*Q;if(JET>0.&&dot(pos.xz,pos.xz)<2.2)st=min(st,.26);if(pl)st=min(st,max(.07,(length(pos-pc)-evs)*.8));float dt=st/length(vel);vec3 k1=-1.5*h2*pos/(r2*r2*r),md=vel+k1*dt*.5,mp=pos+vel*dt*.5;float m2=dot(mp,mp);vec3 np=pos+md*dt,nd=vel-1.5*h2*mp/(m2*m2*sqrt(m2))*dt;
+    if(pl){float d;vec3 mid=(pos+np)*.5;vec4 k=planet(mid,dir,ev,pc,ptn,pst,pR,d);pg+=exp(-max(d,0.)*3.2)*st*.05;if(d<.3){float a=smoothstep(.1,-.03,d);col+=k.rgb*a*(1.-al);al+=a*(1.-al);}}
     if(pos.y*np.y<0.){float m=pos.y/(pos.y-np.y);vec3 hp=mix(pos,np,m);float hr=length(hp);
       if(hr>RI-.5&&hr<RO+1.4){float a=atan(hp.z,hp.x),g=gas(hr,a),x=(hr-RI)/(RO-RI);
         float arm=.5+.5*cos(2.*a+6.5*log(hr)-T*.75+1.2*sin(T*.17));float arm2=.5+.5*cos(3.*a+9.*log(hr)-T*1.05);float ed=smoothstep(-.12+.16*arm,.1+.12*arm,x)*(1.-smoothstep(.3,1.2,x+(g-.62)*.6-(arm-.5)*.5));float den=ed*smoothstep(.22,.86,g+.4*(1.-x))*(.62+.38*smoothstep(.3,.8,g));
@@ -46,13 +46,13 @@ void main(){
         // Trümmerspur des zerrissenen Planeten
         if(EV>.3&&EV<1.35){float la=mod(atan(pc.z,pc.x)-a,2.*PI),tr=length(pc.xz)+la*.42,q=smoothstep(0.,.3,la)*exp(-la*.75)*exp(-pow((hr-tr)*3.2,2.))*smoothstep(.3,.75,EV)*(1.-smoothstep(1.,1.35,EV));q*=.45+.9*ns(vec2(la*7.,hr*5.));c+=mix(vec3(1.,.8,.5),vec3(.8,1.,.92),gs)*q*2.4;den=max(den,min(1.,q*1.6));}
         float da=clamp(den*1.05,0.,.97);col+=c*da*(1.-al);al+=da*(1.-al);gl+=den*.02;}}
-    if(JET>0.){float ax=length(pos.xz),ay=abs(pos.y);float jw=.13+ay*.055;float j=exp(-ax*ax/(jw*jw))*smoothstep(.9,1.6,ay)*(1.-smoothstep(2.6,7.4,ay))*smoothstep(.93,1.12,R0)*(1.-smoothstep(1.55,2.2,R0));j*=.45+.85*ns(vec2(ay*1.7-T*7.,1.))+.6*exp(-pow(fract(ay*.24-T*.9)-.5,2.)*60.);col+=mix(vec3(.85,1.,.96),vec3(.2,.85,.9),smoothstep(1.,5.,ay))*(j+j*j*1.4)*st*JET*2.3*(1.-al);al+=min(1.,j*st*JET*.7)*(1.-al);}
+    if(JET>0.){float ax=length(pos.xz),ay=abs(pos.y);float jw=.13+ay*.055;float j=exp(-ax*ax/(jw*jw))*smoothstep(.9,1.6,ay)*(1.-smoothstep(2.6,7.4,ay))*smoothstep(.93,1.12,R0)*(1.-smoothstep(1.55,2.2,R0));if(j>.0008)j*=.45+.85*ns(vec2(ay*1.7-T*7.,1.))+.6*exp(-pow(fract(ay*.24-T*.9)-.5,2.)*60.);col+=mix(vec3(.85,1.,.96),vec3(.2,.85,.9),smoothstep(1.,5.,ay))*(j+j*j*1.4)*st*JET*2.3*(1.-al);al+=min(1.,j*st*JET*.7)*(1.-al);}
     if(al>.985)break;pos=np;vel=nd;dir=normalize(nd);
   }
   float ad=al;
   // Raum rundherum: dunkle Blase mit gebogenen Sternen, laeuft weich aus
   float bub=1.-smoothstep(1.35,${(EXT - .06).toFixed(2)},R0);
-  if(!fell){vec3 s=stars(normalize(dir))*bub*smoothstep(.98,1.12,R0);col+=s*(1.-al);float ba=bub*.9*smoothstep(.985,1.03,R0);al+=ba*(1.-al);}
+  if(!fell&&bub>0.&&R0>.98){vec3 s=stars(normalize(dir))*bub*smoothstep(.98,1.12,R0);col+=s*(1.-al);float ba=bub*.9*smoothstep(.985,1.03,R0);al+=ba*(1.-al);}
   // Photonenring: das Licht, das genau am Rand entlang kreist
   float ring=exp(-pow((R0-1.022)*46.,2.))*1.5+exp(-pow((R0-1.035)*15.,2.))*.42;float an=atan(v.y,v.x);ring*=.72+.4*sin(an*1.+2.9)+.22*ns(vec2(an*5.+T*1.2,T*.5));vec3 rc=mix(vec3(1.,.84,.5),vec3(.5,1.,.86),smoothstep(-.4,.9,-cos(an)));ring*=1.-.9*smoothstep(.12,.8,ad);col+=rc*ring*.8*flare*(R0>.97?1.:.8);al=max(al,min(1.,ring));
   // Rand des Profilbilds faellt ins Dunkle
@@ -67,7 +67,7 @@ void main(){
 }`;
   const CY = 12.5;
   // t in Sekunden. Ablauf: 12,5 s je Runde; ein Planet faellt hinein (0 bis 7,4 s), dann Welle; jede dritte Runde Strahlen an den Polen
-  return glRahmen({ cls: "lo-c", fs: [FS], un: ["T", "Q", "EV", "KIND", "JET", "RES"], EXT, CY, set(gl, U, t, size) {
+  return glRahmen({ cls: "lo-c", id: "f-loch", start: 5.2, fs: [FS], un: ["T", "Q", "EV", "KIND", "JET", "RES"], EXT, CY, set(gl, U, t, size) {
     const n = Math.floor(t / CY), c = t - n * CY, e = c < .6 ? -1 : c < 7.4 ? (c - .6) / 6.8 : c < 9.4 ? 1 + (c - 7.4) / 2 : -1, j = n % 3 === 2 && c > 7.5 ? Math.min(1, (c - 7.5) * 3) * Math.max(0, Math.min(1, (11.6 - c) / 1.4)) : 0;
     gl.uniform1f(U.T, t % 900); gl.uniform1f(U.Q, size > 260 ? 1 : 1.25); gl.uniform1f(U.EV, e); gl.uniform1f(U.KIND, n % 3); gl.uniform1f(U.JET, j); gl.uniform2f(U.RES, size, size);
   } });

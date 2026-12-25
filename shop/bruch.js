@@ -33,7 +33,7 @@ void main(){
   float push=.05*sin(an)+.045*wv;vec2 lp=s+(ax*lx+ay*ly)*(1.+push*2.);
   // jeder Splitter schwebt ein wenig fuer sich
   vec2 tilt=vec2(sin(T*.55+k*40.),cos(T*.47+k*70.))*(.55+.45*k);lp-=(tilt*.022)*(.6+.10*sr);
-  vec2 id2,s2,en;near(lp,id2,s2);float same=step(length(s2-s0),.001);float e=edge(lp,id2,s2,en);if(sd!=0.){float q=(dot(lp-s0,br.xy)-br.z)*sd;if(q<e){e=q;en=-br.xy*sd;}}
+  vec2 en;float e,same;if((f>0.&&f<1.)||wv>.0005){vec2 id2,s2;near(lp,id2,s2);same=step(length(s2-s0),.001);e=edge(lp,id2,s2,en);}else{e=edge(lp,id,s0,en);same=step(0.,e);e=abs(e);}if(sd!=0.){float q=(dot(lp-s0,br.xy)-br.z)*sd;if(q<e){e=q;en=-br.xy*sd;}}
   float gap=mix(.050,.018,smoothstep(1.,7.,sr))*(.45+1.1*k)*(.6+.09*sr)+.03*wv;float d=e-gap;
   float in1=same*smoothstep(-px*.8,px*.8,d);
   // Leere zwischen den Splittern: Energie des Portals leuchtet durch die Risse
@@ -58,7 +58,7 @@ void main(){
   col+=(h2(gl_FragCoord.xy)-.5)/200.;gl_FragColor=vec4(min(col,vec3(1.)),1.);
 }`;
   const CA = [[1, .42, .06], [.05, .72, 1], [1, .12, .72], [1, .68, .18]], CB = [[1, .83, .42], [.66, 1, .98], [.7, .95, 1], [1, .97, .82]];
-  return glFlaeche("br-c", PORTAL, gl => {
+  return glFlaeche("br-c", "b-portal", PORTAL, gl => {
     const pan = WELTEN.W.map(w => glProg(gl, PAN(w), ["T", "O", "F", "CL", "RES", "VP"])), glas = glProg(gl, FS, ["NEU", "ALT", "T", "C9", "A", "C", "RES", "CA", "CB", "CO"]);
     const tex = [0, 1].map(() => { const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(a => gl.texParameteri(gl.TEXTURE_2D, a[0], a[1])); return { t, f, w: 0, h: 0 }; });
     const welt = (z, i, t, w, h) => {
@@ -66,10 +66,10 @@ void main(){
       gl.bindFramebuffer(gl.FRAMEBUFFER, z.f); gl.viewport(0, 0, w, h); const U = pan[i](); gl.uniform1f(U.T, t); gl.uniform2f(U.RES, w, h); gl.uniform2f(U.VP, w * .60, h * .50); gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     return ({ t, w, h, x, y, a }) => {
-      const n = Math.floor(t / WELTEN.WT), c = t - n * WELTEN.WT, i = n % 4, v = (n + 3) % 4, T = t % 720 + 3, k = Math.min(1, 620 / w), pw = Math.round(w * k), ph = Math.round(h * k), wend = c < 3;
+      const n = Math.floor(t / WELTEN.WT), c = t - n * WELTEN.WT, i = n % 4, v = (n + 3) % 4, T = t % 720 + 3, k = Math.min(1, 620 / w), pw = Math.round(w * k), ph = Math.round(h * k), wend = c < 2.5;
       gl.activeTexture(gl.TEXTURE0); if (wend) welt(tex[1], v, T, pw, ph); welt(tex[0], i, T, pw, ph); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); const U = glas();
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, wend ? tex[1].t : tex[0].t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[0].t); gl.uniform1i(U.NEU, 0); gl.uniform1i(U.ALT, 1);
       gl.uniform1f(U.T, T); gl.uniform1f(U.C9, c); gl.uniform1f(U.A, a); gl.uniform2f(U.C, x, y); gl.uniform2f(U.RES, w, h); gl.uniform3fv(U.CA, CA[i]); gl.uniform3fv(U.CB, CB[i]); gl.uniform3fv(U.CO, CA[v]); gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
-  });
+  }, [13, 22, 31, 4]);
 })();

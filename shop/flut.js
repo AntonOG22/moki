@@ -47,7 +47,7 @@ void main(){
   col*=1.18;col=col*(2.51*col+.03)/(col*(2.43*col+.59)+.14);col+=(h1(gl_FragCoord.xy)-.5)/200.;
   gl_FragColor=vec4(col+vec3(.012,.016,.034),1.);
 }`;
-  return glFlaeche("fl-c", LOCH, gl => {
+  return glFlaeche("fl-c", "b-loch", LOCH, gl => {
     const use = glProg(gl, FS, ["T", "W", "HOT", "C", "RES", "A"]); use();
     return ({ t, w, h, x, y, a }) => { const U = use(), k = t % LOCH.CY - 7.4, v = k >= 0 && k < 2.4 ? k : -1; gl.viewport(0, 0, w, h); gl.uniform1f(U.T, t % 900 + 40); gl.uniform1f(U.W, v); gl.uniform1f(U.HOT, v >= 0 ? Math.exp(-v * 2.2) : 0); gl.uniform2f(U.C, x, y); gl.uniform1f(U.A, a); gl.drawArrays(gl.TRIANGLES, 0, 3); };
   });

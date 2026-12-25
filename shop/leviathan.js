@@ -89,7 +89,7 @@ vec4 flosse(vec2 p,float k){
   float ad=pow(1.-abs(ns(vec2(n*3.+u*6.,u*16.))*2.-1.),5.);vec3 mem=mix(vec3(.030,.040,.040),vec3(.085,.105,.090),uh)*(.6+.7*te);mem=mix(mem,vec3(.13,.055,.045),ad*.35);
   float ltf=max(0.,p.y/max(R0,.01))*.8+.35;vec3 c=mem*(.5+1.6*ltf)+vec3(.10,.30,.32)*uh*uh*ltf*.55*(1.-sp)+vec3(.20,.21,.17)*sp*(.35+.8*ltf);c+=vec3(.5,.75,.78)*pow(sp,6.)*.10*ltf;c*=lum*1.25;c*=.45+.55*smoothstep(0.,.10,u);float al=in1*mix(.80,.98,sp);return vec4(c*al,al);}
 void main(){
-  vec2 p=(gl_FragCoord.xy/RES*2.-1.)*${EXT.toFixed(2)};float R0=length(p),a=atan(p.y,p.x);vec2 e2=p/max(R0,.01);
+  vec2 p=(gl_FragCoord.xy/RES*2.-1.)*${EXT.toFixed(2)};float R0=length(p);if(R0>2.352||R0<.74){gl_FragColor=vec4(0.);return;}float a=atan(p.y,p.x);vec2 e2=p/max(R0,.01);
   // dunkles Wasser rundherum
   float wt=smoothstep(.97,1.05,R0)*(1.-smoothstep(1.45,2.28,R0+.22*(ns(e2*2.+T*.15)-.5)));vec3 wa=mix(vec3(.004,.035,.06),vec3(.01,.16,.20),smoothstep(-1.4,2.,p.y))*(.6+.8*fbm(p*1.6+vec2(T*.05,-T*.08)))*mix(1.,.35,DU);float sr=pow(ns(vec2(p.x*2.2+p.y*.55+T*.07,3.)),3.)*smoothstep(-.6,2.,p.y);wa+=vec3(.08,.42,.46)*sr*.55*(1.-DU);
   vec3 col=wa*wt;float al=wt*.86;float s1,s2;
@@ -103,7 +103,7 @@ void main(){
   for(int i=0;i<12;i++){float f=float(i),pr=4.+h2(vec2(f,1.))*4.,k=fract(T/pr+h2(vec2(f,2.)));vec2 c=vec2((h2(vec2(f,floor(T/pr+h2(vec2(f,2.)))))-.5)*3.7+.08*sin(k*11.+f),mix(-1.9,2.1,k));float r=.016+.030*h2(vec2(f,4.)),d=length(p-c)/r;if(d<1.&&length(c)>1.05){float e=pow(d,4.)*.8+smoothstep(.35,.0,length((p-c)/r-vec2(-.35,.4)));e*=smoothstep(0.,.1,k)*smoothstep(1.,.85,k)*mix(1.,.35,DU);col=col*(1.-.2)+vec3(.45,.95,.95)*e*.7;al=max(al,min(1.,e*.8));}}
   col=tone(col*1.55);float cut=1.-smoothstep(2.05,${(EXT - .01).toFixed(2)},R0);gl_FragColor=vec4(min(col,vec3(al))*cut,al*cut);
 }`;
-  return glRahmen({ cls: "lv-c", fs: [FS], un: ["T", "WEG", "DU", "OP", "PU", "EY", "RES", "GZ"], EXT, CY: LT, max: 640, ss: 1.3, set(gl, U, t, size) {
+  return glRahmen({ cls: "lv-c", id: "f-levi", start: 3, fs: [FS], un: ["T", "WEG", "DU", "OP", "PU", "EY", "RES", "GZ"], EXT, CY: LT, max: 640, ss: 1.3, set(gl, U, t, size) {
     const z = plan(t); let el = null, w = 0; for (const c of document.getElementsByClassName("lv-c")) if (c.clientWidth > w && c._on !== false) { el = c; w = c.clientWidth; }
     blick(gz, el, .5 + Math.cos(AE) * 1.42 / EXT / 2, .5 - Math.sin(AE) * 1.42 / EXT / 2, z.c, 8.5); const ca = Math.cos(AE - Math.PI / 2), sa = Math.sin(AE - Math.PI / 2);
     gl.uniform1f(U.T, t % 660); gl.uniform1f(U.WEG, z.weg); gl.uniform1f(U.DU, z.dunkel * (z.c > 13.4 ? .72 : 1)); gl.uniform1f(U.OP, z.op1); gl.uniform1f(U.EY, z.auge); gl.uniform1f(U.PU, .55 - .42 * Math.max(0, Math.min(1, (z.c - 9.6) / .5)) + .22 * Math.max(0, Math.min(1, (z.c - 11.4) / .8)));
@@ -124,8 +124,8 @@ vec3 bahn(float x,out vec3 t,out float u){
   t=normalize(vec3(1.,.1805*cos(x*.95+.5)+.04*sg/k+.071*cos(ph+.9),m*sg+am*1.42*cos(ph)));return vec3(x,y,z);}
 float dick(float u){float a=clamp(-u/8.5,0.,1.);return .53*pow(a,.66)*(1.+.05*sin(u*1.7))+.012;}
 // d = Abstand; q = (seitlich, hoch), art 0 Haut, 1 Flosse
-float tier(vec3 p,out vec2 q,out float u,out float r,out float art,out vec3 t){
-  p.x*=SPG;float x=p.x;vec3 c;for(int i=0;i<2;i++){c=bahn(x,t,u);x+=dot(p-c,t)*t.x*.9;}c=bahn(x,t,u);vec3 e=p-c;e-=t*dot(e,t);vec3 U=normalize(vec3(0.,1.,0.)-t*t.y),S=cross(t,U);q=vec2(dot(e,S),dot(e,U));
+float tier(vec3 p,float grob,out vec2 q,out float u,out float r,out float art,out vec3 t){
+  p.x*=SPG;float x=p.x;vec3 c=bahn(x,t,u);if(grob<.5||length(p-c)<1.6){x+=dot(p-c,t)*t.x*.9;c=bahn(x,t,u);x+=dot(p-c,t)*t.x*.9;c=bahn(x,t,u);}vec3 e=p-c;e-=t*dot(e,t);vec3 U=normalize(vec3(0.,1.,0.)-t*t.y),S=cross(t,U);q=vec2(dot(e,S),dot(e,U));
   float ro=.16*sin(x*1.42+T*.17+1.8);q=mat2(cos(ro),-sin(ro),sin(ro),cos(ro))*q;r=dick(u);art=0.;if(u>.35)return 1.;
   float eg=1.-.16*smoothstep(-.2,1.,q.y/r);float d=(length(vec2(q.x/(.80*eg),q.y))-r)*.80;
   // Flossensaum: Ruecken durchgehend, am Bauch nur hinten; laeuft am Schwanz zum Ruderblatt zusammen und schwingt verzoegert nach
@@ -174,9 +174,11 @@ void main(){
   if(vis<.995){
     vec3 rd=normalize(vec3((P-vec2(asp*.5,.5))*1.0,.92)),ro=vec3(.05*sin(T*.21),.03*sin(T*.27),0.);vec3 bg=wasser(rd);float t=.75,dm=0.;vec2 q;float u,r,art;vec3 tg;bool hit=false;
     float dt=h2(gl_FragCoord.xy+fract(T)*7.);
-    for(int i=0;i<58;i++){float d=tier(ro+rd*t,q,u,r,art,tg);if(d<.0022*t){hit=true;break;}t+=d*.82;if(t>13.)break;}
+    // das Tier bleibt zwischen y -1,1 und 1,9: darueber und darunter muss nicht gesucht werden
+    float te=rd.y>.001?min(13.,(1.9-ro.y)/rd.y):rd.y<-.001?min(13.,(-1.1-ro.y)/rd.y):13.;
+    for(int i=0;i<58;i++){float d=tier(ro+rd*t,1.,q,u,r,art,tg);if(d<.0022*t){hit=true;break;}t+=d*.82;if(t>te)break;}
     vec3 c=bg;float tz=hit?t:13.;
-    if(hit){vec3 p=ro+rd*t;vec2 e=vec2(.0035*t,0.),qq;float uu,rr,aa;vec3 tt;float d0=tier(p,qq,uu,rr,aa,tt);vec3 N=normalize(vec3(tier(p+e.xyy,qq,uu,rr,aa,tt),tier(p+e.yxy,qq,uu,rr,aa,tt),tier(p+e.yyx,qq,uu,rr,aa,tt))-d0+1e-6);
+    if(hit){vec3 p=ro+rd*t;vec2 e=vec2(.0035*t,0.),qq;float uu,rr,aa;vec3 tt;float d0=tier(p,0.,qq,uu,rr,aa,tt);vec3 N=normalize(vec3(tier(p+e.xyy,0.,qq,uu,rr,aa,tt),tier(p+e.yxy,0.,qq,uu,rr,aa,tt),tier(p+e.yyx,0.,qq,uu,rr,aa,tt))-d0+1e-6);
       float fein=exp(-max(t-1.6,0.)*.34);vec3 sun=normalize(vec3(-.10,1.,-.16));float st=.55+1.2*strahl(vec2(p.x*.55+p.z*.35,2.));
       if(art<.5){float an=atan(q.x,q.y),w=an*r;vec3 U=normalize(vec3(0.,1.,0.)-tg*tg.y),S=cross(tg,U);vec3 W=normalize(cross(N,tg));float f,f1,f2;vec2 id,i2;float hs=8.5,hh=scl(vec2(-u*hs,w*hs*.92),997.,f,id),x=.004,ha=scl(vec2(-(u+x)*hs,w*hs*.92),997.,f1,i2),hb=scl(vec2(-u*hs,(w+x)*hs*.92),997.,f2,i2);N=normalize(N-tg*clamp((ha-hh)/x*.030,-.6,.6)*fein-W*clamp((hb-hh)/x*.030,-.6,.6)*fein*sign(dot(W,S*q.y-U*q.x)+1e-4));
         float v=q.y/r,bel=smoothstep(.05,-.62,v+.10*(ns(vec2(u*2.,3.))-.5));float mu=fbm(vec2(u*1.5,w*1.9)+3.),mf=fbm(vec2(u*4.6,w*5.)+9.);vec3 sk=mix(vec3(.105,.115,.098),vec3(.034,.044,.044),smoothstep(.36,.60,mu));sk=mix(sk,vec3(.19,.185,.14),smoothstep(.54,.72,mf)*.55*(1.-bel));sk=mix(sk,vec3(.34,.35,.30)*(.8+.3*mf),bel*.80);sk=mix(sk,vec3(.055,.085,.045),smoothstep(.55,.75,fbm(vec2(u*2.8,w*3.)+31.))*.55*smoothstep(-.1,.7,v));
@@ -208,7 +210,7 @@ void main(){
   }
   const lider = c => { // schwer und langsam auf, einmal voll blinzeln, langsam zu
     const auf = .30 * k01(14, 15, c) + .70 * k01(15.35, 16.15, c), bl = c < 17.25 ? 1 : c < 17.36 ? 1 - k01(17.25, 17.36, c) : k01(17.40, 17.78, c); return auf * bl * (1 - k01(18.75, 19.35, c)) * (1 + .012 * Math.sin(c * 2.1)); };
-  return glFlaeche("ts-c", LEVIATHAN, gl => {
+  return glFlaeche("ts-c", "b-levi", LEVIATHAN, gl => {
     const use = glProg(gl, FS, ["T", "WEG", "DU", "OP", "PU", "EY", "RES", "GZ", "AV", "NAH", "STO", "GLT", "SPG", "HELL", "NIC", "LGZ"]);
     return ({ t, w, h, x, y }) => {
       const z = plan(t), c = z.c, U = use(); let el = null; for (const e of document.getElementsByClassName("ts-c")) if (!el || e.clientWidth > el.clientWidth) el = e; const asp = w / h, ex = Math.max(asp * .60, x / h + 1.02) / asp, g = blick(t, c, el, ex, .415), zur = c > 7.6 && c < 14;

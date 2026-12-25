@@ -5,7 +5,7 @@ const PORTAL = window.MOKI_PORTAL = (() => {
   "use strict";
   const EXT = 2.36, WT = 9, CY = WT * 4;
   const HEAD = `precision highp float;
-uniform float T, O, F, CL; uniform vec2 RES;
+uniform float T, O, F, CL; uniform vec2 RES;uniform vec4 SP[54];uniform vec2 SQ[54];
 #define TAU 6.2831853
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -54,7 +54,7 @@ const vec3 CA=vec3(1.,.12,.72),CB=vec3(.7,.95,1.);
 float hh(vec2 c){return 1.1+5.2*pow(h2(c),1.6)+.5*step(.8,h2(c+5.));}
 float mp(vec3 p){vec3 q=p;float sx=sign(q.x);q.x=abs(q.x)-1.05;vec2 cs=vec2(1.25,1.45);vec2 c=floor(q.xz/cs);c.x=max(c.x,0.);vec2 l=q.xz-(c+.5)*cs;float H=hh(c+vec2(sx*31.,0.));float d=box(vec3(l.x,q.y-H*.5,l.y),vec3(.52,H*.5,.60));d=min(d,box(vec3(l.x,q.y-H*.5-.2,l.y),vec3(.3,H*.5+.22,.34)));float gap=max(.09,min(cs.y*.5-abs(l.y)+.08,q.x<0.?9.:cs.x*.5-abs(l.x)+.08));return min(min(d,gap+max(0.,q.y-6.5)*.3),p.y);}
 vec3 world(vec2 q){
-  float z=T*2.3;vec3 ro=vec3(sin(T*.4)*.3,1.75+.15*sin(T*.33),z),rd=normalize(vec3(q.x,q.y+.06,.92));float ro2=.06*sin(T*.4);rd.xy=mat2(cos(ro2),-sin(ro2),sin(ro2),cos(ro2))*rd.xy;float t=.1,d=0.;bool hit=false;for(int i=0;i<76;i++){d=mp(ro+rd*t);if(d<.002*t){hit=true;break;}t+=d;if(t>26.)break;}
+  float z=T*2.3;vec3 ro=vec3(sin(T*.4)*.3,1.75+.15*sin(T*.33),z),rd=normalize(vec3(q.x,q.y+.06,.92));float ro2=.06*sin(T*.4);rd.xy=mat2(cos(ro2),-sin(ro2),sin(ro2),cos(ro2))*rd.xy;float t=.1,d=0.;bool hit=false;for(int i=0;i<76;i++){vec3 pp=ro+rd*t;if(pp.y>7.6&&rd.y>0.)break;d=mp(pp);if(d<.002*t){hit=true;break;}t+=d;if(t>26.)break;}
   vec3 sky=mix(vec3(.62,.08,.55),vec3(.035,.02,.16),smoothstep(-.05,.95,rd.y));sky+=vec3(1.,.45,.55)*exp(-length(rd.xy-vec2(0.,.12))*3.6)*.9;vec3 c=sky;vec3 p=ro+rd*t;
   if(hit){vec2 e=vec2(.004,0.);vec3 n=normalize(vec3(mp(p+e.xyy)-d,mp(p+e.yxy)-d,mp(p+e.yyx)-d)+1e-6);float id=h2(floor(vec2(p.x>0.?(p.x-1.05)/1.25:(-p.x-1.05)/1.25+40.,p.z/1.45)));vec3 nc=id<.34?vec3(1.,.1,.62):id<.67?vec3(.05,.85,1.):vec3(.62,.25,1.);
     if(p.y<.02){float ln=smoothstep(.03,.0,abs(abs(p.x)-.98))+smoothstep(.02,.0,abs(p.x))*step(.5,fract(p.z*1.1));vec3 rf=mix(vec3(1.,.1,.6),vec3(.05,.8,1.),ns(vec2(p.z*.8,sign(p.x)*3.)));c=vec3(.018,.012,.05)+rf*.55*pow(ns(vec2(p.x*7.,p.z*1.1)),2.)*smoothstep(.1,1.,abs(p.x))+vec3(.3,.95,1.)*ln*1.2;}
@@ -87,20 +87,20 @@ vec4 front(vec2 p,float R0){ // Wolken quellen unten ueber den Rand
 float rim(float a){return mix(1.0,1.64+.035*sin(a*2.+T*.6)+.026*sin(a*3.-T*.83+1.)+.016*sin(a*5.+T*1.3)+.03*(ns(vec2(cos(a),sin(a))*3.+T*.5)-.5),O);}
 vec3 tone(vec3 c){c*=1.02;return clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);}
 void main(){
-  vec2 p=(gl_FragCoord.xy/RES*2.-1.)*${EXT.toFixed(2)};float R0=length(p),a=atan(p.y,p.x),Rp=rim(a),d=R0-Rp;
+  vec2 p=(gl_FragCoord.xy/RES*2.-1.)*${EXT.toFixed(2)};float R0=length(p);if(R0>2.352){gl_FragColor=vec4(0.);return;}float a=atan(p.y,p.x),Rp=rim(a),d=R0-Rp;
   vec3 col=vec3(0.);float al=0.;
   if(d<.03&&R0>.975&&O>.02){ // Blick in die Welt; am Rand biegt sich das Bild wie in dickem Glas
     float b=smoothstep(-.36,0.,d);vec2 q=p*(1.-.24*b*b)*.60;q+=.05*vec2(sin(T*.5),cos(T*.37));col=world(q);col=mix(col,col*.35+CA*.25,b*b*.45);
     float sh=smoothstep(.98,1.20,R0+.05*p.y);col*=.30+.70*sh;                       // Schatten des Profilbilds
     col+=CB*F*.9;col=tone(col);al=smoothstep(.022,-.012,d);col*=al;}
   // gluehender Rand aus mehreren Faeden
-  float g=0.;vec3 rc=vec3(0.);vec2 ua=vec2(cos(a),sin(a));for(int i=0;i<5;i++){float f=float(i),sp=1.6+f*.55;vec2 ur=mat2(cos(T*sp*.5),-sin(T*sp*.5),sin(T*sp*.5),cos(T*sp*.5))*ua;   // jeder Faden dreht sich anders schnell und ist mal hell, mal weg
+  float g=0.;vec3 rc=vec3(0.);vec2 ua=vec2(cos(a),sin(a));if(R0>.93&&abs(d)<.95)for(int i=0;i<5;i++){float f=float(i),sp=1.6+f*.55;vec2 ur=mat2(cos(T*sp*.5),-sin(T*sp*.5),sin(T*sp*.5),cos(T*sp*.5))*ua;   // jeder Faden dreht sich anders schnell und ist mal hell, mal weg
     float nn=ns(ur*(2.2+f*1.3)+f*9.),am=pow(smoothstep(.22,.85,ns(ur*(1.9+f*.8)+f*17.+T*.4)),1.6);float rr=Rp+(nn-.5)*(.05+.045*f)+.006*f;float e=abs(R0-rr),wd=mix(.018,.0065,f/4.)*(.55+.9*am);rc+=(CB*1.7*exp(-e*e/(wd*wd))+CA*.85*exp(-e/(wd*3.2)))*(.12+1.35*am);g+=exp(-e*8.)*(.05+.17*am);}
   // ausgefranste Zungen nach aussen
-  {float an=ns(vec2(ua*5.+T*.9))*.6+ns(vec2(ua*13.-T*1.7))*.4;float tg=smoothstep(.0,.05,d)*exp(-max(d,0.)*max(11.,26.-30.*an*an*an))*smoothstep(.45,.8,an);rc+=CA*tg*1.1;}
+  if(d>0.){float an=ns(vec2(ua*5.+T*.9))*.6+ns(vec2(ua*13.-T*1.7))*.4;float tg=smoothstep(.0,.05,d)*exp(-max(d,0.)*max(11.,26.-30.*an*an*an))*smoothstep(.45,.8,an);rc+=CA*tg*1.1;}
   float vis=mix(1.,smoothstep(.93,1.0,R0),1.);vec3 ad=(rc+CA*g*(1.+F*2.))*vis;
   // Funken fliegen tangential vom Rand weg, werden langsamer und fallen
-  if(R0>Rp-.12&&R0>.96){for(int i=0;i<54;i++){float f=float(i),per=.7+.8*h1(f+1.),k0=T/per+h1(f+3.),n=floor(k0),k=fract(k0),s=f*3.7+n*17.3;float a0=h1(s)*TAU,v=.9+1.35*h1(s+1.),ou=.05+.42*h1(s+2.);vec2 e=vec2(cos(a0),sin(a0)),tg=vec2(-e.y,e.x);float u=1.-(1.-k)*(1.-k),kk=max(0.,k-.17),u2=1.-(1.-kk)*(1.-kk);float r0=rim(a0);vec2 A=e*(r0+ou*u)+tg*v*.62*u-vec2(0.,.28*k*k),B=e*(r0+ou*u2)+tg*v*.62*u2-vec2(0.,.28*kk*kk);vec2 pa=p-A,ba=B-A;float h=clamp(dot(pa,ba)/(dot(ba,ba)+1e-5),0.,1.);float q=length(pa-ba*h);float w=.011+.010*h1(s+5.);float br=(1.-k)*(1.-k)*(1.+1.6*F);ad+=mix(CB,CA,.35+.65*h)*(exp(-q*q/(w*w))*(1.15-h)*2.+exp(-q*15.)*.05)*br;}}
+  if(R0>Rp-.12&&R0>.96){for(int i=0;i<54;i++){vec4 S=SP[i];vec2 B=S.xy,ba=S.zw-B,pa=p-S.zw;ba=-ba;float h=clamp(dot(pa,ba)/(dot(ba,ba)+1e-5),0.,1.);vec2 z=pa-ba*h;float qq=dot(z,z);if(qq>.16)continue;float q=sqrt(qq);vec2 W=SQ[i];ad+=mix(CB,CA,.35+.65*h)*(exp(-qq*W.x)*(1.15-h)*2.+exp(-q*15.)*.05)*W.y;}}
   // Druckwelle beim Aufreissen
   float w=1.+CL*3.2;float sw=exp(-pow((R0-w)*7.,2.))*exp(-CL*3.2)*step(.97,R0);ad+=mix(CA,CB,.5)*sw*.9;
   // Licht der Welt auf der Kante des Profilbilds
@@ -111,8 +111,18 @@ void main(){
   float cut=1.-smoothstep(2.12,${(EXT - .01).toFixed(2)},R0);gl_FragColor=vec4(min(col,vec3(1.))*cut,clamp(al,0.,1.)*cut);
 }`;
   WELTEN = { HEAD, W: [W0, W1, W2, W3], WT };
-  return glRahmen({ cls: "po-c", fs: [W0, W1, W2, W3].map(w => HEAD + w + MAIN), un: ["T", "O", "F", "CL", "RES"], EXT, CY, max: 448, pick: t => Math.floor(t / WT) % 4, set(gl, U, t, size) {
+  // Funken: Kopf und Ende je Funke (dieselben Formeln wie der Rand im Zeichner)
+  const SP = new Float32Array(216), SQ = new Float32Array(108), fr = x => x - Math.floor(x), h1 = n => fr(Math.sin(n * 12.9898) * 43758.5453), h2 = (x, y) => { x = fr(x * 123.34); y = fr(y * 456.21); const k = x * (x + 45.32) + y * (y + 45.32); return fr((x + k) * (y + k)); };
+  const ns = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = h2(i, j), b = h2(i + 1, j), c = h2(i, j + 1), d = h2(i + 1, j + 1); return (a + (b - a) * f) * (1 - g) + (c + (d - c) * f) * g; };
+  const rim = (a, T, O) => 1 + (1.64 + .035 * Math.sin(a * 2 + T * .6) + .026 * Math.sin(a * 3 - T * .83 + 1) + .016 * Math.sin(a * 5 + T * 1.3) + .03 * (ns(Math.cos(a) * 3 + T * .5, Math.sin(a) * 3 + T * .5) - .5) - 1) * O;
+  function funken(T, O, F) {
+    for (let i = 0; i < 54; i++) {
+      const per = .7 + .8 * h1(i + 1), k0 = T / per + h1(i + 3), n = Math.floor(k0), k = k0 - n, s = i * 3.7 + n * 17.3, a0 = h1(s) * Math.PI * 2, v = .9 + 1.35 * h1(s + 1), ou = .05 + .42 * h1(s + 2), x = Math.cos(a0), y = Math.sin(a0), kk = Math.max(0, k - .17), r0 = rim(a0, T, O);
+      [k, kk].forEach((q, m) => { const u = 1 - (1 - q) * (1 - q), r = r0 + ou * u, w = v * .62 * u, o = i * 4 + (m ? 0 : 2); SP[o] = x * r - y * w; SP[o + 1] = y * r + x * w - .28 * q * q; }); const w = .011 + .010 * h1(s + 5); SQ[i * 2] = 1 / (w * w); SQ[i * 2 + 1] = (1 - k) * (1 - k) * (1 + 1.6 * F);
+    }
+  }
+  return glRahmen({ cls: "po-c", id: "f-portal", start: 13, fs: [W0, W1, W2, W3].map(w => HEAD + w + MAIN), un: ["T", "O", "F", "CL", "RES", "SP", "SQ"], EXT, CY, max: 448, pick: t => Math.floor(t / WT) % 4, set(gl, U, t, size) {
     const c = t % WT, u = Math.min(1, c / .95), o = c > WT - .6 ? Math.pow(Math.max(0, (WT - c) / .6), 1.6) : u >= 1 ? 1 : 1 - Math.pow(1 - u, 3) * Math.cos(u * 5.2);
-    gl.uniform1f(U.T, t % 720 + 3); gl.uniform1f(U.O, o); gl.uniform1f(U.F, Math.exp(-c * 3.4) + Math.max(0, 1 - (WT - c) / .5) * .7); gl.uniform1f(U.CL, c); gl.uniform2f(U.RES, size, size);
+    const F = Math.exp(-c * 3.4) + Math.max(0, 1 - (WT - c) / .5) * .7, T = t % 720 + 3; funken(T, o, F); gl.uniform4fv(U.SP, SP); gl.uniform2fv(U.SQ, SQ); gl.uniform1f(U.T, T); gl.uniform1f(U.O, o); gl.uniform1f(U.F, F); gl.uniform1f(U.CL, c); gl.uniform2f(U.RES, size, size);
   } });
 })();

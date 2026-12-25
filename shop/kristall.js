@@ -16,9 +16,15 @@ float hs(float n){return fract(sin(n*12.9898+4.1)*43758.5453);}
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 vec3 spec(float x){return clamp(vec3(1.-abs(x*4.-.9)*.9,1.-abs(x*4.-2.)*.8,1.-abs(x*4.-3.1)*.85),0.,1.)+vec3(.35,0.,.0)*smoothstep(.8,1.,x);}
-vec4 pl(float k,vec4 q){float a=TAU/6.*mod(k,6.)+q.w,c=cos(a),s=sin(a),r=hs(q.z+k*1.7);if(k<5.5)return vec4(c,s,0.,q.x*(.78+.34*r));if(k<11.5)return vec4(c*.83,s*.83,.558,.558*q.y-q.x*.30*r*r);return vec4(c*.74,s*.74,-.673,q.x*.10*r);}
+vec4 PF[18];
+// c,s der sechs Richtungen durch Weiterdrehen um 60 Grad, Zufall je Flaeche
+void flaechen(vec4 q){vec2 d=vec2(cos(q.w),sin(q.w));for(int i=0;i<6;i++){float k=float(i),r=hs(q.z+k*1.7),r2=hs(q.z+(k+6.)*1.7),r3=hs(q.z+(k+12.)*1.7);PF[i]=vec4(d,0.,q.x*(.78+.34*r));PF[i+6]=vec4(d*.83,.558,.558*q.y-q.x*.30*r2*r2);PF[i+12]=vec4(d*.74,-.673,q.x*.10*r3);d=vec2(d.x*.5-d.y*.8660254,d.x*.8660254+d.y*.5);}}
 void base(vec3 d,out vec3 u,out vec3 v){u=normalize(cross(d,abs(d.z)<.9?vec3(0.,0.,1.):vec3(1.,0.,0.)));v=cross(d,u);}
-bool ray(vec3 o,vec3 r,vec4 q,out float tn,out vec3 n){float a=-1e4,b=1e4;n=vec3(0.);for(int i=0;i<18;i++){vec4 p=pl(float(i),q);float d=dot(p.xyz,r),t=(p.w-dot(p.xyz,o))/d;if(d<0.){if(t>a){a=t;n=p.xyz;}}else b=min(b,t);if(a>b)return false;}tn=a;return true;}
+bool ray(vec3 o,vec3 r,vec4 q,out float tn,out vec3 n){float a=-1e4,b=1e4;n=vec3(0.);vec2 e=vec2(cos(q.w),sin(q.w));for(int i=0;i<6;i++){float k=float(i),h;
+  float eo=dot(e,o.xy),er=dot(e,r.xy),d=er,t=(q.x*(.78+.34*hs(q.z+k*1.7))-eo)/d;if(d<0.){if(t>a){a=t;n=vec3(e,0.);}}else b=min(b,t);if(a>b)return false;
+  h=hs(q.z+(k+6.)*1.7);d=er*.83+.558*r.z;t=(.558*q.y-q.x*.30*h*h-eo*.83-.558*o.z)/d;if(d<0.){if(t>a){a=t;n=vec3(e*.83,.558);}}else b=min(b,t);if(a>b)return false;
+  d=er*.74-.673*r.z;t=(q.x*.10*hs(q.z+(k+12.)*1.7)-eo*.74+.673*o.z)/d;if(d<0.){if(t>a){a=t;n=vec3(e*.74,-.673);}}else b=min(b,t);if(a>b)return false;
+  e=vec2(e.x*.5-e.y*.8660254,e.x*.8660254+e.y*.5);}tn=a;return true;}
 // Umgebung, die sich in den Flaechen spiegelt: dunkler Raum, weiche Leuchten, Regenbogen, das Herz in der Mitte
 vec3 env(vec3 w,vec3 hd){vec3 c=mix(C0*.6,C1*.26,smoothstep(-.7,1.1,w.y+.35*w.x));
   c+=vec3(1.,.98,.95)*2.3*smoothstep(.80,.93,dot(w,normalize(vec3(-.55,.70,.46))));c+=mix(C2,vec3(1.),.4)*1.2*smoothstep(.10,.03,abs(dot(w,normalize(vec3(.78,-.2,.35)))-.62))*smoothstep(-.6,.4,w.y+.4);c+=C2*.9*smoothstep(.86,.97,dot(w,normalize(vec3(.75,-.45,.30))));
@@ -26,13 +32,13 @@ vec3 env(vec3 w,vec3 hd){vec3 c=mix(C0*.6,C1*.26,smoothstep(-.7,1.1,w.y+.35*w.x)
   c+=mix(C1,C2,.45)*pow(max(0.,dot(w,hd)),5.)*(.75+1.5*HK);return c;}
 // Farbe des getroffenen Kristalls. o,r = Strahl im Kristall, n = Flaeche, g = eigenes Leuchten
 vec3 stein(vec3 p,vec3 r,vec3 n,vec4 q,vec3 u,vec3 v,vec3 d,vec3 hd,float gl,float mixc){
-  float e=9.;for(int i=0;i<18;i++){vec4 k=pl(float(i),q);if(dot(k.xyz,n)<.999)e=min(e,(k.w-dot(k.xyz,p))/sqrt(max(.02,1.-pow(dot(k.xyz,n),2.))));}
+  flaechen(q);float e=9.;for(int i=0;i<18;i++){vec4 k=PF[i];if(dot(k.xyz,n)<.999)e=min(e,(k.w-dot(k.xyz,p))/sqrt(max(.02,1.-pow(dot(k.xyz,n),2.))));}
   // Rillen quer zur Achse, wie sie echter Quarz hat, und ganz leicht gewellte Flaechen
   float ri=ns(vec2(p.z/q.x*7.,q.z+floor(dot(n,vec3(3.,5.,0.))*4.)))-.5,rj=ns(p.xy/q.x*1.1+p.z/q.x*.5+q.z)-.5;vec3 gn=n;n=normalize(n+vec3(rj*.22,-rj*.18,ri*.16+rj*.2)*smoothstep(0.,q.x*.12,e));
   float co=max(0.,-dot(r,n)),fz=.045+.955*pow(1.-co,5.);vec3 R=reflect(r,n);vec3 col=env(u*R.x+v*R.y+d*R.z,hd)*fz*1.5;
   float wv=HW<-1.?0.:exp(-pow((p.z/q.y-HW*1.5)*3.4,2.));
   vec3 x=refract(r,n,.645),pp=p-gn*1e-4,ac=vec3(0.),thr=vec3(1.-fz);float len=0.,em=0.;vec3 bc=mix(C1,mix(C1.brg,C2,.5),mixc);
-  for(int b=0;b<4;b++){float t=1e4;vec3 m=vec3(0.,0.,1.);for(int i=0;i<18;i++){vec4 k=pl(float(i),q);float dn=dot(k.xyz,x);if(dn>1e-3){float s=(k.w-dot(k.xyz,pp))/dn;if(s<t){t=s;m=k.xyz;}}}t=max(t,0.);
+  for(int b=0;b<4;b++){float t=1e4;vec3 m=vec3(0.,0.,1.);for(int i=0;i<18;i++){vec4 k=PF[i];float dn=dot(k.xyz,x);if(dn>1e-3){float s=(k.w-dot(k.xyz,pp))/dn;if(s<t){t=s;m=k.xyz;}}}t=max(t,0.);
     vec3 md=pp+x*t*.5;float zz=md.z/q.y;em+=t*(exp(-zz*3.4)*(.55+1.5*HK)+1.7*(HW<-1.?0.:exp(-pow((zz-HW*1.5)*3.4,2.))));
     // Schlieren und feine Risse im Inneren
     float wi=ns(md.xy*14.+md.z*5.+q.z);em+=t*smoothstep(.66,.95,wi)*.9;
@@ -76,7 +82,7 @@ const HERZ = window.MOKI_HERZ = (() => {
   }
   const FS = GL + `
 void main(){
-  vec2 p=(gl_FragCoord.xy/RES*2.-1.)*${EXT.toFixed(2)};float R0=length(p),an=atan(p.y,p.x);vec2 e2=p/max(R0,.01);
+  vec2 p=(gl_FragCoord.xy/RES*2.-1.)*${EXT.toFixed(2)};float R0=length(p);if(R0>2.352){gl_FragColor=vec4(0.);return;}float an=atan(p.y,p.x);vec2 e2=p/max(R0,.01);
   vec3 rd=normalize(vec3(p*.10,-1.)),ro=vec3(p,3.)-rd*0.;ro.xy-=rd.xy/-rd.z*3.;
   float bt=1e4;vec3 bn=vec3(0.),bu,bv,bd,bo,br;vec4 bq,bs;bool ok=false;
   if(R0>.80)for(int i=0;i<N;i++){vec4 a=PW[i],d=DL[i];if(a.w<.004)continue;vec3 ap=a.xyz,e=ap+d.xyz*d.w;vec2 A=ap.xy,E=e.xy,pa=p-A,ba=E-A;float h=clamp(dot(pa,ba)/(dot(ba,ba)+1e-5),0.,1.);if(length(pa-ba*h)>a.w*1.22+.03)continue;
@@ -96,7 +102,7 @@ void main(){
   for(int i=0;i<7;i++){float f=float(i),k=fract(T*.31+hs(f+2.)),m=floor(T*.31+hs(f+2.));vec4 a=PW[i*2+1],d=DL[i*2+1];vec2 g=a.xy+d.xy*d.w*(.90-.35*hs(m+f*3.));float s=pow(max(0.,sin(k*3.1416)),8.)*step(.03,a.w);vec2 q=p-g;float b=exp(-dot(q,q)*900.)+.55*exp(-abs(q.x)*70.)*exp(-abs(q.y)*9.)+.55*exp(-abs(q.y)*70.)*exp(-abs(q.x)*9.);b*=s*step(.95,length(g));col+=vec3(1.)*b;al=max(al,min(1.,b));}
   float cut=1.-smoothstep(2.15,${(EXT - .01).toFixed(2)},R0);gl_FragColor=vec4(min(col,vec3(1.))*cut,clamp(al,0.,1.)*cut);
 }`;
-  return glRahmen({ cls: "kr-c", fs: [FS], un: ["PW", "DL", "SG", "T", "HK", "HW", "BG", "RES", "C0", "C1", "C2"], EXT, CY, max: 672, ss: 1.6, set(gl, U, t, size) {
+  return glRahmen({ cls: "kr-c", id: "f-kristall", start: 37, fs: [FS], un: ["PW", "DL", "SG", "T", "HK", "HW", "BG", "RES", "C0", "C1", "C2"], EXT, CY, max: 672, ss: 1.6, set(gl, U, t, size) {
     const z = bau(t), b = beat(z.c), P = PAL[z.form]; gl.uniform4fv(U.PW, B.p); gl.uniform4fv(U.DL, B.d); gl.uniform4fv(U.SG, B.s);
     gl.uniform1f(U.T, t % 720); gl.uniform1f(U.HK, b.k); gl.uniform1f(U.HW, z.bang > 0 ? -9 : b.w); gl.uniform1f(U.BG, z.bang); gl.uniform2f(U.RES, size, size); gl.uniform3fv(U.C0, P[0]); gl.uniform3fv(U.C1, P[1]); gl.uniform3fv(U.C2, P[2]);
   } });
@@ -122,15 +128,15 @@ uniform vec2 AV;uniform float WL;
 vec2 fac(vec2 p,out float e){vec2 g=floor(p),f=p-g,id=g;float m=9.,m2=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 q=vec2(float(i),float(j)),c=q+.15+.7*vec2(h2(g+q),h2(g+q+37.));float d=length(c-f);if(d<m){m2=m;m=d;id=g+q;}else if(d<m2)m2=d;}e=m2-m;return id;}
 void main(){
   vec2 p=gl_FragCoord.xy/RES.y,dv=p-AV;float r=length(dv),an=atan(dv.y,dv.x);
-  // Hoehlenwand aus geschliffenen Flaechen
-  vec3 col=vec3(0.);for(int i=0;i<2;i++){float k=i==0?9.:4.6,e;vec2 id=fac(p*k*vec2(1.,.8)+vec2(T*.0,float(i)*7.)+vec2(sin(T*.22),cos(T*.17))*(i==0?.10:.2),e);float a=h2(id+3.),b=h2(id+9.);vec3 nn=normalize(vec3(a-.5,b-.5,.55));vec3 l=normalize(vec3(-dv,.35));float d=max(0.,dot(nn,l));float lw=WL>-1.?exp(-pow((r-WL*2.1)*2.4,2.))*exp(-WL*.5):0.;
-    vec3 c=mix(C0*.7,C1*.20,b)*(.5+.6*d)+C1*pow(d,3.)*(.42/(.45+r*r*.9)+.55*lw+.16*HK)+C2*pow(d,14.)*(.35/(.4+r*r)+.8*lw);c+=C2*smoothstep(.06,.0,e)*(.03+.22*lw+.05*HK);col=i==0?c*.8:mix(col,c,.55);}
-  float yy=abs(p.y-.52)*2.;col*=.72+.6*yy*yy;
-  // Regenbogen-Strahlen aus der Mitte
-  vec2 ed=dv/max(r,.001);float st=pow(ns(ed*4.2+vec2(T*.11,-T*.09))*.6+ns(ed*11.+vec2(5.-T*.1,T*.12))*.4,2.6);col+=(spec(fract(an/TAU*11.+r*.35-T*.04))*.8+C1*.4)*st*exp(-r*.85)*(.42+.75*HK);col+=C1*exp(-r*2.1)*(.22+.5*HK);
   vec3 rd=vec3(0.,0.,-1.),ro=vec3(p,3.);float bt=1e4;vec3 bn=vec3(0.),bu,bv,bd,bo,br;vec4 bq,bs;bool ok=false;
   for(int i=0;i<N;i++){vec4 a=PW[i],d=DL[i];if(a.w<.004)continue;vec2 A=a.xy,ba=d.xy*d.w,pa=p-A;float h=clamp(dot(pa,ba)/(dot(ba,ba)+1e-5),0.,1.);if(length(pa-ba*h)>a.w*1.22+.01)continue;
     vec3 u,v;base(d.xyz,u,v);vec3 o=ro-a.xyz,ol=vec3(dot(o,u),dot(o,v),dot(o,d.xyz)),rl=vec3(dot(rd,u),dot(rd,v),dot(rd,d.xyz));float tn;vec3 n;vec4 q=vec4(a.w,d.w,SG[i].x,SG[i].y);if(ray(ol,rl,q,tn,n)&&tn<bt){bt=tn;bn=n;bu=u;bv=v;bd=d.xyz;bo=ol;br=rl;bq=q;bs=SG[i];ok=true;}}
+  // Hoehlenwand aus geschliffenen Flaechen
+  vec3 col=vec3(0.);if(!ok||bt>2.76){for(int i=0;i<2;i++){float k=i==0?9.:4.6,e;vec2 id=fac(p*k*vec2(1.,.8)+vec2(T*.0,float(i)*7.)+vec2(sin(T*.22),cos(T*.17))*(i==0?.10:.2),e);float a=h2(id+3.),b=h2(id+9.);vec3 nn=normalize(vec3(a-.5,b-.5,.55));vec3 l=normalize(vec3(-dv,.35));float d=max(0.,dot(nn,l));float lw=WL>-1.?exp(-pow((r-WL*2.1)*2.4,2.))*exp(-WL*.5):0.;
+    vec3 c=mix(C0*.7,C1*.20,b)*(.5+.6*d)+C1*pow(d,3.)*(.42/(.45+r*r*.9)+.55*lw+.16*HK)+C2*pow(d,14.)*(.35/(.4+r*r)+.8*lw);c+=C2*smoothstep(.06,.0,e)*(.03+.22*lw+.05*HK);col=i==0?c*.8:mix(col,c,.55);}
+  float yy=abs(p.y-.52)*2.;col*=.72+.6*yy*yy;
+  // Regenbogen-Strahlen aus der Mitte
+  vec2 ed=dv/max(r,.001);float st=pow(ns(ed*4.2+vec2(T*.11,-T*.09))*.6+ns(ed*11.+vec2(5.-T*.1,T*.12))*.4,2.6);col+=(spec(fract(an/TAU*11.+r*.35-T*.04))*.8+C1*.4)*st*exp(-r*.85)*(.42+.75*HK);col+=C1*exp(-r*2.1)*(.22+.5*HK);}
   if(ok){float z=3.-bt;vec3 hd=normalize(vec3(-dv,.22));vec3 er=normalize(vec3((p-vec2(RES.x/RES.y*.5,.5))*vec2(.55,.9),-1.));vec3 c=stein(bo+br*bt,vec3(dot(er,bu),dot(er,bv),dot(er,bd)),bn,bq,bu,bv,bd,hd,bs.z,bs.w);float dp=smoothstep(-1.15,.25,z);c*=mix(.20,1.,dp)*(.55+.62/(.55+r*r*.55)+.35*min(bs.z,2.));col=mix(col,c,mix(.80,1.,dp));}
   col+=mix(C1,C2,.5)*(WL>-1.?exp(-pow((r-WL*2.1)*9.,2.))*exp(-WL*1.4)*.10:0.);
   col+=C2*exp(-pow((r-BG*2.9)*8.,2.))*step(0.,BG)*exp(-BG*1.8)*.35;
@@ -138,7 +144,7 @@ void main(){
   for(int i=0;i<3;i++){float f=float(i);vec2 q=p*(7.+f*4.)+vec2(T*(.10+f*.05),-T*(.16+f*.04)),g=floor(q);float k=h2(g+f*13.);if(k>.90){vec2 o=fract(q)-.5-(vec2(h2(g+2.),h2(g+5.))-.5)*.6;col+=C2*exp(-dot(o,o)*(120.-f*30.))*(.5+.5*sin(T*1.3+k*80.))*(.05+.75*exp(-r*1.5));}}
   col*=1.06;col=tone(col);col+=(h2(gl_FragCoord.xy)-.5)/220.;gl_FragColor=vec4(col,1.);
 }`;
-  return glFlaeche("kh-c", HERZ, gl => {
+  return glFlaeche("kh-c", "b-kristall", HERZ, gl => {
     const use = glProg(gl, FS, ["PW", "DL", "SG", "T", "HK", "HW", "BG", "RES", "C0", "C1", "C2", "AV", "WL"]);
     return ({ t, w, h, x, y }) => {
       const z = bau(t, w / h, x / h, y / h), P = PAL[z.form], U = use(); gl.viewport(0, 0, w, h); gl.uniform4fv(U.PW, B.p); gl.uniform4fv(U.DL, B.d); gl.uniform4fv(U.SG, B.s); gl.uniform1f(U.T, t % 720 + 9); gl.uniform1f(U.HK, z.b.k * .35); gl.uniform1f(U.HW, -9); gl.uniform1f(U.WL, z.c < BANG ? z.b.w : -9); gl.uniform1f(U.BG, z.c - BANG);
