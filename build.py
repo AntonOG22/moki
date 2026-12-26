@@ -116,9 +116,11 @@ _nn=_neu(_mit_kalender(h))
 # Moki Shop (nur in der normalen neuen Ausgabe, nicht in der Weihnachts-Ausgabe)
 _sm=r("neu/menus.js");assert _nn.count(_sm)==1
 _nn=_nn.replace(_sm,_sm+r("shop/hintergrund.js")+r("shop/drache.js")+r("shop/rahmen.js")+r("shop/glrahmen.js")+r("shop/loch.js")+r("shop/glflaeche.js")+r("shop/flut.js")+r("shop/portal.js")+r("shop/bruch.js")+r("shop/kristall.js")+r("shop/leviathan.js")+r("shop/poster.js")+r("shop/shop-liste.js")+r("shop/shop.js"),1).replace("</head>","<style>\n"+r("shop/shop.css")+"\n</style>\n</head>",1)
+# Moki Wrapped 2026 (neu/wrapped.js): Folien-CSS und Schrift stecken direkt im Skript
+_wrap=r("neu/wrapped.js").replace("__WCSS__",r("neu/wrapped-folien.css"),1).replace("__UNB__",base64.b64encode(open("neu/unbounded.woff2","rb").read()).decode(),1)
 # Trailer "Das neue Moki": einmal pro Geraet, sobald nichts anderes offen ist
 _ss=r("shop/shop.js");assert _nn.count(_ss)==1
-_nn=_nn.replace(_ss,_ss+r("neu/moderation.js")+r("trailer/trailer.js")+'  document.addEventListener("DOMContentLoaded", () => TRL.auto());\n',1).replace("</head>","<style>\n"+r("trailer/trailer.css")+"\n</style>\n</head>",1)
+_nn=_nn.replace(_ss,_ss+r("neu/moderation.js")+_wrap+r("trailer/trailer.js")+'  document.addEventListener("DOMContentLoaded", () => TRL.auto());\n',1).replace("</head>","<style>\n"+r("trailer/trailer.css")+"\n"+r("neu/wrapped.css")+"\n</style>\n</head>",1)
 # Adressen (neu/adresse.js): alle Stellen, die location.hash lesen oder loeschen, laufen ueber MOKI_LOC. Die Zeile mit den Spiel-Dateien bleibt unberuehrt.
 def _adr(h):
     z=h.split("\n");n=0
