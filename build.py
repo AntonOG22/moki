@@ -2,6 +2,12 @@
 import base64,re,json,os,hashlib,shutil,subprocess,io
 # ---------- Bandbreite: grosse Teile liegen als Dateien mit Inhalts-Hash in moki-assets/ (1 Jahr Cache), die Seite bleibt klein ----------
 shutil.rmtree("moki-assets",ignore_errors=True);os.makedirs("moki-assets")
+# Was im Chat alles geschickt werden kann ausser Spielen: [Anfang der Kennung, Name, Bild (rakete, wrapped, spiel, neu)]. Aeltere Versionen schlagen hier nach (neu/inhalt.js).
+INHALT_SORTEN=[["silvester-","Neujahrsrakete","rakete"],["wrapped-","Moki Wrapped","wrapped"]]
+def _inhalte():
+    q=open("games.js",encoding="utf-8").read().split("window.MOKI_PRIVATE_GAMES")[0]+open("xmasgames.js",encoding="utf-8").read()
+    g=dict(re.findall(r'\bid"?:\s*"([a-z0-9-]+)",\s*"?title"?:\s*"([^"]+)"',q))
+    open("moki-assets/inhalte.json","w",encoding="utf-8").write(json.dumps({"s":INHALT_SORTEN,"g":g},ensure_ascii=False,separators=(",",":")));return len(g)
 def _asset(data,ext,name=""):
     hs=hashlib.sha256(data).hexdigest()[:12];fn=(name+"-" if name else "moki-")+hs+"."+ext
     open("moki-assets/"+fn,"wb").write(data);return "./moki-assets/"+fn
@@ -76,7 +82,7 @@ def _neu(h,xm=""):   # xm = Skripte der Weihnachts-Ausgabe: dann bleibt die Weih
     h=h[:a]+hd+h[b:]
     bot='<nav class="n-bot" aria-label="Schnellleiste"><button type="button" data-ncat="Alle">'+ic("home")+'Start</button><button type="button" data-ncat="__fav">'+ic("star")+'Favoriten</button><button type="button" class="mid" data-a="rnd">'+ic("mix")+'Zufall</button><button type="button" class="n-dot" data-a="friends">'+ic("chat")+'Chats</button><button type="button" data-a="me">'+ic("user")+'Profil</button></nav>'
     ap="<script>\n"+r("app.js")+"\n</script>";assert ap in h
-    h=h.replace(ap,bot+"\n"+ap+"\n<script>\n"+r("neu/icons.js")+r("neu/abzeichen-liste.js")+r("neu/abzeichen-form.js")+"window.MOKI_NCOL="+json.dumps(_ncol())+";\n"+r("neu/neu.js").replace("/*PROFIL*/",r("neu/profil.js")+r("neu/abzeichen.js")+r("neu/vierhundertvier.js")+r("neu/menus.js"))+"\n</script>",1)
+    h=h.replace(ap,bot+"\n"+ap+"\n<script>\n"+r("neu/icons.js")+r("neu/abzeichen-liste.js")+r("neu/abzeichen-form.js")+"window.MOKI_NCOL="+json.dumps(_ncol())+";\n"+r("neu/neu.js").replace("/*INHALT*/",r("neu/inhalt.js").replace("__INHALT_SORTEN__",json.dumps(INHALT_SORTEN,ensure_ascii=False))).replace("/*PROFIL*/",r("neu/profil.js")+r("neu/abzeichen.js")+r("neu/vierhundertvier.js")+r("neu/menus.js"))+"\n</script>",1)
     css=r("neu/neu.css").replace("__FONT__",base64.b64encode(open("neu/inter.woff2","rb").read()).decode())
     # Bildschirme aelterer Updates raus: Wartung/Countdown, Update-Uebersicht, Kino-Einleitung, Konto-Update, Premium-Trailer, Nikolaus-Gewinner
     if not xm: h,c=re.subn(r'<script>\n\(function \(\) \{\n  // Mega-Intro.*?</script>\n','',h,count=1,flags=re.S);assert c==1
@@ -118,9 +124,15 @@ _sm=r("neu/menus.js");assert _nn.count(_sm)==1
 _nn=_nn.replace(_sm,_sm+r("shop/hintergrund.js")+r("shop/drache.js")+r("shop/rahmen.js")+r("shop/glrahmen.js")+r("shop/loch.js")+r("shop/glflaeche.js")+r("shop/flut.js")+r("shop/portal.js")+r("shop/bruch.js")+r("shop/kristall.js")+r("shop/leviathan.js")+r("shop/poster.js")+r("shop/shop-liste.js")+r("shop/shop.js"),1).replace("</head>","<style>\n"+r("shop/shop.css")+"\n</style>\n</head>",1)
 # Moki Wrapped 2026 (neu/wrapped.js): Folien-CSS und Schrift stecken direkt im Skript
 _wrap=r("neu/wrapped.js").replace("__WCSS__",r("neu/wrapped-folien.css"),1).replace("__UNB__",base64.b64encode(open("neu/unbounded.woff2","rb").read()).decode(),1)
+# Silvester 2026 (silvester/): Musik, Klaenge und Stadtbilder sind eigene Dateien und werden erst geladen, wenn man sie braucht
+_nyd={"musik":("silvester/ton/musik.mp3","mp3"),"klaenge":("silvester/ton/klaenge.mp3","mp3"),"bild":("silvester/stadt/bild.webp","webp"),"daten":("silvester/stadt/daten.webp","webp"),"ober":("silvester/stadt/ober.webp","webp")}
+_nyu={k:_asset(open(f,"rb").read(),e,"nye-"+k) for k,(f,e) in _nyd.items()}
+_nyk,_nyw=r("silvester/silvester.css").split("/*WELT*/")
+_nyt=lambda s:"`"+s.replace("\\","\\\\").replace("`","\\`").replace("${","\\${")+"`"
+_nye="\n  const TON_DATEN = "+json.dumps({k:_nyu[k] for k in("musik","klaenge")})+", STADT_DATEN = "+json.dumps({k:_nyu[k] for k in("bild","daten","ober")})+", KLANG_ZEITEN = "+r("silvester/ton/klaenge.json")+", STADT_UHR = [.69131, .45265, .01196];"+"".join(r("silvester/"+f+".js") for f in("himmel","buehne","klang","show"))+"\n  const WELT_CSS = "+_nyt(_nyw)+", KARTEN_CSS = "+_nyt(_nyk)+";\n"+r("silvester/silvester.js")
 # Trailer "Das neue Moki": einmal pro Geraet, sobald nichts anderes offen ist
 _ss=r("shop/shop.js");assert _nn.count(_ss)==1
-_nn=_nn.replace(_ss,_ss+r("neu/moderation.js")+_wrap+r("trailer/trailer.js")+'  document.addEventListener("DOMContentLoaded", () => TRL.auto());\n',1).replace("</head>","<style>\n"+r("trailer/trailer.css")+"\n"+r("neu/wrapped.css")+"\n</style>\n</head>",1)
+_nn=_nn.replace(_ss,_ss+r("neu/moderation.js")+_nye+_wrap+r("trailer/trailer.js")+'  document.addEventListener("DOMContentLoaded", () => TRL.auto());\n',1).replace("</head>","<style>\n"+r("trailer/trailer.css")+"\n"+r("neu/wrapped.css")+"\n"+_nyk+"\n</style>\n</head>",1)
 # Adressen (neu/adresse.js): alle Stellen, die location.hash lesen oder loeschen, laufen ueber MOKI_LOC. Die Zeile mit den Spiel-Dateien bleibt unberuehrt.
 def _adr(h):
     z=h.split("\n");n=0
@@ -134,8 +146,12 @@ def _adr(h):
     assert "location.pathname + location.search)" not in h
     k=h.index("<style>");assert 0<h.index("moki-build")<k<h.index("</head>");return h[:k]+"<script>\n"+r("neu/adresse.js")+"</script>\n"+h[k:]
 _nn=_adr(_nn).replace('"./moki-assets/','"/moki-assets/')   # Pfade wie /spiel/x: Dateien immer ab der Wurzel laden
+_i=_nn.rindex("</body>");_nn=_nn[:_i]+"<script>\n"+r("neu/warnung.js")+"</script>\n"+_nn[_i:]   # Warnung vor Gruselspielen
 open("moki_neu_seite.html","w",encoding="utf-8").write(_nn)
-_n=_lokal(_nn);open("moki_neu.html","w",encoding="utf-8").write(_n);print("moki_neu.html %.1f MB"%(len(_n.encode())/1048576))
+_n=_lokal(_nn)
+for _k,(_f,_e) in _nyd.items():   # lokal (file://) gibt es kein Nachladen: Silvester-Dateien einbetten
+    _u='"'+_nyu[_k].replace("./","/",1)+'"';assert _n.count(_u)==1,_u;_n=_n.replace(_u,'"data:'+("audio/mpeg" if _e=="mp3" else "image/webp")+";base64,"+base64.b64encode(open(_f,"rb").read()).decode()+'"')
+open("moki_neu.html","w",encoding="utf-8").write(_n);print("moki_neu.html %.1f MB"%(len(_n.encode())/1048576))
 
 # ---------- Weihnachts-Ausgabe (moki_weinachten.html): gleiche Seite, dazu Winter-Design, Adventskalender, Weihnachts-Einleitung ----------
 _mi="<script>\n"+r("megaintro.js")+"\n</script>"
@@ -167,6 +183,7 @@ studio=studio.replace("/*CONFIG*/",r("config.js")+"\nwindow.MOKI_ENGINE = "+eng+
 studio=studio.replace("/*JS*/",r("terms.js")+"\n"+r("motifs.js")+"\n"+r("studio-icons.js")+"\n"+r("studio-core.js")+"\n"+r("studio-model.js")+"\n"+r("studio-builder.js")+"\n"+r("studio-main.js")+"\n"+r("studio-extras.js")+"\nwindow.MOKI_NF_STUDIO=true;\n"+r("ghost.js")+"\n"+r("nf.js"))
 open("studio.html","w",encoding="utf-8").write(studio)
 
+print("inhalte.json: %d Spiele"%_inhalte())
 open("_headers","w").write("/moki-assets/*\n  Cache-Control: public, max-age=31536000, immutable\n")
 print("moki.html %.1f MB, assets %d Dateien %.1f MB"%(os.path.getsize("moki.html")/1048576,len(os.listdir("moki-assets")),sum(os.path.getsize("moki-assets/"+f) for f in os.listdir("moki-assets"))/1048576))
 

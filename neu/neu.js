@@ -176,7 +176,7 @@
     }
     const main = `<section id="n-all"><div class="n-sh"><div><h2>${category === "Alle" ? "Alle Spiele" : esc(label(category))}</h2><p class="n-mut" id="n-cnt">${count(list().length)}</p></div></div>${toolsHtml()}<div id="n-gr">${gridHtml(a)}</div></section>`;
     if (category !== "Alle") { app.innerHTML = main; return clean(); }
-    const call = f => { try { return window[f] ? window[f]() || "" : ""; } catch (e) { return ""; } }, pre = (window.MOKI_WRAPPED ? MOKI_WRAPPED.home() : "") + call("MOKI_NIK_CARD") + call("MOKI_XMAS_HOME"), apk = call("MOKI_APP_CARD"), cm = CRE.list;
+    const call = f => { try { return window[f] ? window[f]() || "" : ""; } catch (e) { return ""; } }, pre = (window.MOKI_WRAPPED ? MOKI_WRAPPED.home() : "") + (window.MOKI_SILVESTER ? MOKI_SILVESTER.home() : "") + call("MOKI_NIK_CARD") + call("MOKI_XMAS_HOME"), apk = call("MOKI_APP_CARD"), cm = CRE.list;
     app.innerHTML = `${pre ? `<div class="n-pre">${pre}</div>` : ""}<section class="n-top" aria-label="Heute">${heroHtmlN(a)}${todayHtml()}</section>${contHtml()}${railHtml()}${main}
       <section><div class="n-sh"><div><h2>Kreationen</h2><p class="n-mut">Selbst gebaute Spiele aus dem Moki Studio</p></div>${cm.length > 5 ? `<button class="n-b" type="button" data-ncat="__cre">Alle ${cm.length} ansehen</button>` : ""}</div>${creGrid(cm.slice(0, 5), true)}</section>
       ${apk ? `<div class="n-appc">${apk}</div>` : ""}`;
@@ -277,7 +277,7 @@
   const agoS = p => p.ago == null ? "" : ago(Date.now() - p.ago * 1000);
   const stat = p => p.on ? (p.game && by(p.game) ? "spielt " + by(p.game).title : "online") : p.ago == null ? "" : "zuletzt da " + agoS(p);
   const clock = z => { const d = new Date(z), n = new Date(), t = d.toLocaleTimeString("de", { hour: "2-digit", minute: "2-digit" }); return d.toDateString() === n.toDateString() ? t : d.toLocaleDateString("de", { day: "numeric", month: "numeric" }) + " " + t; };
-  const gname = id => id === "wrapped-2026" ? "Moki Wrapped" : (by(id) || {}).title || "ein Spiel";
+  const gname = id => id === "wrapped-2026" ? "Moki Wrapped" : /^silvester-/.test(id) ? "Neujahrsrakete" : (by(id) || {}).title || INH.name(id);
   const lkT = t => window.MOKI_LINK ? MOKI_LINK.plain(t) : t;   // Premium-Links in Listen und Hinweisen kurz schreiben
   const lastTxt = p => p.last ? (p.last.me ? "Du: " : "") + (p.last.g ? gname(p.last.g) + " geschickt" : lkT(p.last.t)) : "Noch keine Nachrichten";
   const ERR = { prem: "GIFs gibt es nur mit Moki Premium.", gif: "Dieses GIF ist hier nicht erlaubt.", off: "GIFs sind gerade nicht verfügbar. Bitte versuch es später erneut.", name: "Dieses Konto gibt es nicht. Prüfe die Schreibweise.", self: "Das bist du selbst.", already: "Ihr seid schon befreundet.", sent: "Deine Anfrage ist schon unterwegs.", limit: "Das war zu viel auf einmal. Versuch es später nochmal.", ban: "Dein Konto ist gerade gesperrt.", friend: "Ihr seid nicht mehr befreundet.", len: "Die Nachricht ist leer oder zu lang.", session: "Bitte melde dich neu an." };
@@ -333,9 +333,15 @@
   }
   const mtime = m => m.w === 2 ? "Wartet auf Netz" : m.w ? "Wird gesendet" : clock(m.z);
   const gifHtml = f => `<span class="n-gif" style="aspect-ratio:${+f.w || 1}/${+f.h || 1}"><img src="${esc(f.u)}" alt="GIF"><small>GIPHY</small></span>`;
-  const lkHtml = m => { const l = m.t && window.MOKI_LINK && MOKI_LINK.split(m.t, m.me, m.me ? "" : m.n || cw); return l ? `<div class="n-ms n-pl${m.me ? " me" : ""}${m.w ? " wait" : ""}">${l.rest ? `<p>${esc(l.rest)}</p>` : ""}${l.html}${mTime(m)}</div>` : ""; };
-  const gameCard = id => `<button class="n-gc" type="button" data-det="${esc(id)}">${by(id) ? `<img src="${by(id).image}" alt="">` : ""}<span><b>${esc(gname(id))}</b>${by(id) ? "Ansehen und spielen" : "Hier nicht verfügbar"}</span>${ic("play", "f")}</button>`; window.MOKI_GAME_CARD = gameCard;
-  const msgHtml = m => lkHtml(m) || (m.f && gUrl(m.f.u) ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}">${gifHtml(m.f)}${mTime(m)}</div>` : m.g ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}">${window.MOKI_WRAPPED && m.g === MOKI_WRAPPED.id ? MOKI_WRAPPED.karte(m.me ? A().name : m.n || cw) : gameCard(m.g)}${mTime(m)}</div>` : `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}"><p>${esc(m.t)}</p>${mTime(m)}</div>`);
+  // Erlaubte Adressen ausserhalb von Moki werden im Chat zu Links (dieselbe Liste wie im Filter: moki_link_strip). Alles andere bleibt Text
+  const EXT = ["bodenlos-spielserver.moki-spiele.workers.dev"];
+  const txtHtml = t => String(t || "").split(/(\s+)/).map(w => { const m = /^(?:https:\/\/)?([a-z0-9.-]+)(\/[a-z0-9\/?=&_-]*|\?raum=[a-z0-9]{4})?([.,!?)]*)$/i.exec(w), h = m && m[1].toLowerCase().replace(/\.+$/, ""); if (!m || !EXT.includes(h)) return esc(w); const u = "https://" + h + (m[2] || ""); return `<a class="n-xl" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(w.slice(0, w.length - m[3].length))}</a>${esc(m[3])}`; }).join("");
+  const lkHtml = m => { const l = m.t && window.MOKI_LINK && MOKI_LINK.split(m.t, m.me, m.me ? "" : m.n || cw); return l ? `<div class="n-ms n-pl${m.me ? " me" : ""}${m.w ? " wait" : ""}">${l.rest ? `<p>${txtHtml(l.rest)}</p>` : ""}${l.html}${mTime(m)}</div>` : ""; };
+/*INHALT*/
+  const fremd = INH.karte;   // Inhalte, die diese Version nicht kennt (neu/inhalt.js)
+  const spiel2 = id => window.MOKI_LINK && MOKI_LINK.spiel && [...(window.MOKI_PRIVATE_GAMES || []).filter(x => x.access !== "owner"), ...(window.MOKI_XMAS_GAMES || [])].some(x => x.id === id);
+  const gameCard = id => !by(id) ? spiel2(id) ? MOKI_LINK.spiel(id) : fremd(id) : `<button class="n-gc" type="button" data-det="${esc(id)}"><img src="${by(id).image}" alt=""><span><b>${esc(gname(id))}</b>Ansehen und spielen</span>${ic("play", "f")}</button>`; window.MOKI_GAME_CARD = gameCard;
+  const msgHtml = m => lkHtml(m) || (m.f && gUrl(m.f.u) ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}">${gifHtml(m.f)}${mTime(m)}</div>` : m.g ? `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}">${window.MOKI_WRAPPED && m.g === MOKI_WRAPPED.id ? MOKI_WRAPPED.karte(m.me ? A().name : m.n || cw) : window.MOKI_SILVESTER && MOKI_SILVESTER.ist(m.g) ? MOKI_SILVESTER.karte(m.g, m.n || cw, m.me) : gameCard(m.g)}${mTime(m)}</div>` : !m.t ? `<div class="n-ms${m.me ? " me" : ""}">${fremd("?" + (m.i || ""))}${mTime(m)}</div>` : `<div class="n-ms${m.me ? " me" : ""}${m.w ? " wait" : ""}"><p>${txtHtml(m.t)}</p>${mTime(m)}</div>`);
   function chat(n) {
     const p = S.friends.find(f => f.name === n); if (!p) return friends(); p.un = 0; msgs = n === LAB ? [] : (cAcc().c[n] || []).slice(); loaded = false; help = false; nextGet = 0; fB = "";
     show(`<div class="n-ct"><button class="n-ib" type="button" data-a="friends" aria-label="Alle Chats">${ic("back")}</button><button class="who" type="button" data-prof="${esc(n)}" aria-label="Profil von ${esc(n)}"></button><div class="n-pick"><button class="n-ib" type="button" data-a="menu" aria-haspopup="true" aria-expanded="false" aria-label="Mehr">${ic("more")}</button><div class="n-menu" hidden></div></div><button class="n-ib" type="button" data-a="close" aria-label="Schließen">${ic("x")}</button></div><div class="n-net" id="n-net" role="status" hidden></div><div class="n-warn" id="n-warn" role="note" hidden><b>Pass auf dich auf</b><span>In diesem Chat gab es auffällige Fragen. Schick keine Fotos von dir und verrate nicht, wo du wohnst. Zeig den Chat einem Erwachsenen, wenn dir etwas komisch vorkommt.</span></div><div class="n-cm" id="n-cm" role="log"><p class="n-mut" style="text-align:center;margin:auto">Lade Chat …</p></div><div class="n-tray" id="n-tray" hidden><label class="n-ts2">${ic("find")}<input id="n-tq" type="text" autocomplete="off" spellcheck="false" placeholder="Alle Spiele durchsuchen" aria-label="Spiel zum Schicken suchen"></label><div class="n-tg" id="n-tg"></div></div><div class="n-mod" id="n-mod" role="alert" hidden></div><div class="n-paus" id="n-lock" role="status" hidden><b></b><span>Du hast mehrmals gegen die Chat-Regeln verstoßen. Lesen kannst du weiterhin.</span></div><div class="n-tray" id="n-gifs" hidden></div><form class="n-cf" id="n-cf"><button type="button" class="n-ib" data-a="tray" aria-label="Spiel schicken" aria-expanded="false">${ic("pad")}</button><button type="button" class="n-ib n-gb" data-a="gif" aria-label="GIF schicken" aria-expanded="false">GIF</button><input id="n-ci" type="text" maxlength="300" autocomplete="off" placeholder="Nachricht an ${esc(n)}" aria-label="Nachricht an ${esc(n)}"><button class="n-ib n-snd" aria-label="Senden">${ic("send")}</button></form>`, { cls: "n-drawer ch" + (n === LAB ? " labr" : ""), label: "Chat mit " + n, close: () => { cw = null; mode = ""; } });
@@ -581,9 +587,11 @@
   const gameFocus = () => mokiGameFocus($("#player iframe,#play iframe"));
 
 /*PROFIL*/
+  INH.wenn(() => { if (mode === "list") paintList(); });
   // ---------- Klicks ----------
   const menus = () => $$(".n-menu:not([hidden])").forEach(m => { m.hidden = true; m.previousElementSibling.setAttribute("aria-expanded", "false"); });
   const ACT = {
+    neuladen: b => INH.neuladen(b.dataset.inh),
     close: hide, friends, rep(b, e) { const m = $(".n-ct .n-menu"); if (m) repMenu(m); e.stopPropagation(); }, modx() { $("#n-mod").hidden = true; const i = $("#n-ci"); if (i) i.focus(); }, rnd() { document.getElementById("rnd").click(); }, login() { hide(); A().auth("in"); }, signup() { hide(); A().auth("up"); }, invite() { hide(); document.getElementById("inv").click(); }, me() { document.getElementById("acc").click(); },
     menu(b, e) { const m = b.nextElementSibling, o = m.hidden; menus(); m.hidden = !o; b.setAttribute("aria-expanded", o); if (o && e.detail === 0) $("button", m).focus(); },
     gif(b) { gifTray(b); }, gprem() { hide(); if (window.MOKI_PREMIUM) MOKI_PREMIUM.open(); },
@@ -603,7 +611,7 @@
     const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
     if (d.a && ACT[d.a]) return ACT[d.a](b, e);
     if (d.ncat) { hide(); return go(d.ncat); }
-    if (d.det) return by(d.det) ? detail(d.det) : toast("Dieses Spiel ist hier nicht verfügbar.");
+    if (d.det) return by(d.det) ? detail(d.det) : toast("Dieser Inhalt ist hier nicht verfügbar.");
     if (d.nfav) return onFav({ dataset: { fav: d.nfav } });
     if (d.hit != null) return openHit(+d.hit);
     if (d.h != null) { heroN = +d.h; $(".n-hero").outerHTML = heroHtmlN(true); $(`[data-h="${heroN}"]`).focus({ preventScroll: true }); return; }
